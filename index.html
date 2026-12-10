@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Synapse</title>
+<link rel="icon" type="image/svg+xml" href="synapse-app-icon.svg">
+<link rel="apple-touch-icon" href="synapse-icon-180.png">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* INSTRUMENT LOOK (Dec 2026). Ideas, not pixels, from four instrument-style apps:
+   one hero number per screen with its contributors (score screens), a workout as a numbered step list,
+   a level check-in that says what changed, a smoothed trend plus a change table, a dark run screen with big figures.
+   RULES: neutral greys only; ink is the action colour; ONE accent (orange) spent only on progress and scores;
+   cone colours appear only in cues and cone maps. Geist for words, Geist Mono for every number and label.
+   SHAPE: actions are pills; panels and inputs 12 px; sheets 16 px; nothing else rounded. No glow, no gradients, no emoji. */
+:root{--font:Geist,system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,Menlo,monospace;color-scheme:light dark;
+--bg:light-dark(#f2f3f5,#0b0c0e);--card:light-dark(#fff,#16181b);--card2:light-dark(#eaecef,#202226);--ink:light-dark(#111317,#f2f3f5);--onink:light-dark(#fff,#111317);
+--mute:light-dark(#5f646c,#8d939c);--line:light-dark(#e1e3e7,#2a2d32);--acc:light-dark(#c2410c,#ff7a33);
+--good:light-dark(#178a48,#34c472);--bad:light-dark(#d92f33,#ff5a5f);--series:var(--acc);--surf:var(--card);--r:12px;
+--red:#FF7272;--blue:#489CC1;--green:#21A87D;--yellow:#F2CD5C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font:600 30px/1.15 var(--font);letter-spacing:-.025em;margin:6px 0 18px}
+h2{font:600 17px/1.3 var(--font);letter-spacing:-.01em;margin:30px 0 2px}
+h3{font:600 17px/1.3 var(--font);margin:0}
+p{margin:6px 0}
+.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
+.eyebrow{font:500 12.5px/1.4 var(--mono);color:var(--mute)}
+.go{width:100%;min-height:56px;border:0;border-radius:999px;background:var(--ink);color:var(--onink);font:600 17px var(--font);transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.go:active,.btn:active{transform:scale(.97)}
+.go:disabled{opacity:.4;cursor:default;transform:none}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--card2);font-weight:600;font-size:15px;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.btn.pri{background:var(--ink);color:var(--onink)}
+.btn.warn{color:var(--bad)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1}
+/* programme */
+.lvtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:2px 0 12px}
+.lvmid{display:flex;align-items:baseline;gap:4px}
+.lvnum{font:300 76px/.9 var(--mono);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.lvof{font:400 17px var(--mono);color:var(--mute)}
+.steps{display:flex;gap:8px;padding-bottom:4px}
+.step{width:44px;height:44px;border-radius:999px;border:0;background:var(--card2);font:400 22px/1 var(--mono)}
+.step:disabled{opacity:.3;cursor:default}
+.ladder{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:10px}
+.ladder button{height:22px;border:0;padding:0;background:none;position:relative}
+.ladder button::after{content:'';position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:var(--line)}
+.ladder button.on::after{background:var(--acc)}
+.spec{font:400 13px/1.55 var(--mono);color:var(--mute);margin:6px 0 0}
+.check{border-top:1px solid var(--line);margin:14px 0;padding-top:14px}
+.check b{display:block;font-weight:600}
+.check p{color:var(--mute);font-size:14px;margin:2px 0 0}
+.check .row{margin-top:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+.hint{background:var(--card2);border-radius:var(--r);padding:12px 14px;font-size:14px;margin:10px 0}
+/* lists: one panel, rows split by hairlines */
+.list{background:var(--card);border-radius:var(--r);margin-top:10px;overflow:hidden}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) 14px;gap:14px;align-items:center;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;border-radius:0}
+.item:last-child{border-bottom:0}.item:active{background:var(--card2)}
+.item b{display:block;font-weight:500;font-size:16px;line-height:1.3}
+.item span.d{display:block;font:400 12.5px/1.4 var(--mono);color:var(--mute);margin-top:2px}
+.chev{color:var(--mute);font-size:20px;text-align:center}
+.ic{width:40px;height:40px;border-radius:var(--r);background:var(--card2);display:grid;place-items:center;font:500 13px var(--mono);overflow:hidden}
+.ic svg{width:22px;height:22px}
+.ic{position:relative;overflow:visible}.icb{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--bg);color:var(--ink);display:grid;place-items:center}
+.icb svg{width:10px;height:10px;fill:currentColor}
+.icw{font:700 10px var(--font);letter-spacing:-.01em}.icp{font:500 22px/1 var(--mono)}
+.ich{width:100%;height:100%;border-radius:inherit;background:repeating-linear-gradient(135deg,#0b0c0e 0 4px,#5a606a 4px 8px)}
+.icm{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:24px;height:24px}.icm i{display:grid;place-items:center;border-radius:2px;background:var(--card);font:600 8px var(--mono);font-style:normal}.icm svg{width:8px;height:8px}
+.icd{display:grid;place-items:center;font:600 11px/1 var(--mono)}.icd i{font-style:normal}.icd b{background:var(--mute)}
+.icd.lr{grid-template-columns:auto 1px auto;gap:3px}.icd.lr b{width:1px;height:14px}
+.icd.fb{grid-template-rows:auto 1px auto;gap:2px}.icd.fb b{height:1px;width:14px}
+.icd.q4{grid-template-columns:1fr 1fr;gap:2px 4px;font-size:9.5px}
+.ict{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit}
+.ic4{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:20px;height:20px}.ic4 i{border-radius:2px}
+.psec{margin-top:24px}#tab-progress .tests+#prog>.card:first-child{margin-top:24px}
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tcard{display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;padding:14px 12px;border-radius:var(--r);border:0;background:var(--card);min-height:124px}
+.tcard:active{background:var(--card2)}
+.tcard b{font-weight:600;font-size:15px;line-height:1.2}.tcard span{font:400 12px/1.4 var(--mono);color:var(--mute)}
+.tcard .ic{width:36px;height:36px}
+/* tabs */
+.tab{display:none}.tab.show{display:block}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+.tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--mute);min-height:52px;justify-content:center}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--ink)}
+/* overlays */
+.full{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;display:none}
+.full.show{display:block}
+.sheetbg{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheetbg.show{display:flex}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:8px 16px 0}
+/* sheet: one-line plan, tight rule pills, one-row footer */
+.plansum{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 7px;min-height:40px;margin:6px 0 0;font:500 13.5px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.plansum i{font-style:normal;color:var(--ink);font-weight:400}.plansum b{color:var(--ink);font-weight:600}.plansum .sep{opacity:.6}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+#shmap.duo,#shmap.stack,#shmap.sq{padding:0;background:none;gap:6px;margin:8px auto}
+#shmap .zone{min-height:44px;font-size:14.5px}#shmap.sq .cone{min-height:48px;padding:6px 10px}#shmap.sq .cone b{font-size:18px}
+.shfoot{display:flex;align-items:center;gap:8px}.shfoot .go{flex:1;min-width:0}.shacts{display:flex;gap:8px}.shacts:empty{display:none}
+.icbtn.l{width:48px;height:48px;background:var(--card2)}.icbtn.l.on svg path{fill:currentColor}.icbtn.l:disabled{opacity:1}
+.icbtn.l.arm{background:var(--bad);color:#fff}
+.shfoot{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#shname{font:600 24px/1.2 var(--font);letter-spacing:-.02em;margin:4px 0 2px}
+#shmode{margin:16px 0 6px}#shmode[hidden]{display:none}#shsub{margin:0 0 6px}#shmap{margin:0 auto 16px}#shkv{margin:2px 0 4px}#shlv[hidden]{display:none}
+#shlv{margin-top:8px}
+.btn.ghost{min-height:40px;font-size:14px;background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--card2);padding:3px;border-radius:999px;margin:12px 0}
+.seg button{min-height:40px;border:0;border-radius:999px;background:transparent;font-weight:500;font-size:15px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.seg button:disabled{opacity:.35;cursor:default}
+/* cone map */
+.map{position:relative;margin:12px auto;max-width:300px;padding:12px;border-radius:var(--r);background:var(--card)}
+.map.sq,.map.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map.stack{display:grid;gap:8px}
+.map.cross{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;aspect-ratio:1.4}
+.cone{border-radius:var(--r);min-height:68px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 10px;color:#fff;font-size:14px;font-weight:600;line-height:1.2}
+.cone b{font:500 22px var(--mono)}.cone.yel{color:#1d1a08}
+.zone{border-radius:var(--r);min-height:60px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);font-weight:500;font-size:15px}
+.zone svg,.dir svg{width:22px;height:22px}
+.dir{display:grid;place-items:center;border-radius:var(--r);background:var(--card2)}
+/* layout maps: cones placed by the shared LAYOUTS table */
+.map.lay{display:block;padding:0;aspect-ratio:1}
+.lc{position:absolute;transform:translate(-50%,-50%);width:23%;min-height:40px;border-radius:var(--r);display:grid;place-items:center;padding:4px;color:#fff;font:600 12px/1.15 var(--font);text-align:center}
+.lc.yel{color:#1d1a08}.lc.blk{box-shadow:inset 0 0 0 3px #f2f3f5}
+.lc.miss{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mute);font:500 12px var(--mono)}
+.optrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:2px 0 10px}.optrow:empty{display:none}
+.ochip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 14px;border:0;border-radius:999px;background:var(--card2);color:var(--mute);font:500 13.5px var(--mono);white-space:nowrap}
+.ochip::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}
+.ochip b{font-weight:600;color:var(--ink)}.ochip .cv{width:6px;height:6px;margin:-3px 0 0 2px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.ochip .ar{color:var(--ink);font-size:16px;line-height:1}
+.ochip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.optsheet h3{margin:4px 0 8px;font:600 15px var(--font);text-align:center}
+.optsheet [role=radio]{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 16px var(--mono);text-align:left}
+.optsheet [role=radio][aria-checked=true]{font-weight:600}.optsheet [role=radio][aria-checked=true]::after{content:'';width:6px;height:12px;margin-right:4px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.optsheet [role=radio] small{color:var(--mute);font-size:13px;margin-left:8px}
+.optsheet .hhead{margin:0 0 6px}.optsheet .hhead h3{flex:1;text-align:left}
+.optsheet .linkbtn{display:block;width:100%;min-height:48px;margin-top:6px}
+.laypick{position:relative;display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;margin:2px auto 10px;min-height:40px;padding:0 0 0 16px;border-radius:999px;background:var(--card2);font:500 14px var(--mono);color:var(--mute)}
+.laypick[hidden]{display:none}
+.laypick select{width:auto;min-height:40px;margin:0;padding:0 34px 0 2px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:500 14px var(--mono);appearance:none;-webkit-appearance:none;cursor:pointer}
+.laypick::after{content:'';position:absolute;right:15px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--ink);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+.need{color:var(--bad);text-align:center;margin:0 0 10px}
+/* Set up: entry pill on the sheet, and the full-screen setup page above the sheet */
+.supill{display:flex;align-items:center;width:max-content;max-width:100%;margin:0 auto 10px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--card2);color:var(--ink);font:500 14px var(--mono)}
+.supill[hidden]{display:none}
+.map[hidden]{display:none}
+.dirpick{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 10px}.dirpick span{font:500 13px var(--mono);color:var(--mute)}.dirpick .seg.shape{margin:0;min-width:120px}.dirpick[hidden]{display:none}
+.seg.shape{max-width:240px;margin:0 auto 10px}.seg.shape[hidden]{display:none}.seg.shape button{min-height:36px;font-size:14px}
+.lc.sm{font-size:9.5px;padding:2px}
+/* "What you'll see": a small phone showing one example cue, and what to do */
+.prev{display:grid;grid-template-columns:54px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:var(--r);padding:12px 14px;margin:12px 0}
+.prev p{margin:3px 0 0;font-size:14px;line-height:1.35}
+.phone{position:relative;width:52px;height:96px;border-radius:11px;border:2.5px solid var(--mute);overflow:hidden;display:grid;place-items:center;font:700 14px/1.1 var(--font);color:#fff;text-align:center;padding:4px}
+.phone svg{width:28px;height:28px}
+.phone .ptag{position:absolute;top:6px;left:0;right:0;font:600 7px var(--mono);letter-spacing:.04em;color:#fff;opacity:.9}
+.phone .pchip{position:absolute;left:6px;top:16px;width:26px;height:26px;border-radius:5px;display:grid;place-items:center;font-size:8px;overflow:hidden}.phone .pchip svg{width:16px;height:16px}
+.phone .pband{position:absolute;pointer-events:none}
+.phone .pgrid{display:grid;grid-template-columns:repeat(2,18px);gap:3px}.phone .pgrid i{display:grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#2a2c30;font:700 10px var(--font);font-style:normal}.phone .pgrid svg{width:12px;height:12px}
+.phone .pcol{display:block;font:600 9px/1.25 var(--font)}.phone .pgo{display:block;margin-top:3px;font:700 10px var(--mono)}
+.phone .pseq{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.phone .pseq i{display:block;width:14px;height:14px}.phone .pseq svg{width:14px;height:14px}
+#guides .band{position:absolute;pointer-events:none}
+.phone.guides::before,.phone.guides::after{content:'';position:absolute;background:rgba(255,255,255,.2)}
+.phone.guides::before{left:50%;top:0;bottom:0;width:1px}.phone.guides::after{top:50%;left:0;right:0;height:1px}
+/* custom colour sheet */
+.ccsw input{display:block;width:100%;height:96px;border:0;padding:0;border-radius:var(--r);background:none;cursor:pointer}
+.ccsw input::-webkit-color-swatch-wrapper{padding:0}.ccsw input::-webkit-color-swatch{border:0;border-radius:var(--r)}.ccsw input::-moz-color-swatch{border:0;border-radius:var(--r)}
+#setup{z-index:8}
+#suback{justify-self:start;min-height:40px;padding:0 14px}
+.sudiag{background:var(--card);border-radius:var(--r);padding:10px 6px;margin:12px 0}
+.sudiag svg{display:block;width:100%;max-width:360px;height:auto;margin:0 auto}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.plan li.gap::before{content:''}.plan li.gap span{color:var(--ink)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 10px}
+.stepper .btn{min-width:60px;font-size:22px;font-weight:500}
+.stepper output{min-width:80px;text-align:center;font:500 22px var(--mono);font-variant-numeric:tabular-nums}
+.you{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;color:var(--ink);line-height:0}
+.you svg{width:100%;height:100%;display:block}
+/* numbered step list and value rows (sheet, score contributors, change table) */
+.plan{background:var(--card);border-radius:var(--r);margin:12px 0;padding:0;counter-reset:s}
+.plan li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:12px 14px;border-bottom:1px solid var(--line);list-style:none}
+.plan li:last-child{border-bottom:0}
+.plan li b{font-weight:500}
+.plan li::before{counter-increment:s;content:counter(s);font:500 13px var(--mono);color:var(--mute)}
+.plan li span{font:400 14px var(--mono);color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.plan li.tot::before{content:''}.plan li.tot{margin-top:-1px;border-top:1.5px solid var(--line)}.plan li.tot span{color:var(--ink);font-weight:500}
+.rows{background:var(--card);border-radius:var(--r);margin:12px 0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto 78px;gap:10px;align-items:baseline;padding:11px 14px;border-bottom:1px solid var(--line);list-style:none;font-size:15px}
+.rows li:last-child{border-bottom:0}
+.rows li b{font:500 15px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.rows li i{font:400 12.5px var(--mono);font-style:normal;color:var(--mute);text-align:right}
+.rows li i.up{color:var(--good)}.rows li i.dn{color:var(--bad)}
+.rows.two li{grid-template-columns:minmax(0,1fr) auto}
+/* builder */
+.bhead{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.bhead .in{max-width:560px;margin:0 auto}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.dots i{height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--acc)}
+.bfoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bfoot .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+/* compact builder: one-line header, list cards with steppers and switches, sticky icon footer */
+.bhead{padding:8px 16px}.bhrow{display:flex;align-items:center;gap:10px}.bhrow .bt{flex:1;font:600 17px/1.2 var(--font);letter-spacing:-.01em}
+.bdots{display:flex;gap:4px}.bdots i{width:14px;height:4px;border-radius:2px;background:var(--line)}.bdots i.on{background:var(--acc)}
+.bfoot .in{display:flex;align-items:center;gap:8px}.bfoot .btn{flex:1;min-height:48px}.bfoot [hidden]{display:none}.bfoot .icbtn{background:var(--card2)}
+.mtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mtile{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);text-align:left;font:600 14.5px/1.2 var(--font)}
+.mtile .ic{width:36px;height:36px;flex:none}.mtile.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.mtile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bline{margin:8px 0 4px;font-size:14px}
+.lcard{background:var(--card);border-radius:var(--r);padding:0 14px;margin:10px 0}
+.lchead{font:500 12.5px var(--mono);color:var(--mute);padding:10px 0 2px}
+.nrow{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line)}
+.nrow .nl{flex:1 1 auto;font-size:15px;padding:12px 0}.nrow .nv{font:500 15px var(--mono)}.nrow .dash{color:var(--mute);font:500 14px var(--mono)}
+.lcard>.nrow:last-child,.lcard>.swrow:last-child{border-bottom:0}.lcard .swrow{min-height:48px}
+.stp{display:inline-flex;align-items:center}
+.sb{position:relative;width:36px;height:36px;flex:none;border:0;border-radius:50%;background:var(--card2);color:var(--ink);display:grid;place-items:center;padding:0}
+.sb::after{content:'';position:absolute;inset:-4px}.sb svg{width:16px;height:16px}.sb[aria-disabled="true"]{opacity:.35}.sb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input.sv{width:40px;min-height:36px;margin:0;padding:0;border:0;border-radius:6px;background:none;text-align:center;font:500 15px var(--mono);color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+input.sv::-webkit-inner-spin-button,input.sv::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input.sv:focus-visible{outline:2px solid var(--ink)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;border-bottom:1px solid var(--line);font-size:14.5px}.srow:last-child{border-bottom:0}
+.srow>span:first-child{flex:none;font:500 12.5px var(--mono);color:var(--mute)}.srow>span:last-child{text-align:right;padding:8px 0}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:12px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);min-height:112px}
+.opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt b{font-weight:600;font-size:15px;line-height:1.2}.opt span{font-size:12.5px;color:var(--mute);line-height:1.4}
+.opt:disabled{opacity:.4;cursor:default}
+.opts.wide{grid-template-columns:1fr}.opts.wide .opt{min-height:0}
+label.f{display:block;font:500 12.5px var(--mono);color:var(--mute);margin-top:12px}
+select,input[type=number],input[type=text],textarea{width:100%;min-height:48px;margin-top:4px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px var(--font)}
+/* native option lists: follow the theme, and give options an explicit fill and ink so the popup is never light-grey on white */
+select{color-scheme:inherit}
+select option,select optgroup{background-color:var(--card);color:var(--ink);font:16px var(--font)}
+select option:checked{background-color:var(--card2);color:var(--ink)}
+select option:disabled{color:var(--mute)}
+input[type=number]{font-family:var(--mono)}
+textarea{padding:10px;min-height:110px;font:13px/1.4 var(--mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+label.c{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+label.c input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
+label.c small{display:block;color:var(--mute);font-size:13px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;margin:12px 0;font-size:15px}
+.kv dt{font:500 12.5px/1.9 var(--mono);color:var(--mute)}.kv dd{margin:0}
+/* score + progress */
+.gauge{position:relative;width:min(240px,70vw);margin:10px auto 0}
+.gauge svg{display:block;width:100%;height:auto}
+.gauge .v{position:absolute;left:0;right:0;top:30%;text-align:center;font:300 72px/1 var(--mono);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.gauge .l{position:absolute;left:0;right:0;top:66%;text-align:center;font:500 12.5px var(--mono);color:var(--mute)}
+.badge{display:block;text-align:center;font:500 13px var(--mono);color:var(--acc);margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.tile{background:var(--card);border-radius:var(--r);padding:12px 14px}
+.tile span{display:block;font:500 12px var(--mono);color:var(--mute)}
+.tile b{font:400 26px/1.25 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile b small{font-size:14px;color:var(--mute);margin-left:2px}
+.chart{position:relative;margin-top:8px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ax{font:10.5px var(--mono);fill:var(--mute)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--onink);font:12px/1.35 var(--mono);padding:6px 9px;border-radius:var(--r);white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));display:none;z-index:2}
+.legend{display:flex;gap:14px;font:12.5px var(--mono);color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--series);margin-right:5px;vertical-align:0}
+.legend i.f{opacity:.35}.legend i.ln{width:14px;height:3px;border-radius:2px;vertical-align:3px}
+.legend em{font-style:normal;color:var(--bad);font-weight:700;margin-right:4px}
+.hist{background:var(--card);border-radius:var(--r);margin-top:10px;overflow:hidden}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.hrow:last-child{border-bottom:0}
+.hrow b{display:block;font-weight:500;font-size:15px}.hrow .m{font:12.5px var(--mono);color:var(--mute)}
+.hrow .r{min-width:64px;text-align:right;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.empty{padding:22px 16px;text-align:center;color:var(--mute);background:var(--card);border-radius:var(--r);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-family:var(--mono)}
+th{font:500 12.5px var(--mono);color:var(--mute)}
+details{margin-top:24px;border-top:1px solid var(--line)}
+summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font:400 22px var(--mono);color:var(--mute)}details[open] summary::after{content:'−'}
+/* visual guide */
+.gcard{background:var(--card);border-radius:var(--r);padding:14px 14px 6px;margin:12px 0}.gcard h3{margin:0 0 6px;font:600 17px var(--font)}
+.gcard .gl{margin:8px 0;font-size:14.5px;line-height:1.4}.guide #gdrills .gcard .gl{color:var(--mute)}
+.gvis{display:flex;flex-wrap:wrap;gap:12px 14px}.gvis figure{margin:0;width:96px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gvis figure.gfm{width:calc(50% - 7px)}.gvis .map{margin:0;width:100%;max-width:none;padding:8px;background:var(--bg)}
+.gvis figcaption{font-size:12.5px;line-height:1.3;color:var(--ink);text-align:center}.gvis .phone{border-color:var(--line)}
+.phone .pdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+.gcard details{border-top:1px solid var(--line);margin-top:8px}.gcard summary{min-height:44px;display:flex;align-items:center;font:500 13px var(--mono);color:var(--mute);cursor:pointer}
+.gcard details p{font-size:14px;line-height:1.45}.gcard summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.gladder{display:flex;align-items:flex-end;gap:4px;height:64px;margin:6px 0 2px}.gladder i{flex:1;border-radius:3px 3px 0 0;background:var(--line)}.gladder i.done{background:var(--mute)}.gladder i.cur{background:var(--acc)}
+.guide li{margin:6px 0}
+/* info tips, chips */
+.info{width:32px;height:32px;margin:-6px 0;border:0;background:none;color:var(--mute);display:inline-grid;place-items:center;vertical-align:middle;border-radius:999px}
+.info svg{width:18px;height:18px}.info[aria-expanded="true"]{color:var(--ink);background:var(--card2)}
+.hhead{display:flex;align-items:center;gap:2px}.hhead h2,.hhead h3{margin-bottom:0}
+#tip{position:fixed;z-index:60;max-width:280px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--onink);font:400 14px/1.45 var(--font);box-shadow:0 6px 24px rgba(0,0,0,.25);display:none}
+#tip.show{display:block}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 8px;padding:2px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--card2);font:500 14px var(--font);color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--onink)}
+/* your level: one compact row above the chips */
+.lvcard{display:flex;align-items:center;gap:8px;min-height:64px;margin:10px 0 2px;padding:6px 8px 6px 6px;border-radius:12px;background:var(--card)}.lvcard[hidden]{display:none}
+.lvopen{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 6px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left}
+.lvopen:active{background:var(--card2)}
+.lvtile{flex:none;width:40px;height:40px;border-radius:var(--r);display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--acc);font:500 20px var(--mono);color:var(--ink)}
+.lvtxt{flex:1;min-width:0;display:block}.lvk{display:block;font:500 12.5px var(--mono);color:var(--mute)}
+.lvtxt b{display:block;font:600 16px/1.3 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvbar{display:block;height:3px;margin-top:6px;border-radius:2px;background:var(--line);overflow:hidden}.lvbar i{display:block;height:100%;background:var(--acc)}
+.lvgo{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--onink);font:600 15px var(--font)}
+.lvopen:focus-visible,.lvgo:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.lvbar i{transition:width .3s ease}}
+.tcard{min-height:0}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;margin:6px 0 4px;border-radius:999px;background:var(--card);color:var(--mute)}
+.search svg{width:20px;height:20px;flex:none}.search input{flex:1;min-width:0;height:100%;border:0;background:none;font:400 16px var(--font);color:var(--ink);outline:none}
+.search:focus-within{box-shadow:0 0 0 2px var(--ink)}
+.item .ic.num{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mute);font:300 20px var(--mono)}.item.cur .ic{box-shadow:inset 0 0 0 2px var(--acc);color:var(--ink);font-weight:500}.item.cur b{font-weight:600}
+.item .tag{display:block;font:500 13px var(--mono);color:var(--acc);margin-top:2px}
+#grouphead[hidden]{display:none}#grouphead{margin:14px 0 8px;gap:0}#grouphead h2{margin:0;font:500 13px var(--mono);color:var(--mute)}.empty2{padding:24px 4px;color:var(--mute);font-size:15px}
+/* first run */
+#onb{z-index:40;display:none;flex-direction:column}#onb.show{display:flex}
+.onbtop{display:flex;align-items:center;gap:10px;padding:14px 16px 0;max-width:560px;width:100%;margin:0 auto}
+.onbbar{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.onbbar i{height:4px;border-radius:2px;background:var(--card2)}.onbbar i.on{background:var(--ink)}
+#onbback{visibility:hidden;background:var(--card2)}
+.onbbody{flex:1;display:flex;flex-direction:column;max-width:560px;width:100%;margin:0 auto;padding:24px 16px 28px}
+.onbbody[hidden]{display:none}.onbbody h1{font-size:30px;margin:0 0 8px}.onbbody p.lead{color:var(--mute);font-size:16px;line-height:1.5;margin:0 0 18px}
+.onbfoot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:20px}
+.onbhero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.onbhero svg{width:96px;height:96px}.onbhero b{font:600 34px var(--font);letter-spacing:-.03em}
+.linkbtn{background:none;border:0;min-height:44px;font:500 15px var(--font);color:var(--mute)}
+/* app header + settings */
+.apphead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:0 0 4px}
+.brand{display:flex;align-items:center;gap:9px;font:600 19px var(--font);letter-spacing:-.025em}
+.brand svg{width:26px;height:26px;display:block}
+.iconbtn{width:44px;height:44px;border-radius:999px;border:0;background:var(--card2);display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px}
+/* All levels: ten 52px rows that fit one 375x812 screen */
+.lvl{margin-top:0}.lvrow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left}
+.lvl.tight .lvrow{min-height:48px}.lvrow:last-child{border-bottom:0}
+.lvrow .lvn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mute);font:400 15px var(--mono)}
+.lvrow b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvrow .lvm{font:500 12.5px var(--mono);color:var(--mute)}
+.lvrow.cur{background:var(--card2)}.lvrow.cur .lvn{box-shadow:inset 0 0 0 2px var(--acc);color:var(--ink);font-weight:600}.lvrow.cur b{font-weight:600}.lvrow.cur .lvm{color:var(--acc)}
+.lvrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.lvchk{display:flex;align-items:center;gap:8px;min-height:52px;margin-bottom:8px;padding:4px 6px 4px 12px;background:var(--card);border-radius:var(--r)}
+.lvchk .t{flex:1;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvchk .dot{flex:none;margin:0}.lvchk .btn{padding:0 12px;font-size:14px}
+/* Guide maps: colour-only cones, smaller and rounder */
+#tab-guide .map .lc{font-size:0;color:transparent;width:15%!important;min-height:0;aspect-ratio:1;padding:0;border-radius:50%}
+#tab-guide .map .lc.blk{box-shadow:inset 0 0 0 2px #f2f3f5}
+/* compact Settings: one list card per section, 48px rows */
+.setlab{font:500 12.5px var(--mono);color:var(--mute);margin:16px 2px 6px}#set-main>.setlab:first-child{margin-top:4px}
+.lcard .optrow{margin:0;flex-wrap:nowrap}.nrow .ochip{max-width:180px}.nrow .ochip b{overflow:hidden;text-overflow:ellipsis}
+.setrow{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;gap:10px;padding:0;font:inherit}.setrow .chev{color:var(--mute);font-size:18px;line-height:1}
+.setrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:6px}.setrow .cdots{margin:0}
+.icbtn.vtest{width:40px;height:40px;position:relative;background:var(--card2)}.icbtn.vtest::after{content:'';position:absolute;inset:-2px}.icbtn.vtest svg{width:16px;height:16px}
+#pvmsg:empty{display:none}
+/* sheet fits one screen: title beside x, smaller preview, capped map */
+.shhd{align-items:center;gap:4px;margin-bottom:2px}.shtl{flex:1;min-width:0}.shhd #shname{font-size:21px;margin:0;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#sheetbg .grab{margin:2px auto 8px}
+#shmode{margin:8px 0 4px!important}#shprev{margin:8px 0;padding:8px 12px;grid-template-columns:54px minmax(0,1fr);gap:12px}#shprev p{font-size:13.5px}
+#shmap{margin:2px auto 8px!important}#shmap.cross{max-width:200px}
+#shmap.lay .lc{font-size:0;color:transparent;width:15%!important;min-height:0;aspect-ratio:1;padding:0;border-radius:50%}
+#sheetbg .shfoot{margin-top:8px}
+.sethead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.sethead .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.sethead .t{font:600 17px var(--font);display:flex;align-items:center;gap:8px}.setmark svg{width:22px;height:22px;display:block}
+.sethead .in>:first-child{justify-self:start}.sethead .in>:last-child{justify-self:end}.sethead .t{justify-content:center}
+.icbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink)}.icbtn svg{width:22px;height:22px}
+.icbtn.ok{background:var(--ink);color:var(--onink)}.icbtn.ok:focus-visible{outline-offset:3px}
+.icbtn.sm{width:40px;height:40px;position:relative}.icbtn.sm::after{content:'';position:absolute;inset:-2px}.icbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cdots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.cdots i{width:10px;height:10px;border-radius:50%}.cdots i.blk{box-shadow:inset 0 0 0 1.5px var(--mute)}
+.ccount{font:500 15px var(--mono);color:var(--mute)}
+.swrow{display:flex;align-items:center;gap:6px;min-height:52px;border-bottom:1px solid var(--line)}.swrow label{flex:1;font-size:15px;padding:12px 0}
+input.sw{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px;height:26px;margin:0;border-radius:999px;background:var(--line);cursor:pointer}
+input.sw::before{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){input.sw::before{transition:left .15s ease}}
+.setlogo{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0 4px}
+.setlogo svg{width:64px;height:64px}.setlogo b{font:600 22px var(--font);letter-spacing:-.025em}.setlogo span{font:500 12.5px var(--mono);color:var(--mute)}
+/* run */
+#run{position:fixed;inset:0;z-index:9;display:none;background:#0b0c0e;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+#run.show{display:block}
+#run.yel{color:#1d1a08}
+/* K03: time-left bar + its track follow the cue's ink (currentColor) */
+#track{position:absolute;top:0;left:0;right:0;height:8px;background:currentColor;opacity:.22;display:none}
+#bar{position:absolute;top:0;left:0;height:8px;background:currentColor;opacity:.85;width:0}
+/* K02: one safe-area header row; dimmed only while a cue is live (#run.cue) */
+#rhead{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:baseline;justify-content:space-between;gap:12px;pointer-events:none}
+#meta,#secs{position:static;opacity:1}
+#meta{font:500 clamp(18px,5.4vw,24px) var(--mono)}
+#secs{font:400 clamp(40px,11vw,56px)/1 var(--mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#run.cue #meta,#run.cue #secs{opacity:.6}
+/* K01: centre stack: modifier (#tag), cue (#word), readout (#clock), feedback (#fb). Slots are emptied, never removed. */
+#centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.5vh,20px);padding:96px 12px calc(100px + env(safe-area-inset-bottom));pointer-events:none}
+#word,#clock,#fb,#tag{position:static}
+#tag{min-height:clamp(36px,10vw,52px);font:700 clamp(36px,10vw,52px)/1.1 var(--font);letter-spacing:.04em;text-align:center;text-wrap:balance;white-space:pre-line;text-transform:none}
+#run.multi #tag{min-height:2.2em}
+/* K04: the cue is Geist, full white; readouts are Geist Mono, regular, .8 white */
+#word{display:flex;align-items:center;justify-content:center;text-align:center;max-width:100%;font:700 clamp(72px,24vw,220px)/1 var(--font);font-size:clamp(72px,24vw,min(220px,30vh));font-size:clamp(72px,24vw,min(220px,30dvh));letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#word svg{width:min(62vw,calc(100vh - 320px));height:min(62vw,calc(100vh - 320px));width:min(62vw,calc(100dvh - 320px));height:min(62vw,calc(100dvh - 320px))}
+#clock{display:flex;align-items:center;justify-content:center;font:400 clamp(96px,30vw,min(240px,40vh))/1 var(--mono);font-size:clamp(96px,30vw,min(240px,40dvh));letter-spacing:-.03em;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
+#clock.res{font-size:clamp(64px,18vw,128px)}
+/* Edge drills: fixation point; the cue flashes briefly at the edge */
+#fix{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#fix[hidden]{display:none}
+#fix i{width:14px;height:14px;border-radius:50%;background:#f2f3f5;box-shadow:0 0 0 6px rgba(242,243,245,.14)}
+#fix span{position:absolute;top:28px;white-space:nowrap;font:400 12px var(--mono);color:rgba(255,255,255,.55)}
+/* K08: larger chip text, same box */
+#chip{position:absolute;display:none;width:min(26vw,26vh);height:min(26vw,26vh);width:min(26vw,26dvh);height:min(26vw,26dvh);border-radius:var(--r);align-items:center;justify-content:center;text-align:center;font:700 clamp(44px,14vw,80px)/1 var(--font);letter-spacing:-.01em;color:#fff}
+#chip svg{width:70%;height:70%}#chip.yel{color:#1d1a08}
+#run.blk{box-shadow:inset 0 0 0 18px #f2f3f5}
+.cone.blk{box-shadow:inset 0 0 0 3px #f2f3f5}
+.cpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:320px;margin:4px auto 0}
+.cpick .cadd{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--line)}
+#cacts{justify-content:center;margin-top:14px}
+.cpick button{border:0;text-align:left;cursor:pointer;gap:2px}
+.cpick button.sel{outline:3px solid var(--ink);outline-offset:3px}
+.cpick .pos{opacity:1;font:500 12px var(--mono)}
+.swatches{display:grid;grid-template-columns:repeat(5,44px);gap:12px;justify-content:center;margin:20px auto 4px}
+.swatches .addc{background:transparent;color:var(--mute);font:400 24px/1 var(--font);box-shadow:inset 0 0 0 1.5px var(--line),inset 0 0 0 5px var(--card),inset 0 0 0 6.5px var(--line)}
+.swatches button{width:44px;height:44px;border-radius:999px;border:0;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
+.swatches button.on{outline:3px solid var(--ink);outline-offset:3px}
+#cwarn{font-size:14px;margin:12px 0 0}
+#worst button{min-height:56px;font:500 20px var(--mono)}
+#cwarn .dot{background:var(--bad)}
+#fb{min-height:clamp(36px,10vw,52px);display:flex;align-items:center;justify-content:center;text-align:center;font:600 clamp(20px,6vw,28px) var(--mono)}
+#fb.good{color:#34c472}#fb.bad{color:#ff6b6e}
+#guides{position:absolute;inset:0;display:none;pointer-events:none}
+#rule{margin-top:10px;font:500 16px/1.35 var(--mono);color:rgba(255,255,255,.8);text-align:center}#rule[hidden]{display:none}
+#skiphint{font:500 14px var(--mono);color:rgba(255,255,255,.55);text-align:center}#skiphint[hidden]{display:none}
+#guides:before,#guides:after{content:'';position:absolute;background:rgba(255,255,255,.14)}
+#guides:before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}
+#guides:after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
+#run.yel #guides:before,#run.yel #guides:after{background:rgba(29,26,8,.18)}
+#stop{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));min-width:150px;min-height:60px;border-radius:999px;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 17px var(--font);z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+#run.yel #stop{background:rgba(255,255,255,.5);color:#1d1a08;box-shadow:inset 0 0 0 1.5px rgba(29,26,8,.45)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="apphead"><span class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M114 50 A88 88 0 0 0 114 226 Z"/><path fill="var(--acc)" d="M142 30 A88 88 0 0 1 142 206 Z"/></svg><span>Synapse</span></span><button class="iconbtn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8"/></svg></button></header>
+  <!-- TRAIN -->
+  <section class="tab show" id="tab-train">
+    <h1>Train</h1>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Search drills and levels" autocomplete="off" enterkeyhint="search" aria-label="Search drills and levels"></label>
+    <div class="lvcard" id="lvcard"><button class="lvopen" id="lvopen"><span class="lvtile" id="lvnum" aria-hidden="true"></span><span class="lvtxt"><span class="lvk" id="lvk"></span><b id="lvname"></b><span class="lvbar" aria-hidden="true"><i id="lvfill"></i></span></span></button><button class="lvgo" id="lvstart">Start</button></div>
+    <div class="chips" id="chips" role="tablist" aria-label="Drill groups"></div>
+    <div class="hhead" id="grouphead"><h2 id="gname"></h2><button class="info" id="libinfo" aria-label="About this group" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
+    <div id="lib"></div>
+  </section>
+
+  <!-- SAVED -->
+  <section class="tab" id="tab-saved">
+    <h1>Saved</h1>
+    <div id="savedlist"></div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="tab" id="tab-progress">
+    <h1>Progress</h1>
+    <div class="hhead"><h2 style="margin-top:4px">Test yourself</h2><button class="info" aria-label="About the tests" aria-expanded="false" data-tip="Tap tests: a cue appears and you tap that side of the screen. They time your reaction and check you went the right way. Reaction: colours. Decision: odd left, even right. Hold: tap fast, but never on HOLD."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
+    <div class="tests" id="tests"></div>
+    <div id="prog"></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="tab guide" id="tab-guide">
+    <h1>Guide</h1>
+    <div class="gcard">
+      <h3>Setting up</h3>
+      <div class="gvis"><figure class="gfm"><div class="map" id="gmapA" role="img" aria-label="Top view: four cones in a square around you"></div><figcaption>Around you</figcaption></figure><figure class="gfm"><div class="map" id="gmapL" role="img" aria-label="Top view: four cones in a line in front of you"></div><figcaption>In a line</figcaption></figure></div>
+      <p class="gl">Each drill's Set up page shows where the cones go.</p>
+      <details><summary>More</summary><p>Lay the cones around you, or in a line in front of you: each drill's Set up page shows where, with distances. Stand in fight stance. Prop the phone up where you can see it from the middle, sound up. For tap tests, hold the phone or put it on a table in front of you.</p></details>
+    </div>
+    <div id="gdrills"></div>
+    <div class="gcard">
+      <h3>Levels</h3>
+      <div class="gladder" id="gladder" role="img"></div>
+      <p class="gl" id="glevel"></p>
+      <details><summary>More</summary>
+        <p class="mute small">Each level adds one more thing to think about before you move. Start a level on Train: every setting is filled in for you.</p>
+        <p><b>Move up:</b> two sessions in a row where every set stayed sharp: first step quick, at most one wrong move per set, no guessing. After a session the app asks for your worst set and tells you when you're ready.</p>
+        <p><b>Move down:</b> more than two wrong moves in a set, or you start guessing or freezing. Drop one level for the rest of the session. That is normal, not failure.</p>
+        <p><b>Pace:</b> about one level every 1–2 weeks: level 1 in week 1, level 8–10 by week 12.</p>
+        <p><b>Every session:</b> full intent every rep, fight stance between calls, feet only. End a set early the moment your first step slows.</p>
+        <table><thead><tr><th>Level</th><th>Drill</th><th>What it adds</th></tr></thead><tbody id="ladder"></tbody></table>
+      </details>
+    </div>
+    <div class="gcard">
+      <h3>Two ways to run a drill</h3>
+      <div class="gvis" id="gways"></div>
+      <details><summary>More</summary>
+        <p><b>Cones:</b> the app calls, you move to the cone and back. Trains the whole movement. The app can't see you, so after the session you tell it your worst set.</p>
+        <p><b>Tap test:</b> the cue appears and you tap toward where you'd go: left or right half for side rules, top (forward) or bottom (back) for front/back rules, the matching quarter for four-cone rules, the direction from the middle for arrows. Striped HOLD means don't tap. It measures your reaction time and accuracy.</p>
+        <p><b>Sharpness score</b> (tap tests, 0–100): 100 means every rep right at 300 ms or faster. Accuracy counts most: a wrong or missed rep costs more than a slower one. At 900 ms or slower the score is half your accuracy. Compare a test with itself, not with other tests.</p>
+        <p class="mute small">Tap times include your phone's screen and touch delay (roughly 30–80 ms), so compare them with your own past scores, not other people's. Tap tests don't time the run to a cone and back.</p>
+      </details>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar" aria-label="Sections"><div class="in">
+  <button data-tab="train" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Train</button>
+  <button data-tab="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+  <button id="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Build</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l5-6 4 3 6-8"/></svg>Progress</button>
+  <button data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Guide</button>
+</div></nav>
+
+<!-- first run -->
+<div class="full" id="onb" role="dialog" aria-label="Welcome to Synapse">
+  <div class="onbtop"><button class="icbtn" id="onbback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><div class="onbbar" id="onbbar"><i></i><i></i><i></i></div></div>
+  <div class="onbbody" id="onb1">
+    <div class="onbhero"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M114 50 A88 88 0 0 0 114 226 Z"/><path fill="var(--acc)" d="M142 30 A88 88 0 0 1 142 206 Z"/></svg><b>Synapse</b><p class="lead" style="margin:0">Train how fast you see, decide and move.</p></div>
+    <div class="onbfoot"><button class="go" id="onbgo1">Get started</button></div>
+  </div>
+  <div class="onbbody" id="onb2" hidden>
+    <h1>Your cones</h1><p class="lead">Add the cones you own and set each one's colour. You can change this later in Settings.</p>
+    <div id="onbcones"></div>
+    <div class="onbfoot"><button class="go" id="onbgo2">Next</button><button class="linkbtn" id="onbnocones">No cones? Skip: you can still use the tap tests</button></div>
+  </div>
+  <div class="onbbody" id="onb3" hidden>
+    <h1>Your starting point</h1><p class="lead" id="onbtestlead">A short tap test: a colour shows, you tap its side of the screen. It gives Progress a baseline to compare against.</p>
+    <div class="onbfoot"><button class="go" id="onbgo3">Take the test</button><button class="linkbtn" id="onbskip">Skip for now</button></div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="full" id="settings" role="dialog" aria-label="Settings">
+  <div class="sethead"><div class="in"><button class="icbtn" id="setback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t" id="settitle">Settings</span><button class="icbtn" id="setdone" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div></div>
+  <div class="wrap" style="padding-bottom:40px">
+    <section id="set-main">
+      <div class="setlab">Training</div>
+      <div class="lcard">
+        <button class="nrow setrow" id="go-cones"><span class="nl">Cones</span><span class="cdots" id="conedots" aria-hidden="true"></span><span class="ccount" id="conesum"></span><span class="chev" aria-hidden="true">›</span></button>
+        <div class="nrow"><span class="nl">Get ready</span><button class="info" aria-label="About Get ready" aria-expanded="false" data-tip="Countdown before the first set, never longer than the drill's own. Tap the screen to skip it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><span class="optrow" id="pready"></span></div>
+        <div class="nrow"><span class="nl">Edge flash</span><button class="info" aria-label="About Edge flash" aria-expanded="false" data-tip="How long the cue shows at the edge in Edge drills. Shorter is harder."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><span class="optrow" id="pflash"></span></div>
+      </div>
+      <div class="setlab">Sound</div>
+      <div class="lcard">
+        <div class="swrow"><label for="pvoice">Speak the calls</label><input type="checkbox" role="switch" class="sw" id="pvoice"></div>
+        <div class="swrow"><label for="pbeep">Beeps</label><input type="checkbox" role="switch" class="sw" id="pbeep"></div>
+        <div class="swrow"><label for="pvib">Vibration on taps</label><button class="info" aria-label="About vibration" aria-expanded="false" data-tip="Android only: iPhone browsers block vibration."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><input type="checkbox" role="switch" class="sw" id="pvib"></div>
+        <div class="nrow"><span class="nl">Voice</span><span class="optrow" id="pvname"></span><button class="icbtn vtest" id="pvtest" aria-label="Test the voice"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button></div>
+      </div>
+      <p class="mute small" id="pvmsg" style="margin:6px 2px 0"></p>
+      <div class="setlab">Your data</div>
+      <div class="lcard"><button class="nrow setrow" id="go-backup"><span class="nl">Back up or restore</span><span class="chev" aria-hidden="true">›</span></button></div>
+    </section>
+    <section id="set-cones" hidden>
+      <div class="hhead" style="margin:14px 0 0"><p class="mute small" style="margin:0">The cones you own, 2 to 8.</p><button class="info" aria-label="About your cones" aria-expanded="false" data-tip="Tap a cone, then a colour to change it, or + for a colour of your own. The app orders your cones automatically: look-alike colours are kept apart, and the most different ones are used first."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
+      <div class="card"><div class="cpick" id="cpick" aria-label="Your cones"></div><div class="swatches" id="swatches" aria-label="Colours"></div><div class="row" id="cacts"></div><p id="cwarn"></p></div>
+    </section>
+  </div>
+</div>
+
+<!-- drill sheet -->
+<div class="sheetbg" id="sheetbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shname">
+  <div class="grab"></div>
+  <div class="hhead shhd"><div class="shtl"><div class="eyebrow" id="shgroup"></div><h1 id="shname"></h1></div><button class="info" id="shinfo" aria-label="Why this drill" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><button class="icbtn" id="shclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+  <div class="seg" id="shmode" aria-label="Run as"><button data-m="cones">Cones</button><button data-m="test">Tap test</button></div>
+  <div class="prev" id="shprev"><div class="phone" id="shphone" aria-hidden="true"></div><div><div class="eyebrow">What you'll see</div><p id="shsee"></p><p id="shdo" class="mute"></p></div></div>
+  <div class="optrow" id="shopts" aria-label="Options"></div>
+ <p id="shfixed" class="mute small" style="text-align:center;margin:-2px 0 8px" hidden></p>
+  <p id="shflash" class="mute small" style="text-align:center;margin:-2px 0 8px" hidden></p>
+  <p id="shneed" class="small need" hidden></p>
+  <div class="map" id="shmap"></div>
+  <div class="plansum" id="shkv"></div>
+  <div class="row" id="shlv" hidden></div>
+  <div class="shfoot"><button class="go" id="shstart">Start</button><span class="shacts" id="shacts"></span></div>
+</div></div>
+
+<!-- set up: how to lay out the cones, with distances -->
+<div class="sheetbg" id="optbg" style="z-index:50"><div class="sheet optsheet" role="dialog" aria-modal="true" aria-labelledby="opttitle"><div class="hhead"><h3 id="opttitle" style="margin:0"></h3><button class="icbtn" id="optcancel" aria-label="Close" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="optlist" role="radiogroup" aria-labelledby="opttitle"></div></div></div>
+<div class="full" id="levels" role="dialog" aria-label="All levels">
+  <div class="sethead"><div class="in"><button class="icbtn" id="lvback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">All levels</span><button class="info" id="lvtip" aria-label="About the levels" aria-expanded="false" data-tip="The 10-step programme. Each level adds one new demand. Two sharp sessions in a row unlock the next."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div></div>
+  <div class="wrap" style="padding-top:12px;padding-bottom:16px"><div id="lvhint"></div><div id="lvlist"></div></div>
+</div>
+<div class="full" id="setup" role="dialog" aria-label="Set up">
+  <div class="sethead"><div class="in"><button class="icbtn" id="suback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">Set up</span><span></span></div></div>
+  <div class="wrap" style="padding-bottom:40px">
+    <h1 id="suname" style="font-size:24px;margin:8px 0 10px"></h1>
+    <div class="optrow" id="suopts" aria-label="Options"></div>
+    <div class="sudiag" id="sudiag"></div>
+    <p class="eyebrow" style="text-align:center;margin-top:18px">Distance from you</p>
+    <div class="stepper"><button class="btn" id="sudown" aria-label="Closer">−</button><output id="suval"></output><button class="btn" id="suup" aria-label="Further">+</button></div>
+    <p class="mute small" id="suedge" hidden>Edge drill: wider than usual, so the cones sit at the edge of your view.</p>
+    <p class="mute small">Pace it out: one long step ≈ 1 m.</p>
+  </div>
+</div>
+
+<!-- custom colour -->
+<div class="sheetbg" id="ccbg" style="z-index:45"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cctitle" style="padding-bottom:20px">
+  <div class="grab"></div>
+  <div class="hhead"><h1 id="cctitle" style="font-size:24px;margin:0">Custom colour</h1><button class="icbtn" id="cccancel" aria-label="Close" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><button class="icbtn ok" id="ccsave" aria-label="Save" style="margin-left:8px"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+  <label class="ccsw"><input type="color" id="cchex" aria-label="Pick a colour"></label>
+  <label class="f">Name <small class="mute">(the voice says it)</small><input type="text" id="ccname" maxlength="16" autocomplete="off"></label>
+  <p id="ccmsg" class="small need" hidden></p>
+  <button class="linkbtn" id="ccdel" hidden>Delete this colour</button>
+</div></div>
+
+<!-- builder -->
+<div class="full" id="builder" role="dialog" aria-label="Build a drill">
+  <div class="bhead"><div class="in"><div class="bhrow">
+    <button class="icbtn" id="bclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bnavp" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><span class="bt" id="bstepname"></span><span class="bdots" id="bdots" role="img"></span>
+  </div></div></div>
+  <div class="wrap" id="bbody" style="padding-top:12px;padding-bottom:24px"></div>
+  <div class="bfoot"><div class="in"><button class="btn pri" id="bnext">Next</button><button class="btn" id="bsave" hidden>Save drill</button><button class="btn pri" id="bstart" hidden>Start now</button></div></div>
+</div>
+
+<!-- summary -->
+<div class="full" id="summary" role="dialog" aria-label="Session summary"><div class="wrap" id="sumbody"></div></div>
+
+<!-- run -->
+<div id="run" role="dialog" aria-live="assertive">
+  <div id="track"></div><div id="bar"></div>
+  <div id="rhead"><div id="meta"></div><div id="secs"></div></div>
+  <div id="guides"></div>
+  <div id="centre"><div id="tag"></div><div id="word"></div><div id="clock"></div><div id="fb"></div><div id="skiphint" hidden>Tap to skip</div><div id="rule" hidden></div></div>
+  <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
+  <div id="chip"></div>
+  <button id="stop">Stop</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* "You": a top-down head and shoulders, nose to the front (top) */
+const YOU_IN='<ellipse cx="16" cy="18.5" rx="13" ry="6.5" style="fill:currentColor;opacity:.45"/><circle cx="16" cy="16.5" r="6.5" style="fill:currentColor;stroke:var(--card);stroke-width:2"/><path d="M13.6 10.6 16 7.2l2.4 3.4z" style="fill:currentColor"/>';
+const youEl=st=>`<span class="you" role="img" aria-label="You"${st?` style="${st}"`:''}><svg viewBox="0 0 32 32" aria-hidden="true">${YOU_IN}</svg></span>`;
+const arrowSvgH=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)"><path d="M50 8 L88 50 L64 50 L64 92 L36 92 L36 50 L12 50 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/></g></svg>`;
+const arrowSvg=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)"><path d="M50 8 L88 50 L64 50 L64 92 L36 92 L36 50 L12 50 Z" fill="currentColor"/></g></svg>`;
+const T={red:{bg:'#FF7272',col:'Red',num:'1'},blue:{bg:'#489CC1',col:'Blue',num:'2'},green:{bg:'#21A87D',col:'Green',num:'3'},yellow:{bg:'#F2CD5C',col:'Yellow',num:'4',dark:true}};
+/* T's keys are cone POSITIONS (front left, front right, back left, back right); the colour of each comes from "Your cones". */
+const PAL={red:['Red','#FF7272'],orange:['Orange','#F59A4E'],yellow:['Yellow','#F2CD5C',1],green:['Green','#21A87D'],blue:['Blue','#489CC1'],purple:['Purple','#9479CC'],pink:['Pink','#EC8DC0'],white:['White','#E9EDF0',1],black:['Black','#2B2E34',0,1]};
+const PRESETS=Object.keys(PAL);/* 9 presets; custom colours are added to PAL at load as c-<n> */
+const SLOT=['red','blue','green','yellow'],POS=['Front left','Front right','Back left','Back right'];
+const SIM=[['red','orange'],['red','pink'],['orange','yellow'],['blue','purple'],['purple','pink']],CVD=[['red','green'],['green','orange']];
+const HOLD_BG='repeating-linear-gradient(135deg,#0b0c0e 0 40px,#454a52 40px 80px)';
+const D={forward:{rot:0,say:'Up'},right:{rot:90,say:'Right'},back:{rot:180,say:'Down'},left:{rot:270,say:'Left'},
+ fwdright:{rot:45,say:'Up right'},backright:{rot:135,say:'Down right'},backleft:{rot:225,say:'Down left'},fwdleft:{rot:315,say:'Up left'}};
+const D4=['forward','right','back','left'],D8=['forward','fwdright','right','backright','back','backleft','left','fwdleft'];
+/* LAYOUTS: one shared table. n cones, label, map aspect ratio, cone centres and the You marker in % of the map (front = top).
+   Cone i of a layout is owned cone i (Your cones order); sq4 keeps today's order: front left, front right, back left, back right. */
+const LAYOUTS={
+ line2:{n:2,label:'2 · around',nb:[[0,1]],ar:1.6,pos:[[28,34],[72,34]],you:[50,74]},
+ tri3:{n:3,label:'3 · around',nb:[[0,1],[0,2],[1,2]],ar:1.15,pos:[[50,15],[20,78],[80,78]],you:[50,54]},
+ sq4:{n:4,label:'4 · around',nb:[[0,1],[0,2],[1,3],[2,3]],ar:1,pos:[[20,20],[80,20],[20,80],[80,80]],you:[50,50]},
+ sq5:{n:5,label:'5 · around',nb:[[0,1],[0,2],[1,3],[2,3],[4,0],[4,1],[4,2],[4,3]],ar:1,pos:[[20,16],[80,16],[20,82],[80,82],[50,44]],you:[50,68]},
+ hex6:{n:6,label:'6 · around',nb:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],ar:1,pos:[[50,13],[82,31],[82,69],[50,87],[18,69],[18,31]],you:[50,50]},
+ ring7:{n:7,label:'7 · around',nb:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0]],ar:1,pos:[0,1,2,3,4,5,6].map(i=>[50+38*Math.sin(i*2*Math.PI/7),50-38*Math.cos(i*2*Math.PI/7)].map(v=>+v.toFixed(1))),you:[50,50]},
+ star8:{n:8,label:'8 · around',nb:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]],ar:1,pos:[[50,11],[78,22],[88,50],[78,78],[50,89],[22,78],[12,50],[22,22]],you:[50,50]}};
+/* Line: N cones side by side in one row in front of you, You behind the middle */
+for(let n=2;n<=8;n++){const st=Math.min(22,76/(n-1));LAYOUTS['row'+n]={n,label:n+' · line',line:1,cw:Math.min(23,st-1.5),nb:[...Array(n-1)].map((_,i)=>[i,i+1]),ar:1.9,
+  pos:[...Array(n)].map((_,i)=>[+(50+(i-(n-1)/2)*st).toFixed(1),30]),you:[50,80]}}
+/* a layout = a count and a shape. Around: 2 left/right, 3 triangle, 4 square, 5 square + centre, 6 hexagon, 7 ring, 8 star */
+const AROUND={2:'line2',3:'tri3',4:'sq4',5:'sq5',6:'hex6',7:'ring7',8:'star8'};
+const keyFor=(n,sh)=>sh==='line'?'row'+n:AROUND[n],shapeOfKey=k=>LAYOUTS[k]&&LAYOUTS[k].line?'line':'around',conesFor=k=>LAYOUTS[k].n===2?'2':'4';
+const ARROW_LAYS=['line2','sq4','star8'];
+/* a layout is chosen only where the call is "go to that colour" or an arrow direction, on cones; never for Edge drills or tap tests */
+/* sequence drills are all colours (on cones, like a colour drill) or all arrows (directions, no cones): cfg.seqkind */
+const seqKind=g=>g.seqkind==='arrow'?'arrow':'colour',isArr=g=>g.mode==='arrow'||(g.mode==='sequence'&&seqKind(g)==='arrow'),
+  isColLay=g=>g.mode==='colour'||(g.mode==='sequence'&&seqKind(g)==='colour');
+const layoutAllowed=g=>isColLay(g)&&!g.periph&&!g.test;
+/* arrows need no cones and no distance: just 2, 4 or 8 directions (cfg.dirs; 2 only for two-direction drills, which keep cones '2') */
+const dirsOf=g=>[2,4,8].includes(+g.dirs)?+g.dirs:g.cones==='2'?2:4,DIRLAY={2:'line2',4:'sq4',8:'star8'};
+const layoutOptions=g=>g.mode==='arrow'?ARROW_LAYS:Object.keys(LAYOUTS);
+/* default count = how many cones he owns; default shape Around (cfg.shape 'line' = Line). Arrows: Around only, 8 owned = 8 directions, else 4.
+   Two-target drills (cones '2') default to 2. A drill keeps an explicit cfg.layout he picked; without one it follows the default. */
+const layoutAuto=g=>{const n=g.cones==='2'?2:g.mode==='arrow'?(db.cones.length>=8?8:4):Math.min(8,Math.max(2,db.cones.length));return keyFor(n,g.mode!=='arrow'&&g.shape==='line'?'line':'around')};
+const layoutFits=k=>LAYOUTS[k].n<=db.cones.length;
+/* counts the control offers: colour drills only counts that fit the owned cones; arrows use zones, so 2, 4 and 8 */
+const countChoices=g=>g.mode==='arrow'?[2,4,8]:[2,3,4,5,6,7,8].filter(n=>n<=db.cones.length);
+const layoutOf=g=>isArr(g)?DIRLAY[dirsOf(g)]:layoutAllowed(g)?(g.layout&&layoutOptions(g).includes(g.layout)?g.layout:layoutAuto(g)):(g.cones==='2'?'line2':'sq4');
+/* how many owned cones a drill needs on the ground (tap tests need none; arrows and side/front-back rules use zones, not cones) */
+function needCones(g){const m=g.mode;if(g.test)return 0;
+  if(m==='colour')return LAYOUTS[layoutOf(g)].n;
+  if(m==='number')return g.numrule==='both'||g.numrule==='cones'?4:0;
+  if(m==='letter')return g.letrule==='both'?4:0;
+  if(m==='mixed')return g.cones==='2'&&!['both','cones'].includes(g.numrule)&&g.letrule!=='both'?2:4;
+  if(m==='sequence')return isArr(g)?0:LAYOUTS[layoutOf(g)].n;
+  if(m==='multi')return g.cones==='2'?2:4;
+  return 0}
+/* sequence timing by length: 2 and 3 keep the old library values; 4 and 5 get a longer set so there is time to do the moves */
+const SEQT={2:{work:15,rest:60,gmin:1.2,gmax:1.8},3:{work:20,rest:45,gmin:1.0,gmax:1.5},4:{work:28,rest:45,gmin:1.2,gmax:1.8},5:{work:35,rest:50,gmin:1.2,gmax:1.8}};
+const seqLen=g=>Math.min(5,Math.max(2,Math.round(+g.seqlen||2)));
+const seqWork=g=>g.mode==='sequence'&&!g.test?{...g,seqlen:String(seqLen(g)),work:Math.max(+g.work||0,seqLen(g)>=4?SEQT[seqLen(g)].work:0)}:g;
+const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,test:false,reps:10};
+const LEVELS=[
+ {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
+ {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
+ {name:'Numbers: odd left, even right (1–20)',adds:'Deciding before you move.',s:{mode:'number',numrule:'parity',numrange:'20',work:20,rest:50,gmin:2.2,gmax:3.0}},
+ {name:'Letters: vowel left, consonant right + Opposite',adds:'A new rule, plus overriding your first instinct.',s:{mode:'letter',letrule:'vowel',opp:'0.25',work:20,rest:50,gmin:2.0,gmax:2.8}},
+ {name:'Numbers 4-cone rule (1–99) + Peripheral',adds:'Combining two facts into one cone; picking up the call at the edge of vision.',s:{mode:'number',numrule:'both',numrange:'99',periph:true,work:20,rest:50,gmin:2.4,gmax:3.2}},
+ {name:'Mixed cues + No-go',adds:'Working out what kind of cue it is, and holding still on HOLD.',s:{mode:'mixed',nogo:true,work:20,rest:50,gmin:1.8,gmax:2.6}},
+ {name:'Stroop colours + Opposite',adds:'Ignoring a misleading word, then sometimes reversing it.',s:{mode:'colour',stroop:true,opp:'0.25',work:20,rest:45,gmin:1.6,gmax:2.4}},
+ {name:'Maths (sum odd/even) + No-go',adds:'Hard thinking right before a quick move.',s:{mode:'maths',nogo:true,work:20,rest:45,gmin:2.6,gmax:3.4}},
+ {name:'Sequence memory: 3 cues',adds:'Holding a plan of three moves while moving.',s:{mode:'sequence',seqkind:'colour',seqlen:'3',work:20,rest:45,gmin:1.0,gmax:1.5}},
+ {name:'Follow the rule, switching mid-set + Opposite + No-go + Peripheral',adds:'Everything at once, fast. The top of the ladder.',s:{mode:'multi',rulemode:'call',opp:'0.25',nogo:true,periph:true,work:20,rest:40,gmin:1.4,gmax:2.0}}];
+const LIB=[
+ {g:'Reaction',why:'See it, go.',items:[
+  {id:'l-col',name:'Colours',alias:'two colours 2 colours two cones 2 cones',s:{mode:'colour'}},
+  {id:'l-arr',name:'Arrows',s:{mode:'arrow',gmin:2.0,gmax:3.0}}]},
+ {g:'Decision',why:'Work out where before you move.',items:[
+  {id:'l-odd',name:'Odd / even',s:{mode:'number',numrule:'parity',numrange:'20',work:20,rest:50}},
+  {id:'l-hilo',name:'High / low',s:{mode:'number',numrule:'size',numrange:'20',work:20,rest:50}},
+  {id:'l-vow',name:'Vowels',s:{mode:'letter',letrule:'vowel',work:20,rest:50}},
+  {id:'l-n4',name:'Odd/even + High/low',alias:'four cones 4 cones quadrants',s:{mode:'number',numrule:'both',numrange:'99',work:20,rest:50,gmin:2.4,gmax:3.2}},
+  {id:'l-math',name:'Maths',s:{mode:'maths',work:20,rest:45,gmin:2.6,gmax:3.4}}]},
+ {g:'Inhibition',why:'Hold back, or override your first instinct.',items:[
+  {id:'l-nogo',name:'Hold',s:{mode:'colour',nogo:true}},
+  {id:'l-stroop',name:'Stroop',s:{mode:'colour',stroop:true,work:20,rest:45,gmin:1.8,gmax:2.6}},
+  {id:'l-opp',name:'Opposite',s:{mode:'arrow',opp:'0.5',gmin:1.8,gmax:2.6}}]},
+ {g:'Memory',why:'Hold a plan while you move.',items:[
+  {id:'l-memcol',name:'Colours',alias:'sequence memory sequence of 2 sequence of 3',s:{mode:'sequence',seqkind:'colour',seqlen:'2',gmin:1.2,gmax:1.8}},
+  {id:'l-memarr',name:'Arrows',alias:'sequence memory sequence of 2 sequence of 3',s:{mode:'sequence',seqkind:'arrow',seqlen:'2',gmin:1.2,gmax:1.8}}]},
+ {g:'Vision',why:'Pick up the cue at the edge of your view.',items:[
+  {id:'l-per',name:'Edge colours',s:{mode:'colour',periph:true}},
+  {id:'l-perarr',name:'Edge arrows',s:{mode:'arrow',periph:true}}]},
+ {g:'Combined',why:'Several rules at once.',items:[
+  {id:'l-mix',name:'Mixed cues',alias:'mixed',s:{mode:'mixed',work:20,rest:50,gmin:2.0,gmax:2.8}},
+  {id:'l-multi',name:'Follow the rule',alias:'colour or arrow multi',s:{mode:'multi',rulemode:'set',work:20,rest:45,gmin:1.8,gmax:2.6}}]}];
+const TESTS=[
+ {id:'t-react',name:'Reaction',line:'Colours. 2 sets of 12 taps.',s:{mode:'colour',test:true,sets:2,reps:12,rest:20,ready:3}},
+ {id:'t-decide',name:'Decision',line:'Odd left, even right. 2 × 12.',s:{mode:'number',numrule:'parity',numrange:'20',test:true,sets:2,reps:12,rest:20,ready:3}},
+ {id:'t-hold',name:'Hold',line:'Tap fast, but never on HOLD.',s:{mode:'colour',nogo:true,test:true,sets:2,reps:12,rest:20,ready:3}}];
+const MODES={colour:['Colours','A colour: go to that cone.'],arrow:['Arrows','Up, down, left or right.'],number:['Numbers','Random numbers with a rule.'],letter:['Letters','Random letters with a rule.'],
+ maths:['Maths','A sum: odd answer left, even right.'],sequence:['Sequence','2–5 colours or arrows, then GO in order.'],mixed:['Mixed cues','Colours, numbers, arrows, letters.'],multi:['Follow the rule','Arrow on a colour; a rule says which counts.']};
+/* list icon = the cue type (base glyph) + a small group badge: Memory (sequence dots), Inhibition (stop slash), Vision (dot in a ring).
+   The badge is read from the drill itself (sequence; opposite, HOLD or Stroop; edge), so library, saved and built drills all follow one rule; tests pass bare=true. */
+function iconGlyph(c){const m=c.mode==='sequence'?(c.seqkind==='arrow'?'arrow':'colour'):c.mode,sq=()=>`<span class="ic4">${SLOT.map(k=>`<i style="background:${T[k].bg}"></i>`).join('')}</span>`;
+  if(c.stroop&&m==='colour')return['stroop',`<span class="icw" style="color:${T.blue.blk?'#f2f3f5':T.blue.bg}">${esc(T.red.col.slice(0,6))}</span>`];
+  if(c.nogo&&m==='colour')return['hold','<span class="ich"></span>'];
+  if(m==='colour')return['colour',sq()];
+  if(m==='arrow')return['arrow',arrowSvg(90)];
+  /* Decision glyphs show the rule's shape: a | split = left/right, a stacked pair = front/back, a 2×2 = quadrants */
+  const lr=(a,b)=>`<span class="icd lr"><i>${a}</i><b></b><i>${b}</i></span>`,fb=(a,b)=>`<span class="icd fb"><i>${a}</i><b></b><i>${b}</i></span>`,q4=x=>`<span class="icd q4">${x.map(v=>`<i>${v}</i>`).join('')}</span>`;
+  if(m==='number')return c.numrule==='parity'?['parity',lr(1,2)]:c.numrule==='size'?['size',fb(9,1)]:c.numrule==='both'?['quad',q4([3,8,1,6])]:['number','7'];
+  if(m==='letter')return c.letrule==='vowel'?['vowel',lr('A','B')]:c.letrule==='half'?['half',fb('N','A')]:c.letrule==='both'?['lquad',q4(['A','B','O','T'])]:['letter','A'];
+  if(m==='maths')return['maths','<span class="icp">+</span>'];
+  if(m==='mixed')return['mixed',`<span class="icm"><i style="background:${T.red.bg}"></i><i>${arrowSvg(90)}</i><i>7</i><i>E</i></span>`];
+  if(m==='multi')return['multi',`<span class="ict" style="background:${T.red.bg};color:${T.red.dark?'#1d1a08':'#fff'}">${arrowSvg(0)}</span>`];
+  return['',''];}
+const iconBadge=c=>c.mode==='sequence'?'seq':(+c.opp>0||c.nogo||c.stroop)?'inh':c.periph?'vis':['number','letter','maths'].includes(c.mode)?'dec':'';
+const BADGE={seq:'<svg viewBox="0 0 12 12"><circle cx="2.5" cy="6" r="1.4"/><circle cx="6" cy="6" r="1.4"/><circle cx="9.5" cy="6" r="1.4"/></svg>',
+  inh:'<svg viewBox="0 0 12 12"><path d="M3 9 L9 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>',
+  dec:'<svg viewBox="0 0 12 12"><path d="M6 10.5 V6.5 M6 6.5 L2.8 2 M6 6.5 L9.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+  vis:'<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="1.5"/></svg>'};
+function icon(g,bare){const c=typeof g==='string'?{...BASE,mode:g}:{...BASE,...g},[k,h]=iconGlyph(c),b=bare?'':iconBadge(c);
+  return `<span class="ic" aria-hidden="true" data-glyph="${k}" data-badge="${b}">${h}${b?`<span class="icb">${BADGE[b]}</span>`:''}</span>`}
+
+/* ---------- storage ---------- */
+const KEY='reactionApp';
+let db;try{db=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){db=null}
+if(!db||typeof db!=='object'){db={level:1,saved:[],hist:[],voice:true,beep:true};
+  try{const old=JSON.parse(localStorage.getItem('coneCaller')||'{}');if(+old.level>=1&&+old.level<=10)db.level=+old.level;if(old.voice===false)db.voice=false;if(old.beep===false)db.beep=false}catch(e){}}
+db.saved=db.saved||[];db.hist=db.hist||[];db.level=Math.min(10,Math.max(1,+db.level||1));
+/* db.setup[drill id] = {layout?, dist?} for built-in levels, library drills and tests (saved drills keep theirs in cfg);
+   db.setupSeen[drill id] = 1 once its Set up page was opened. Old saves have neither. */
+const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+if(!isObj(db.setup))db.setup={};if(!isObj(db.setupSeen))db.setupSeen={};
+/* migrations: the two-rows layout became Around 6; "Two colours" became Colours at 2 cones */
+{const fixL=o=>{if(o&&o.layout==='rows6')o.layout='hex6'};db.saved.forEach(x=>x&&fixL(x.cfg));Object.values(db.setup).forEach(fixL);delete db.setup['l-col2'];
+  const two=n=>typeof n==='string'&&/^Two colours/.test(n)?n.replace(/^Two colours/,'Colours · 2 cones'):n;
+  db.saved.forEach(x=>{if(!x||!x.cfg)return;x.name=two(x.name);const c=x.cfg;if((c.mode||'colour')==='colour'&&c.cones==='2'&&!c.layout&&!c.periph&&!c.test)c.layout='line2'});
+  db.hist.forEach(e=>{if(e)e.name=two(e.name)});
+  /* Memory: Sequence of 2 / 3 became Memory · Colours with that length; old sequences were colours */
+  db.saved.forEach(x=>{const c=x&&x.cfg;if(c&&c.mode==='sequence'&&!c.seqkind)c.seqkind='colour'});
+  if(!db.setup['l-memcol']){const o=db.setup['l-seq3']?['l-seq3','3']:db.setup['l-seq2']?['l-seq2','2']:null;if(o)db.setup['l-memcol']={...db.setup[o[0]],seqlen:o[1]}}
+  delete db.setup['l-seq2'];delete db.setup['l-seq3'];if(db.setupSeen['l-seq2']||db.setupSeen['l-seq3'])db.setupSeen['l-memcol']=1;delete db.setupSeen['l-seq2'];delete db.setupSeen['l-seq3'];
+  /* arrows lost their cone layout: star8 = 8 directions, a two-direction drill (cones '2') = 2, anything else 4 */
+  db.saved.forEach(x=>{const c=x&&x.cfg;if(!c||c.mode!=='arrow'||[2,4,8].includes(+c.dirs))return;c.dirs=c.layout==='star8'?8:c.cones==='2'?2:4;c.cones=c.dirs===2?'2':'4';delete c.layout;delete c.shape})}
+const FLASHES=['0.2','0.35','0.5','0.75','stay'];
+function flashKey(){const v=db.flash==='stay'?'stay':String(+db.flash);return FLASHES.includes(v)?v:'0.35'}
+function flashMs(){const k=flashKey();return k==='stay'?0:Math.round(+k*1000)}
+const flashTxt=()=>flashKey()==='stay'?'Flash stays until the next cue · change in Settings':`Flash ${flashKey()} s · change in Settings`;
+/* drill renames (Colour or arrow → Follow the rule, Mixed → Mixed cues): history keeps what was saved, the display shows the new name */
+const showName=n=>typeof n!=='string'?n:n.replace(/^(Level \d+: )?Colour or arrow/,'$1Follow the rule').replace(/^(Level \d+: )?Mixed(?! cues)/,'$1Mixed cues').replace(/^(Level \d+: )?Multi, switching/,'$1Follow the rule, switching').replace(/^Four cones/,'Odd/even + High/low');
+if(db.groupV!==2){db.group=Math.max(0,(+db.group||0)-1);db.groupV=2}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+/* label ink by measured WCAG contrast: white or dark ink, whichever contrasts more with the fill.
+   PAL's third slot is an optional manual override (1 = dark ink, 0 = white) that beats the computed value. */
+const relLum=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)};
+const contrast=(a,b)=>{const x=relLum(a),y=relLum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const labelOn=h=>contrast(h,'#ffffff')>=contrast(h,'#1d1a08')?'#fff':'#1d1a08';
+/* db.cones = the cones he owns: an ordered list of 2-8 distinct PAL ids. Old 4-cone saves pass through unchanged.
+   T's four slots are the first four owned cones (rule drills use 2 or 4 positions); OWN is every owned cone, in order.
+   If fewer than four are owned, T's spare slots borrow unowned colours only so rule-drill maps can draw; those drills
+   then need more cones than owned, so their Start is disabled (needCones). */
+let OWN=[],T2={};
+/* ---- colour difference: OKLab distance x100, the minimum over normal vision and simulated protan and deutan
+   (Machado 2009, severity 1, in linear RGB). The SIM and CVD look-alike pairs are capped low so warnings and sorting agree. */
+const CVDM={p:[[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]],
+  d:[[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.01182,.04294,.968881]]};
+const linRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)})};
+const oklab=([r,g,b])=>{const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
+const simCVD=(c,M)=>M.map(row=>Math.min(1,Math.max(0,row[0]*c[0]+row[1]*c[1]+row[2]*c[2])));
+const LOOKALIKE_CAP=5,LOOK_TH=11,dCache={};/* LOOK_TH: custom pairs closer than this get the look-alike warning */
+function cdist(a,b){if(a===b)return 0;const key=a<b?a+'|'+b:b+'|'+a;if(dCache[key]!=null)return dCache[key];
+  const A=linRGB(PAL[a][1]),B=linRGB(PAL[b][1]),de=(x,y)=>{const p=oklab(x),q=oklab(y);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])*100};
+  let d=Math.min(de(A,B),de(simCVD(A,CVDM.p),simCVD(B,CVDM.p)),de(simCVD(A,CVDM.d),simCVD(B,CVDM.d)));
+  if([...SIM,...CVD].some(([x,y])=>(x===a&&y===b)||(x===b&&y===a)))d=Math.min(d,LOOKALIKE_CAP);
+  return dCache[key]=d}
+/* ---- order: drills use the FIRST N cones, so every prefix should be as distinct as possible (greedy max-min).
+   Start with the most distinct pair, then keep adding the colour farthest from those chosen. Ties keep the previous order,
+   so sorting an already sorted list changes nothing. */
+function sortCones(c){if(c.length<2)return c.slice();
+  let bi=0,bj=1,bd=-1;for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){const d=cdist(c[i],c[j]);if(d>bd+1e-9){bd=d;bi=i;bj=j}}
+  const out=[c[bi],c[bj]],rest=c.filter((_,i)=>i!==bi&&i!==bj);
+  while(rest.length){let best=0,bv=-1;rest.forEach((x,i)=>{const v=Math.min(...out.map(y=>cdist(x,y)));if(v>bv+1e-9){bv=v;best=i}});out.push(rest.splice(best,1)[0])}
+  return out}
+/* ---- placement: which owned colour goes on which position of a layout, so neighbouring cones differ as much as possible.
+   Brute force over permutations (8! at most), best = largest minimum neighbour distance, then largest total; ties keep
+   the natural order. Cached per colour list + layout. ids = the first N owned cones, in owned order. */
+const pCache={};
+function placeIds(ids,L){const key=L+':'+ids.join(','),nb=LAYOUTS[L].nb;if(pCache[key])return pCache[key];
+  if(ids.length!==LAYOUTS[L].n)return pCache[key]=ids.slice();
+  const n=ids.length,cur=[],used=[];let best=ids.slice(),bMin=-1,bSum=-1;
+  const rec=()=>{if(cur.length===n){let mn=1e9,sm=0;for(const[a,b]of nb){const d=cdist(cur[a],cur[b]);if(d<mn)mn=d;sm+=d}
+      if(mn>bMin+1e-9||(Math.abs(mn-bMin)<=1e-9&&sm>bSum+1e-9)){bMin=mn;bSum=sm;best=cur.slice()}return}
+    for(let i=0;i<n;i++)if(!used[i]){used[i]=1;cur.push(ids[i]);rec();cur.pop();used[i]=0}};
+  rec();return pCache[key]=best}
+const coneObj=(id,k)=>{const q=PAL[id],ink=q[2]!=null?(q[2]?'#1d1a08':'#fff'):labelOn(q[1]);return{k,id,col:q[0],bg:q[1],dark:ink!=='#fff',blk:!!q[3]}};
+function applyCones(){let c=Array.isArray(db.cones)?[...new Set(db.cones.filter(x=>typeof x==='string'&&PAL[x]))].slice(0,8):[];
+  if(c.length<2)c=['red','blue','green','yellow'];c=sortCones(c);db.cones=c;
+  const spare=Object.keys(PAL).filter(x=>!c.includes(x));
+  /* T: the four square positions (front left, front right, back left, back right) hold cones 1-4 as placed by placeIds,
+     so rule drills, tap-test quarters and the square map agree. T2: the two-target pair, cone 1 left and cone 2 right. */
+  const pl=placeIds(c.length>=4?c.slice(0,4):[...c,...spare].slice(0,4),'sq4');
+  SLOT.forEach((k,i)=>Object.assign(T[k],coneObj(pl[i],k)));
+  T2={red:coneObj(c[0],'red'),blue:coneObj(c[1],'blue')};
+  OWN=c.map((id,i)=>coneObj(id,'c'+i))}
+/* the colours a drill calls: its first n owned cones (keys match the position meaning for 2 and 4) */
+const coneList=n=>n===2?[T2.red,T2.blue]:n===4?SLOT.map(k=>T[k]):OWN.slice(0,n);
+/* a layout's cones in position order (null where a cone is not owned yet) */
+const placed=L=>{const n=LAYOUTS[L].n,have=db.cones.length;if(have<n)return OWN.slice(0,n).concat(Array(n-Math.min(n,have)).fill(null));
+  const cl=coneList(n);return placeIds(db.cones.slice(0,n),L).map(id=>cl.find(t=>t.id===id))};
+/* custom colours: db.custom = [{id:'c-<n>',name,hex}], registered in PAL so sorting, placement, ink, cues, Stroop and voice all treat
+   them like presets. A very dark one gets the same light ring as black. Old saves that owned the grey preset get a custom "Grey". */
+function regCustom(x){PAL[x.id]=[x.name,x.hex,undefined,contrast(x.hex,'#0b0c0e')<1.6?1:0]}
+function clearColourCaches(){for(const k in dCache)delete dCache[k];for(const k in pCache)delete pCache[k]}
+const newCid=()=>'c-'+(1+Math.max(0,...db.custom.map(x=>+x.id.slice(2)||0)));
+function syncCustom(){Object.keys(PAL).forEach(k=>{if(!PRESETS.includes(k))delete PAL[k]});
+  db.custom=Array.isArray(db.custom)?db.custom.filter(x=>x&&/^c-\d+$/.test(x.id)&&/^#[0-9a-f]{6}$/i.test(x.hex)&&typeof x.name==='string'&&x.name.trim())
+    .map(x=>({id:x.id,name:x.name.trim().slice(0,16),hex:x.hex.toUpperCase()})):[];
+  if(Array.isArray(db.cones)&&db.cones.includes('grey')){let g=db.custom.find(x=>x.name==='Grey'&&x.hex==='#ABA9A4');
+    if(!g){g={id:newCid(),name:'Grey',hex:'#ABA9A4'};db.custom.push(g)}db.cones=db.cones.map(x=>x==='grey'?g.id:x)}
+  db.custom.forEach(regCustom);clearColourCaches()}
+syncCustom();
+{const before=JSON.stringify(db.cones);applyCones();if(JSON.stringify(db.cones)!==before)persist()}
+/* settings chips (built here, before the shared optHtml exists); each opens the option sheet */
+const setChip=(k,val,aria)=>`<button class="ochip" data-o="${k}" aria-haspopup="dialog" aria-label="${esc(aria)}"><b>${esc(val)}</b><i class="cv" aria-hidden="true"></i></button>`;
+const shortVoice=n=>String(n||'').replace(/^(Microsoft|Google|Apple)\s+/i,'').split(/[\s(-]/)[0]||String(n);
+function voiceOpt(){const vs=enVoices(),cur=bestVoice();return{k:'voice',title:'Voice',cur:db.voiceName&&vs.some(v=>v.name===db.voiceName)?db.voiceName:'',
+  opts:[['',`Automatic${cur?' · '+cur.name:''}`],...vs.map(v=>[v.name,v.name,v.lang])]}}
+function renderVoices(){const vs=enVoices(),cur=bestVoice(),nm=db.voiceName&&vs.some(v=>v.name===db.voiceName)?db.voiceName:'';
+  $('pvname').innerHTML=setChip('voice',nm?shortVoice(nm):cur?'Auto · '+shortVoice(cur.name):'Automatic',`Voice: ${nm||'Automatic'+(cur?', '+cur.name:'')}. Change`);
+  if(db.voiceName&&!vs.some(v=>v.name===db.voiceName))$('pvmsg').textContent=vs.length?'Your voice is not on this device: using the best available.':'';
+  else $('pvmsg').textContent=vs.length?'':'No English voices found: the device default is used.'}
+renderVoices();try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',renderVoices)}catch(e){}
+$('pvname').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openOpt(b,voiceOpt(),(k,v)=>{db.voiceName=v||undefined;if(!db.voiceName)delete db.voiceName;persist();renderVoices()})};
+$('pvtest').onclick=()=>speak('Blue. Up right. Seven.');
+/* edge flash: db.flash = 0.2 / 0.35 / 0.5 / 0.75 (seconds) or 'stay' (until the next cue); old saves get 0.35 */
+const flashLab=k=>k==='stay'?'Stay':k+' s';
+const renderFlash=()=>{$('pflash').innerHTML=setChip('flash',flashLab(flashKey()),`Edge flash: ${flashLab(flashKey())}. Change`)};
+$('pflash').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;openOpt(b,{k:'flash',title:'Edge flash',cur:flashKey(),opts:FLASHES.map(f=>[f,f==='stay'?'Stay until the next cue':f+' s'])},
+  (k,v)=>{db.flash=v==='stay'?'stay':+v;persist();renderFlash();if(sh&&$('sheetbg').classList.contains('show'))renderSheet()})};renderFlash();
+/* get ready: db.ready = 0 (off), 3 or 5 seconds at most; old saves get 5 */
+const readyCap=()=>[0,3,5].includes(+db.ready)&&db.ready!==null&&db.ready!==undefined?+db.ready:5;
+const readyLab=r=>r?r+' s':'Off';
+const renderReady=()=>{$('pready').innerHTML=setChip('ready',readyLab(readyCap()),`Get ready: ${readyLab(readyCap())}. Change`)};
+$('pready').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;openOpt(b,{k:'ready',title:'Get ready',cur:String(readyCap()),opts:[['0','Off'],['3','3 s'],['5','5 s']]},(k,v)=>{db.ready=+v;persist();renderReady()})};renderReady();
+['voice','beep','vib'].forEach(k=>{const el=$('p'+k);el.checked=db[k]!==false;el.setAttribute('aria-checked',String(el.checked));el.addEventListener('change',()=>{db[k]=el.checked;el.setAttribute('aria-checked',String(el.checked));persist()})});
+
+/* ---------- describing a drill ---------- */
+const NSUB={parity:'Random numbers. Odd: move left. Even: move right.',size:'Random numbers. Low half of the range: step back. High half: step forward.',
+ both:'Random numbers pick one of four cones: odd/even picks the side, low/high picks front or back.',cones:'Cones numbered 1–4 (front left, front right, back left, back right). Go to the cone called.'};
+const LSUB={vowel:'Random letters. Vowel (A, E, I, O, U): move left. Consonant: move right.',half:'Random letters. A–M: step back. N–Z: step forward.',
+ both:'Random letters pick one of four cones: vowel/consonant picks the side, A–M/N–Z picks back or front.'};
+const SUB={colour:'A colour is called: go, tap that cone with your foot, get back to the middle.',arrow:'An arrow is shown and spoken: up (forward), down (back), left or right. Move that way and back.',
+ maths:'A sum is shown and spoken, like 3 + 4. Odd answer: move left. Even answer: move right.',sequence:'Colours and arrows flash one after another, then GO: do them in order, back to the middle after each.',
+ mixed:'Colours, numbers, arrows and letters at random: a colour is that cone, an arrow that direction, numbers and letters follow their rules.',
+ multi:'An arrow on a coloured screen. The rule at the top says which counts: COLOUR (go to that cone) or ARROW (move that way).'};
+const BOTHN={red:'Odd · high',blue:'Even · high',green:'Odd · low',yellow:'Even · low'},BOTHL={red:'Vowel · N–Z',blue:'Consonant · N–Z',green:'Vowel · A–M',yellow:'Consonant · A–M'};
+function describe(g){const m=g.mode;let s=m==='number'?NSUB[g.numrule]:m==='letter'?LSUB[g.letrule]:m==='sequence'?(isArr(g)?`${seqLen(g)} arrows flash one after another, then GO: do the moves in that order, back to the middle after each.`:`${seqLen(g)} colours flash one after another, then GO: go to each cone in that order, back to the middle after each.`):SUB[m];
+  if(m==='mixed')s+=' Numbers: '+NSUB[g.numrule]+' Letters: '+LSUB[g.letrule];
+  const L=layoutOf(g);
+  if(m==='multi'?g.cones==='2':(m==='colour'||m==='arrow')&&L==='line2')s+=' Two targets only: left and right.';
+  if(m==='colour'&&L==='row2')s+=' Two targets only, side by side in front of you.';
+  if(isArr(g)&&L==='star8')s+=' Eight directions: the diagonals too.';
+  if(m==='colour'&&!['line2','sq4','row2'].includes(L))s+=` ${LAYOUTS[L].n} cones ${LAYOUTS[L].line?'in a line in front of you':'around you'}: the app calls your first ${LAYOUTS[L].n} colours.`;
+  const x=[];if(+g.opp&&m!=='sequence')x.push(+g.opp>=1?'every call: go the opposite way':'a hollow cue = go the other way');if(g.nogo)x.push('striped HOLD = don\'t move');if(g.stroop&&(m==='colour'||m==='mixed'))x.push('Stroop: go to the ink colour, not the word');if(g.periph)x.push('cues appear small in a corner');
+  return s+(x.length?' Also: '+x.join('; ')+'.':'')}
+function mapHtml(g){const m=g.mode,zone=(a,b,r1,r2)=>`<div class="zone">${r1!=null?arrowSvg(r1):''} ${a}</div><div class="zone">${b} ${r2!=null?arrowSvg(r2):''}</div>`;
+  const sq=lab=>['sq',Object.entries(T).map(([k,t])=>`<div class="cone${t.dark?' yel':''}${t.blk?' blk':''}" style="background:${t.bg}">${lab(k,t)}</div>`).join('')+youEl()];
+  const two=g.cones==='2';
+  if(isColLay(g)){const L=layoutOf(g),Y=LAYOUTS[L],cl=placed(L);
+    return['lay',Y.pos.map((p,i)=>{const at=`left:${p[0]}%;top:${p[1]}%${Y.cw?`;width:${Y.cw}%`:''}`,t=cl[i],sm=Y.cw&&Y.cw<16?' sm':'';if(!t)return `<div class="lc miss${sm}" style="${at}">${i+1}</div>`;
+      return `<div class="lc${sm}${t.dark?' yel':''}${t.blk?' blk':''}" style="${at};background:${t.bg}"${Y.cw&&Y.cw<12?` title="${esc(t.col)}" aria-label="${esc(t.col)}"`:''}>${Y.cw&&Y.cw<12?'':esc(t.col)}</div>`}).join('')+`${youEl(`left:${Y.you[0]}%;top:${Y.you[1]}%`)}`,Y.ar]}
+  if(isArr(g)){const L=layoutOf(g);if(L==='line2')return['duo',zone('Left','Right',270,90)];
+    return['cross',[L==='star8'?'fwdleft':null,'forward',L==='star8'?'fwdright':null,'left',null,'right',L==='star8'?'backleft':null,'back',L==='star8'?'backright':null].map(d=>d?`<div class="dir">${arrowSvg(D[d].rot)}</div>`:'<div></div>').join('')+youEl()]}
+  if(two&&m==='multi')return['duo',`<div class="cone${T2.red.dark?' yel':''}${T2.red.blk?' blk':''}" style="background:${T2.red.bg}"><span>${T2.red.col}</span></div><div class="cone${T2.blue.dark?' yel':''}${T2.blue.blk?' blk':''}" style="background:${T2.blue.bg}"><span>${T2.blue.col}</span></div>${youEl()}`];
+  if(m==='maths')return['duo',zone('Odd sum','Even sum',270,90)];
+  if(m==='number'&&g.numrule==='parity')return['duo',zone('Odd','Even',270,90)];
+  if(m==='letter'&&g.letrule==='vowel')return['duo',zone('Vowel','Consonant',270,90)];
+  if(m==='number'&&g.numrule==='size')return['stack',`<div class="zone">${arrowSvg(0)} High</div><div class="zone">${arrowSvg(180)} Low</div>`];
+  if(m==='letter'&&g.letrule==='half')return['stack',`<div class="zone">${arrowSvg(0)} N–Z</div><div class="zone">${arrowSvg(180)} A–M</div>`];
+  if(m==='number'&&g.numrule==='both')return sq(k=>`<span>${BOTHN[k]}</span>`);
+  if(m==='letter'&&g.letrule==='both')return sq(k=>`<span>${BOTHL[k]}</span>`);
+  if(m==='number')return sq((k,t)=>`<b>${t.num}</b><span>${t.col}</span>`);
+  return sq((k,t)=>`<span>${t.col}</span>`)}
+/* ---------- set up: distances (a setup aid only: timing and scoring never read it) ---------- */
+const DMIN=1,DMAX=6,r05=v=>Math.round(v*2)/2,clampD=v=>Math.min(DMAX,Math.max(DMIN,r05(v)));
+const fmtM=v=>String(r05(v))+' m';
+/* cone positions in units of the distance, x = right, y = ahead, You at 0,0; same order as LAYOUTS pos */
+const rad=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
+const UNIT={line2:[[-1,0],[1,0]],tri3:[[0,1],rad(240),rad(120)],sq4:[[-.7071,.7071],[.7071,.7071],[-.7071,-.7071],[.7071,-.7071]],
+ sq5:[[-.7071,.7071],[.7071,.7071],[-.7071,-.7071],[.7071,-.7071],[0,.5]],ring7:[0,1,2,3,4,5,6].map(i=>rad(i*360/7)),
+ hex6:[0,60,120,180,240,300].map(rad),star8:[0,45,90,135,180,225,270,315].map(rad),cross4:[[0,1],[1,0],[0,-1],[-1,0]],stack2:[[0,1],[0,-1]]};
+/* Line: the row is one distance ahead; cones half a distance apart */
+for(let n=2;n<=8;n++)UNIT['row'+n]=[...Array(n)].map((_,i)=>[(i-(n-1)/2)*.5,1]);
+const DIRW=['straight ahead','ahead-right','to the right','behind-right','straight behind','behind-left','to the left','ahead-left'];
+const dirWord=(x,y)=>DIRW[((Math.round(Math.atan2(x,y)*180/Math.PI/45))%8+8)%8];
+/* what to lay out for a drill: its layout's cones in their placed colours, the fixed 2- or 4-cone shape of rule drills,
+   or plain markers where the drill uses directions or zones rather than cones */
+function setupGeo(c){const m=c.mode,n=needCones(c);
+  const cones=(G,list)=>({G,pts:UNIT[G].map((u,i)=>({u,t:list[i]||null}))}),marks=(G,names)=>({G,pts:UNIT[G].map((u,i)=>({u,mark:names[i]}))});
+  if(isColLay(c)){const L=layoutOf(c);return cones(L,placed(L))}
+  if(isArr(c)){const L=layoutOf(c);return L==='line2'?marks('line2',['Left','Right']):L==='star8'?marks('star8',D8.map(k=>D[k].say)):marks('cross4',D4.map(k=>D[k].say))}
+  if(n===2)return cones('line2',[T2.red,T2.blue]);
+  if(n===4)return cones('sq4',SLOT.map(k=>T[k]));
+  if(m==='number'&&c.numrule==='size')return marks('stack2',['High','Low']);
+  if(m==='letter'&&c.letrule==='half')return marks('stack2',['N–Z','A–M']);
+  if(m==='maths')return marks('line2',['Odd sum','Even sum']);
+  if(m==='number')return marks('line2',['Odd','Even']);
+  if(m==='letter')return marks('line2',['Vowel','Consonant']);
+  return marks('line2',['Left','Right'])}
+/* default distance: Edge drills 4 m (cones at the edge of vision), sequence 3 m, two-target and two-zone drills 2 m to each side,
+   rule drills on 4 cones 2.5 m, everything else (colours, arrows, Stroop, HOLD) 3 m */
+function defDist(c){if(c.periph)return 4;if(c.mode==='sequence')return 3;const G=setupGeo(c).G;
+  if(G==='line2'||G==='stack2')return 2;if(needCones(c)===4&&['number','letter','mixed'].includes(c.mode))return 2.5;return 3}
+/* saved and built drills keep cfg.dist; levels, library drills and tests keep db.setup[id].dist */
+const ownCfg=d=>d.kind==='saved'||d.kind==='built';
+function distOf(d,c){const v=ownCfg(d)?+d.cfg.dist:+((db.setup[d.id]||{}).dist);return v>0?clampD(v):defDist(c)}
+function setupName(geo,p,i){if(p.mark)return p.mark;const nm=p.t?p.t.col:`Cone ${i+1} (not owned yet)`;return geo.G==='sq5'&&i===4?'Centre cone'+(p.t?' · '+nm:''):nm}
+function setupSvg(geo,d){const P=geo.pts.map((p,i)=>({...p,i,x:p.u[0]*d,y:p.u[1]*d}));
+  const xs=[0,...P.map(p=>p.x)],ys=[0,...P.map(p=>p.y)],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const row=!!LAYOUTS[geo.G]&&!!LAYOUTS[geo.G].line,line=geo.G==='line2',W=340,px=48,pt=50,pb=line?74:row?40:44;
+  const s=Math.min((W-2*px)/Math.max(x1-x0,.5),230/Math.max(y1-y0,.5)),H=Math.round((y1-y0)*s+pt+pb);
+  const X=x=>W/2+(x-(x0+x1)/2)*s,Y=y=>pt+(y1-y)*s,f=v=>v.toFixed(1);
+  /* cones shrink when they sit close together (long lines), and then show their number instead of the name */
+  let gap=1e9;P.forEach(p=>P.forEach(q=>{if(p!==q)gap=Math.min(gap,Math.hypot(p.x-q.x,p.y-q.y)*s)}));const r=Math.max(10,Math.min(19,gap/2-2));
+  const txt=(x,y,t,st)=>`<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" style="${st}">${esc(t)}</text>`;
+  const lab=(x,y,t)=>{const w=t.length*6.6+12;return `<rect x="${f(x-w/2)}" y="${f(y-9)}" width="${f(w)}" height="18" rx="9" style="fill:var(--card)"/>`+txt(x,y,t,'font:500 11px var(--mono);fill:var(--ink)')};
+  const ln='fill:none;stroke:var(--mute);stroke-width:1.2';
+  let h=`<path d="M${f(W/2-30)} 17 l4 -5 l4 5" style="${ln}"/>`+txt(W/2+4,14,'Front','font:500 11px var(--mono);fill:var(--mute)');
+  if(row){h+=`<line x1="${f(X(0))}" y1="${f(Y(0))}" x2="${f(X(0))}" y2="${f(Y(d))}" style="${ln};stroke-dasharray:3 4;opacity:.8"/>`+lab(X(0),(Y(0)+Y(d))/2,fmtM(d));
+    const yb=Y(d)+r+14;h+=`<path d="M${f(X(P[0].x))} ${f(yb-5)} v5 H${f(X(P[1].x))} v-5" style="${ln}"/>`+lab((X(P[0].x)+X(P[1].x))/2,yb+12,fmtM(d/2))}
+  else{h+=P.map(p=>`<line x1="${f(X(0))}" y1="${f(Y(0))}" x2="${f(X(p.x))}" y2="${f(Y(p.y))}" style="${ln};stroke-dasharray:3 4;opacity:.8"/>`).join('');
+    h+=P.map(p=>{let t=.58;const at=k=>[p.x*k,p.y*k];if(P.some(q=>q!==p&&Math.hypot(q.x-at(t)[0],q.y-at(t)[1])<.25*d))t=.75;const[lx,ly]=at(t);return lab(X(lx),Y(ly),fmtM(Math.hypot(p.x,p.y)))}).join('')}
+  if(line){const yb=Y(0)+46;h+=`<path d="M${f(X(-d))} ${f(yb-5)} v5 H${f(X(d))} v-5" style="${ln}"/>`+lab(W/2,yb,fmtM(2*d)+' apart')}
+  h+=P.map(p=>{const x=X(p.x),y=Y(p.y);
+    if(p.mark){const w=Math.max(40,p.mark.length*6.6+18);return `<rect x="${f(x-w/2)}" y="${f(y-13)}" width="${f(w)}" height="26" rx="13" style="fill:var(--card2);stroke:var(--line)"/>`+txt(x,y,p.mark,'font:500 11px var(--font);fill:var(--ink)')}
+    if(!p.t)return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="fill:none;stroke:var(--mute);stroke-dasharray:3 3"/>`+txt(x,y,String(p.i+1),'font:500 11px var(--mono);fill:var(--mute)');
+    const nm=r<16?String(p.i+1):geo.G==='sq5'&&p.i===4?'Centre':p.t.col;
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" style="fill:${p.t.bg};stroke:${p.t.blk?'#f2f3f5':'var(--line)'};stroke-width:${p.t.blk?3:1}"/>`+txt(x,y,nm,`font:600 ${r<16?11:9.5}px var(--font);fill:${p.t.dark?'#1d1a08':'#fff'}`)}).join('');
+  h+=`<g role="img" aria-label="You" transform="translate(${f(X(0)-18)} ${f(Y(0)-18)}) scale(1.125)" style="color:var(--ink)"><title>You</title>${YOU_IN}</g>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-down cone layout, front at the top">${h}</svg>`}
+function putMap(el,g){const[c,h,ar]=mapHtml(g);el.className='map '+c;el.innerHTML=h;el.style.aspectRatio=ar?String(ar):''}
+const dose=g=>g.test?`${g.sets} × ${g.reps} taps, ${g.rest} s rest`:`${g.sets} × ${g.work} s, ${g.rest} s rest`;
+const totalSec=g=>g.test?(+g.ready+g.sets*g.reps*2.4+(g.sets-1)*g.rest):(+g.ready+g.sets*g.work+(g.sets-1)*g.rest);
+const fmtT=s=>{s=Math.round(s);const m=Math.floor(s/60),r=s%60;return m?`${m} min${r?' '+r+' s':''}`:`${r} s`};
+const canTest=g=>g.mode!=='sequence';
+
+/* ---------- drills ---------- */
+const libDrill=(it,g)=>({kind:'lib',id:it.id,name:it.name,group:g.g,why:g.why,cfg:{...BASE,...it.s}});
+const testDrill=t=>({kind:'test',id:t.id,name:t.name,group:'Tap test',why:t.line,cfg:{...BASE,...t.s}});
+const levelDrill=n=>({kind:'prog',id:'prog-'+n,level:n,name:`Level ${n}: ${LEVELS[n-1].name}`,group:'Your programme',why:LEVELS[n-1].adds,cfg:{...BASE,...LEVELS[n-1].s}});
+const savedDrill=s=>({kind:'saved',id:s.id,name:s.name,group:'Saved',why:'Your drill.',cfg:{...BASE,...s.cfg}});
+
+/* ---------- advice for the programme ---------- */
+const sharp=e=>e.test?(e.acc!=null&&e.acc>=.9):(e.worst!=null&&e.worst<=1);
+const rough=e=>e.test?(e.acc!=null&&e.acc<.8):(e.worst!=null&&e.worst>=3);
+const how=e=>e.test?`${Math.round((e.acc||0)*100)}% right`:`${['0','1','2','3+'][e.worst]} wrong in the worst set`;
+function advice(){const n=db.level,at=db.hist.filter(e=>e.level===n&&(e.test||e.worst!=null));
+  if(!at.length)return{t:'',head:`No sessions at level ${n} yet`,txt:'Two sharp sessions in a row unlock the next level.'};
+  const a=at[at.length-1],b=at[at.length-2],snz=k=>db.snooze===k;
+  if(rough(a)&&n>1&&!snz(n+'d'+a.t))return{t:'down',head:`Drop to level ${n-1} for now`,txt:`What changed: your last session (${fdate(a.t)}) was rough: ${how(a)}. Dropping a level is normal.`,dir:-1,key:n+'d'+a.t};
+  if(a&&b&&sharp(a)&&sharp(b)&&n<10&&!snz(n+'u'+a.t))return{t:'up',head:`Level ${n+1} is ready`,txt:`What changed: two sharp sessions in a row at level ${n}: ${fdate(b.t)} (${how(b)}) and ${fdate(a.t)} (${how(a)}).`,dir:1,key:n+'u'+a.t};
+  return{t:'',head:`${at.length} session${at.length>1?'s':''} at level ${n}`,txt:sharp(a)?`Last one was sharp (${how(a)}). One more sharp session unlocks level ${Math.min(10,n+1)}.`:'Two sharp sessions in a row unlock the next level.'}}
+function checkHtml(a,id){return `<div class="check"><b>${a.dir?'<span class="dot"></span>':''}${esc(a.head)}</b><p>${esc(a.txt)}</p>${a.dir?`<div class="row"><button class="btn" id="${id}Move">Move to level ${db.level+a.dir}</button><button class="btn" id="${id}Not">Not yet</button></div>`:''}</div>`}
+function wireCheck(a,id,after){if(!a.dir)return;$(id+'Move').onclick=()=>{setLevel(db.level+a.dir);after&&after()};$(id+'Not').onclick=()=>{db.snooze=a.key;persist();renderTrain();after&&after()}}
+
+/* ---------- Train tab ---------- */
+function renderTrain(){renderLists()}
+function setLevel(n){db.level=Math.min(10,Math.max(1,n));persist();renderTrain()}
+function renderLists(){$('tests').innerHTML=TESTS.map(t=>`<button class="tcard" data-t="${t.id}">${icon(t.s,true)}<b>${t.name}</b></button>`).join('');
+$('tests').onclick=e=>{const b=e.target.closest('[data-t]');if(b)openSheet(testDrill(TESTS.find(t=>t.id===b.dataset.t)))};
+const GROUPS=LIB;
+const gi=Math.min(Math.max(0,+(db.group||0)),GROUPS.length-1),g=GROUPS[gi],q=($('q').value||'').trim().toLowerCase();
+/* your level row: hidden while searching (search still lists levels) */
+const L=LEVELS[db.level-1];$('lvcard').hidden=!!q;$('lvnum').textContent=db.level;$('lvk').textContent=`Level ${db.level} of 10`;$('lvname').textContent=L.name;$('lvfill').style.width=((db.level-1)*10)+'%';
+$('lvopen').setAttribute('aria-label',`Your level: ${db.level}, ${L.name}. Open all levels`);$('lvstart').setAttribute('aria-label',`Start level ${db.level}`);
+$('chips').innerHTML=GROUPS.map((x,i)=>`<button class="chip${i===gi&&!q?' on':''}" role="tab" aria-selected="${i===gi&&!q}" data-c="${i}">${x.g}</button>`).join('');
+const lvRow=n=>{const L=LEVELS[n-1],cur=n===db.level;return `<button class="item${cur?' cur':''}" data-l="${n}"${cur?' aria-current="true"':''}><span class="ic num" aria-hidden="true">${n}</span><span><b>${esc(L.name)}</b>${cur?'<span class="tag">Your level</span>':''}</span><span class="chev">›</span></button>`};
+const dRow=(gi2,ii)=>{const it=LIB[gi2].items[ii],c={...BASE,...it.s};return `<button class="item" data-g="${gi2}" data-i="${ii}">${icon(c)}<span><b>${esc(it.name)}</b>${q?`<span class="d">${LIB[gi2].g}</span>`:''}</span><span class="chev">›</span></button>`};
+if(q){$('grouphead').hidden=true;const hits=[];
+  LEVELS.forEach((L,i)=>{if((`level ${i+1} `+L.name).toLowerCase().includes(q))hits.push(lvRow(i+1))});
+  LIB.forEach((G,gi2)=>G.items.forEach((it,ii)=>{const m=MODES[{...BASE,...it.s}.mode];if((it.name+' '+G.g+' '+(m?m[0]:'')+' '+(it.alias||'')).toLowerCase().includes(q))hits.push(dRow(gi2,ii))}));
+  $('lib').innerHTML=hits.length?`<div class="list">${hits.join('')}</div>`:`<p class="empty2">Nothing matches “${esc(q)}”.</p>`;return}
+$('grouphead').hidden=false;$('gname').textContent=`${LIB[gi].items.length} drills`;$('libinfo').dataset.tip=g.why;
+$('lib').innerHTML=`<div class="list">${LIB[gi].items.map((_,ii)=>dRow(gi,ii)).join('')}</div>`;
+if($('levels').classList.contains('show'))renderLevels();
+}
+const lvItem=n=>{const L=LEVELS[n-1],cur=n===db.level,done=n<db.level;return `<button class="lvrow${cur?' cur':''}" data-l="${n}"${cur?' aria-current="true"':''} aria-label="Level ${n}: ${esc(L.name)}${cur?', your level':done?', done':''}. Open"><span class="lvn" aria-hidden="true">${n}</span><b>${esc(L.name)}</b><span class="lvm" aria-hidden="true">${cur?'Now':done?'✓':''}</span></button>`};
+/* All levels: the 10 levels, the current one marked, and the move-up/down check-in when there is one */
+function renderLevels(){const a=advice();
+  $('lvhint').innerHTML=a.dir?`<div class="lvchk"><span class="dot" aria-hidden="true"></span><span class="t" title="${esc(a.txt)}">${esc(a.head)}</span><button class="btn" id="lvMove" aria-label="Move to level ${db.level+a.dir}">Level ${db.level+a.dir}</button><button class="btn" id="lvNot">Not yet</button></div>`:'';if(a.dir)wireCheck(a,'lv');
+  $('lvtip').dataset.tip='The 10-step programme. Each level adds one new demand. Two sharp sessions in a row unlock the next.'+(a.dir?' '+a.txt:'');
+  /* rows are 52px; drop to 48px if the screen is too short for header + check-in + 10 rows */
+  const need=65+12+(a.dir?60:0)+10*52+16;$('lvlist').innerHTML=`<div class="list lvl${innerHeight<need?' tight':''}">${LEVELS.map((_,i)=>lvItem(i+1)).join('')}</div>`}
+function openLevels(){renderLevels();$('levels').classList.add('show');$('levels').scrollTop=0;const cr=$('lvlist').querySelector('.lvrow.cur');if(cr&&db.level>5)cr.scrollIntoView({block:'center'});$('lvback').focus()}
+function closeLevels(){$('levels').classList.remove('show');$('lvopen').focus()}
+$('lvopen').onclick=openLevels;$('lvback').onclick=closeLevels;
+$('lvlist').onclick=e=>{const l=e.target.closest('[data-l]');if(l)openSheet(levelDrill(+l.dataset.l))};
+$('lvstart').onclick=()=>{openSheet(levelDrill(db.level));try{$('shstart').focus()}catch(e){}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('levels').classList.contains('show')&&!$('sheetbg').classList.contains('show'))closeLevels()});
+renderLists();
+$('chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;db.group=+b.dataset.c;$('q').value='';persist();hideTip();renderLists()};
+/* info tips */
+const tipEl=document.createElement('div');tipEl.id='tip';tipEl.setAttribute('role','tooltip');document.body.appendChild(tipEl);let tipBtn=null;
+function hideTip(){tipEl.classList.remove('show');if(tipBtn)tipBtn.setAttribute('aria-expanded','false');tipBtn=null}
+document.addEventListener('click',e=>{const b=e.target.closest('.info');if(!b){if(!e.target.closest('#tip'))hideTip();return}
+  if(tipBtn===b){hideTip();return}hideTip();tipBtn=b;b.setAttribute('aria-expanded','true');tipEl.textContent=b.dataset.tip||'';tipEl.classList.add('show');
+  const r=b.getBoundingClientRect(),w=tipEl.offsetWidth;tipEl.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+'px';
+  const below=r.bottom+8;tipEl.style.top=(below+tipEl.offsetHeight>innerHeight-80?r.top-8-tipEl.offsetHeight:below)+'px'},true);
+addEventListener('scroll',hideTip,{passive:true});
+$('lib').onclick=e=>{const l=e.target.closest('[data-l]');if(l){openSheet(levelDrill(+l.dataset.l));return}const b=e.target.closest('[data-g]');if(b){const g=LIB[b.dataset.g];openSheet(libDrill(g.items[b.dataset.i],g))}};
+$('q').addEventListener('input',()=>{hideTip();renderLists()});
+$('ladder').innerHTML=LEVELS.map((l,i)=>`<tr><td>${i+1}</td><td>${l.name}</td><td>${l.adds}</td></tr>`).join('');
+
+/* ---------- Saved tab ---------- */
+function renderSaved(){const s=db.saved;
+  $('savedlist').innerHTML=s.length?`<div class="list">${s.map((d,i)=>{const c={...BASE,...d.cfg};return `<button class="item" data-s="${i}">${icon(c)}<span><b>${esc(d.name)}</b><span class="d">${c.test?'Tap test · ':''}${dose(c)}</span></span><span class="chev">›</span></button>`}).join('')}</div>`
+  :'<div class="empty">Nothing saved yet.<br>Build a drill with <b>+</b>, or open any drill on Train and tap Save.</div>'}
+$('savedlist').onclick=e=>{const b=e.target.closest('[data-s]');if(b)openSheet(savedDrill(db.saved[b.dataset.s]))};
+
+/* ---------- tabs ---------- */
+function tab(name){hideTip();scrollTo(0,0);document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('show',t.id==='tab-'+name));
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  if(name==='saved')renderSaved();if(name==='progress')renderProgress();if(name==='guide')renderGuide();if(name==='train')renderTrain()}
+document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)};
+$('plus').onclick=()=>openBuilder({...BASE},'My drill',null);
+
+/* ---------- drill sheet ---------- */
+let sh=null,shTest=false,delArm=false;
+function openSheet(d){sh=d;shTest=(!!d.cfg.test||db.runAs==='test')&&canTest(d.cfg);delArm=false;sh.cones0=d.cfg.cones;
+  if(!ownCfg(d)&&d.cfg.mode==='sequence'){const st=db.setup[d.id];if(st&&+st.seqlen>=2)Object.assign(d.cfg,{seqlen:String(seqLen(st))},SEQT[seqLen(st)])}
+  sh.two0=isArr(d.cfg)&&dirsOf(d.cfg)===2;
+  if(!ownCfg(d)&&isArr(d.cfg)){const st=db.setup[d.id];
+    if(st&&st.layout&&![2,4,8].includes(+st.dirs)){st.dirs=st.layout==='star8'?8:st.layout==='line2'&&d.cfg.cones==='2'?2:4;delete st.layout;delete st.shape;persist()}
+    if(st&&[2,4,8].includes(+st.dirs)){d.cfg.dirs=+st.dirs;d.cfg.cones=+st.dirs===2?'2':'4'}}
+  else if(!ownCfg(d)){const st=db.setup[d.id]||{};if(LAYOUTS[st.layout]){d.cfg.layout=st.layout;d.cfg.cones=conesFor(st.layout)}if(st.shape==='line')d.cfg.shape='line'}
+  $('shgroup').textContent=d.kind==='prog'?`Levels · Level ${d.level}`:d.group;$('shname').textContent=d.name;$('shname').title=d.name;$('shinfo').dataset.tip=d.why;renderSheet();$('sheetbg').classList.add('show')}
+function renderSheet(){const c=seqWork({...sh.cfg,test:shTest});if(shTest&&!sh.cfg.test){c.sets=Math.min(c.sets,3);c.reps=12;c.rest=Math.min(c.rest,30);c.ready=3}
+  $('shmode').hidden=!canTest(sh.cfg);
+  [...$('shmode').children].forEach(b=>{b.classList.toggle('on',(b.dataset.m==='test')===shTest);if(b.dataset.m==='test')b.disabled=!canTest(sh.cfg)});
+  previewCue(c);$('shinfo').dataset.tip=sh.why+' '+(shTest?'Tap toward where you would go: left or right half, top for forward, bottom for back, the matching quarter for a cone. ':'')+describe(c);
+  const lok=layoutAllowed(c),arr=isArr(c),dd=distOf(sh,c);c.dist=dd;sh.opts=optList(c,{two0:sh.two0});
+  $('shopts').innerHTML=optHtml(sh.opts)+(shTest||arr?'':`<button class="ochip" data-o="setup" aria-label="${db.setupSeen[sh.id]?'Set up':'How to set up'}, ${fmtM(dd)}. Open"><span>${db.setupSeen[sh.id]?'Set up':'How to set up'} ·</span><b>${fmtM(dd)}</b><span class="ar" aria-hidden="true">›</span></button>`);
+  const fx=shTest?'':(c.mode==='number'&&c.numrule==='both')||(c.mode==='letter'&&c.letrule==='both')?'Always 4 cones in a square: front/back × left/right.':c.mode==='number'&&c.numrule==='cones'?'Always 4 cones in a square, numbered 1–4.':'';
+  $('shfixed').hidden=!fx;$('shfixed').textContent=fx;
+  $('shflash').hidden=!c.periph;if(c.periph)$('shflash').textContent=flashTxt();$('shmap').hidden=arr;
+  const need=needCones(c),have=db.cones.length;$('shneed').hidden=need<=have;$('shstart').disabled=need>have;
+  /* safety net: a saved choice that now needs more cones than owned; colour layouts get a one-tap fix back to the default */
+  if(need>have){const A=lok&&c.mode==='colour'?layoutAuto(c):'';
+    $('shneed').innerHTML=esc(`This ${lok?'layout':'drill'} needs ${need} cones; you have ${have}. `)+(A&&LAYOUTS[A].n<=have?`<button class="btn ghost" data-fix="1" style="display:block;margin:8px auto 0">Use ${LAYOUTS[A].label}</button>`:'Add cones in Settings.')}
+  putMap($('shmap'),c);{const mp=$('shmap');if(/\blay\b/.test(mp.className)){const ar=parseFloat(mp.style.aspectRatio)||1,L=layoutOf(c);
+    mp.style.maxWidth=Math.min(300,Math.round(140*ar))+'px';mp.setAttribute('role','img');mp.setAttribute('aria-label','Cone layout: '+placed(L).filter(Boolean).map(t=>t.col).join(', '))}
+    else{mp.style.maxWidth='';mp.removeAttribute('role');mp.removeAttribute('aria-label')}}
+  const T0=Math.round(totalSec(c)),tt=`~${Math.floor(T0/60)}:${String(T0%60).padStart(2,'0')}`,many=c.sets>1;
+  const full=`${c.sets} set${many?'s':''}${shTest?' of taps':''}, ${shTest?c.reps+' taps':c.work+' s'} each`+(shTest?'':`, a call every ${c.gmin}–${c.gmax} s`)+(many?`, ${c.rest} s rest between sets`:'')+`. Total about ${fmtT(totalSec(c))}.`;
+  $('shkv').innerHTML=`<span class="vh">${esc(full)}</span><span aria-hidden="true"><i>${c.sets} × ${shTest?c.reps:c.work+' s'}</i>${shTest?' taps':''}</span>`+(many?`<span class="sep" aria-hidden="true">·</span><span aria-hidden="true"><i>${c.rest} s</i> rest</span>`:'')+`<span class="sep" aria-hidden="true">·</span><b aria-hidden="true">${tt}</b>`;
+  $('shkv').setAttribute('aria-label',full);
+  const IC=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const acts=sh.kind==='saved'?`<button class="icbtn l" data-a="edit" aria-label="Edit drill">${IC('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button><button class="icbtn l" data-a="del" aria-label="Delete drill">${IC('<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>')}</button>`
+    :`<button class="icbtn l" data-a="save" aria-label="Save drill" aria-pressed="false">${IC('<path d="M7 4h10v16l-5-4-5 4z"/>')}</button><button class="icbtn l" data-a="custom" aria-label="Customise">${IC('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')}</button>`;
+  const lvAct=sh.kind==='prog'&&sh.level!==db.level?`<button class="btn ghost grow" data-a="mylevel">Make level ${sh.level} my level</button>`:'';
+  $('shlv').innerHTML=lvAct;$('shlv').hidden=!lvAct;$('shacts').innerHTML=acts;sh.run=c}
+/* the count and shape he picks are kept per drill (no layout = Auto count, following his cones); the distance shown before stays */
+function setPick(layout,shape){const keep=distOf(sh,sh.run||sh.cfg),cf=sh.cfg;
+  if(layout){cf.layout=layout;cf.cones=conesFor(layout)}else{delete cf.layout;cf.cones=sh.cones0||'4'}
+  if(shape==='line')cf.shape='line';else delete cf.shape;
+  const put=o=>{if(layout)o.layout=layout;else delete o.layout;if(shape==='line')o.shape='line';else delete o.shape};
+  if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s){put(s.cfg);s.cfg.cones=cf.cones;if(!(+s.cfg.dist>0))s.cfg.dist=keep;cf.dist=s.cfg.dist}}
+  else if(!ownCfg(sh)){const st={...(db.setup[sh.id]||{})};put(st);if(!(+st.dist>0))st.dist=keep;db.setup[sh.id]=st}
+  persist();renderSheet()}
+const curShape=()=>shapeOfKey(layoutOf(sh.run||sh.cfg));
+const setCount=v=>{const sp=curShape();setPick(v?keyFor(+v,sp):null,sp)};
+const setShape=sp=>{const c=sh.run||sh.cfg,ex=c.layout&&layoutOptions(c).includes(c.layout);setPick(ex?keyFor(LAYOUTS[c.layout].n,sp):null,sp)};
+/* compact option chips (count, shape, sequence length, directions): one wrapping row; each opens a small action sheet with radio rows */
+function optList(c,seq){const L=[];
+  if(layoutAllowed(c)){const Lk=layoutOf(c),ex=!!(c.layout&&layoutOptions(c).includes(c.layout)),cur=LAYOUTS[Lk].n,ns=countChoices(c);if(ex&&!ns.includes(cur))ns.push(cur);
+    L.push({k:'count',html:`<b>${cur}</b> cones${ex?'':' · Auto'}`,aria:`Cones: ${cur}${ex?'':', automatic'}. Change`,title:'Cones',cur:ex?String(cur):'',
+      opts:[['',`Auto · ${LAYOUTS[layoutAuto(c)].n}`],...ns.sort((a,b)=>a-b).map(n=>[String(n),String(n),n>db.cones.length?'needs '+n:''])]});
+    L.push({k:'shape',html:`<b>${shapeOfKey(Lk)==='line'?'Line':'Around'}</b>`,aria:`Shape: ${shapeOfKey(Lk)==='line'?'Line':'Around'}. Change`,title:'Shape',cur:shapeOfKey(Lk),opts:[['around','Around'],['line','Line']]})}
+  if(isArr(c)){const dn=dirsOf(c);L.push({k:'dirs',html:`<b>${dn}</b> directions`,aria:`Directions: ${dn}. Change`,title:'Directions',cur:String(dn),opts:(seq.two0||dn===2?[2,4,8]:[4,8]).map(n=>[String(n),String(n),n===8?'diagonals too':''])})}
+  if(c.mode==='sequence'&&seq.len!==false)L.push({k:'seq',html:`Seq <b>${seqLen(c)}</b>`,aria:`Sequence length: ${seqLen(c)}. Change`,title:'Sequence length',cur:String(seqLen(c)),opts:[2,3,4,5].map(n=>[String(n),String(n)])});
+  return L}
+const optHtml=L=>L.map(o=>`<button class="ochip" data-o="${o.k}" aria-haspopup="dialog" aria-label="${esc(o.aria)}">${o.html}<i class="cv" aria-hidden="true"></i></button>`).join('');
+let optCtx=null;
+function openOpt(btn,o,pick){optCtx={btn,key:o.k,box:btn.parentElement,pick};$('opttitle').textContent=o.title;
+  $('optlist').innerHTML=o.opts.map(([v,t,n])=>`<button role="radio" aria-checked="${v===o.cur}" data-v="${esc(v)}"><span>${esc(t)}${n?`<small>${esc(n)}</small>`:''}</span></button>`).join('');
+  $('optbg').classList.add('show');const on=$('optlist').querySelector('[aria-checked="true"]')||$('optlist').querySelector('[role=radio]');if(on)on.focus()}
+function closeOpt(){const c=optCtx;optCtx=null;$('optbg').classList.remove('show');if(c){const again=c.box&&c.box.querySelector&&c.box.querySelector(`[data-o="${c.key}"]`);try{(again||c.btn).focus()}catch(e){}}}
+$('optlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||!optCtx)return;const p=optCtx.pick,k=optCtx.key;p(k,b.dataset.v);closeOpt()};
+$('optcancel').onclick=closeOpt;$('optbg').onclick=e=>{if(e.target===$('optbg'))closeOpt()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('optbg').classList.contains('show')){e.stopImmediatePropagation();closeOpt()}},true);
+/* "What you'll see": one example cue in its real colours, and one line on what to do, for the current mode only */
+function previewCue(c,el){const m=c.mode,test=!!c.test,two=c.cones==='2',ph=el||$('shphone');
+  const L=layoutOf(c),list=isColLay(c)?coneList(LAYOUTS[L].n):two?[T2.red,T2.blue]:SLOT.map(k=>T[k]),t=list[1]||list[0],w=list[0];
+  let bg='#0b0c0e',ink='#fff',body='',tag='',see='',act='';
+  if(c.nogo&&(m==='colour'||m==='arrow')){bg=HOLD_BG;body='HOLD'}
+  else if(m==='colour'&&c.stroop){body=esc(w.col);ink=t.bg}
+  else if(m==='sequence'){const n=seqLen(c);
+    if(isArr(c)){const ds=(L==='star8'?['fwdright','left','back','fwdleft','right']:L==='line2'?['left','right','left','right','left']:['right','forward','left','back','right']).slice(0,n);
+      body=`<span class="pseq">${ds.map(d=>`<i>${arrowSvg(D[d].rot)}</i>`).join('')}</span><b class="pgo">GO</b>`}
+    else{const cl=list.length>1?list:[t,t],seq=[];for(let i=0;i<n;i++)seq.push(cl[(i+1)%cl.length]);
+      body=seq.map(x=>`<span class="pcol" style="color:${x.blk?'#f2f3f5':x.bg}">${esc(x.col)}</span>`).join('')+'<b class="pgo">GO</b>'}}
+  else if(m==='colour'){bg=t.bg;ink=t.dark?'#1d1a08':'#fff';body=esc(t.col)}
+  else if(m==='arrow')body=arrowSvg(90);
+  else if(m==='multi'){bg=t.bg;ink=t.dark?'#1d1a08':'#fff';body=arrowSvg(0);tag='COLOUR'}
+  else if(m==='mixed'){const a=list[1]||list[0];body=`<span class="pgrid"><i style="background:${a.bg};color:${a.dark?'#1d1a08':'#fff'}">${esc(a.col).slice(0,1)}</i><i>${arrowSvg(90)}</i><i>7</i><i>E</i></span>`}
+  else if(m==='maths')body='3 + 4';
+  else if(m==='letter')body='E';
+  else if(m==='number')body=c.numrule==='cones'?t.num:c.numrule==='both'?'42':'7';
+  else body='7';
+  if(+c.opp&&m!=='sequence'){if(m==='arrow')body=arrowSvgH(90);else if(m==='multi')body=arrowSvgH(0)}/* the mock shows an opposite (hollow) call */
+  ph.className='phone'+(test?' guides':'');
+  const bands=test&&c.stroop?(two?[[T2.red,'0 50% 0 0'],[T2.blue,'0 0 0 50%']]:[[T.red,'0 50% 50% 0'],[T.blue,'0 0 50% 50%'],[T.green,'50% 50% 0 0'],[T.yellow,'50% 0 0 50%']]).map(([t,ins])=>`<i class="pband" style="inset:${ins};box-shadow:inset 0 0 0 3px ${t.bg}"></i>`).join(''):'';ph.style.background=c.periph?'#0b0c0e':bg;ph.style.color=ink;
+  ph.innerHTML=bands+(tag?`<span class="ptag">${tag}</span>`:'')+(c.periph?`<span class="pchip" style="background:${bg};color:${ink}">${m==='colour'&&!c.stroop&&!c.nogo?'':body}</span>`:`<span>${body}</span>`);
+  const SEE={colour:c.stroop?'A colour word in another colour\u2019s ink.':'A colour fills the screen.',arrow:'An arrow.',number:c.numrule==='cones'?'A cone number, 1 to 4.':'A number.',letter:'A letter.',maths:'A sum.',
+    sequence:isArr(c)?`${seqLen(c)} arrows, then GO.`:`${seqLen(c)} colours, one after another, then GO.`,mixed:'A colour, arrow, number or letter.',multi:'Colour and arrow together. The word says which to follow.'};
+  const MXN={parity:'Odd/even \u2192 left/right',size:'Low/high \u2192 back/forward',both:'Odd/even + low/high \u2192 that cone',cones:'Number \u2192 that cone'},
+    MXL={vowel:'Vowel/consonant \u2192 left/right',half:'A\u2013M/N\u2013Z \u2192 back/forward',both:'Vowel/consonant + A\u2013M/N\u2013Z \u2192 that cone'};
+  const NR={parity:'Odd: left. Even: right.',size:'Low: back. High: forward.',both:'Odd/even picks the side, low/high front or back.',cones:'Go to that cone.'},
+    LR={vowel:'Vowel: left. Consonant: right.',half:'A–M: back. N–Z: forward.',both:'Vowel/consonant picks the side, A–M/N–Z back or front.'};
+  see=(c.periph?'Eyes on the centre dot. A quick flash at the edge: ':'')+SEE[m]+(c.nogo?' Sometimes striped HOLD.':'');
+  if(!test)act={colour:c.stroop?'With your feet: go to the cone of the INK colour, not the word, then back to the middle.':'Go to that cone, tap it with your foot, back to the middle.',arrow:'Move that way, then back.',number:NR[c.numrule],letter:LR[c.letrule],
+    maths:'Odd answer: left. Even: right.',sequence:isArr(c)?'Do the moves in that order.':'Go to each cone in that order, back to the middle between them.',mixed:'Colour \u2192 cone · Arrow \u2192 move · '+MXN[c.numrule]+' · '+MXL[c.letrule]+'.',multi:'COLOUR \u2192 go to that cone. ARROW \u2192 move that way.'}[m];
+  else{const side='Tap the left or right half.',fb='Tap the top (forward) or bottom (back) half.',q=two?'Tap its half: left or right.':'Tap the matching quarter.';
+    act={colour:c.stroop?(two?'Tap the half whose colour band matches the ink, not the word.':'Tap the quarter whose colour band matches the ink, not the word.'):q,arrow:two?side:'Tap toward it from the middle.',number:c.numrule==='parity'?side:c.numrule==='size'?fb:q,letter:c.letrule==='vowel'?side:c.letrule==='half'?fb:q,maths:side,mixed:'Tap where its rule sends you.',multi:'Tap where the rule says.'}[m]||''}
+  if(m==='multi'&&c.rulemode==='call')act+=' Watch for SWITCH.';
+  if(+c.opp&&m!=='sequence')act+=+c.opp>=1?' Rule: always go the OPPOSITE way.':m==='arrow'||m==='multi'?' Hollow arrow = go the other way.':m==='colour'&&!c.stroop?' A colour frame (not a full colour) = go the other way.':' Hollow (outlined) cue = go the other way.';if(c.nogo)act+=test?' On HOLD, don\u2019t tap.':' On HOLD, don\u2019t move.';
+  if(!el){$('shsee').textContent=see;$('shdo').textContent=act}return{see,act}}
+/* ---------- Guide: visual cards built from the app's own mocks ---------- */
+const GDR=[['Reaction','React to what you see.',[[{mode:'colour'},'Colour: go to its cone','Phone filled with a colour'],[{mode:'arrow'},'Arrow: move that way','Phone showing an arrow']],''],
+  ['Decision','Work out where, then go.',[[{mode:'number',numrule:'parity',test:true},'7 is odd: go left','Phone showing the number 7, split left and right'],[{mode:'letter',letrule:'vowel',test:true},'Vowel: go left','Phone showing a letter, split left and right']],
+    '<p><b>Rules (odd/even, vowel/consonant, low/high)</b>: the call doesn\u2019t tell you where to go; you work it out first. Trains deciding, not just reacting.</p><p><b>Odd/even + High/low</b> (and Vowel/consonant + A–M/N–Z): two yes/no facts combine into one of four cones, always a square: front/back × left/right.</p><p><b>Maths</b>: a sum is shown; the answer\u2019s odd/even decides the side.</p>'],
+  ['Inhibition','Hold back, or go against your first instinct.',[[{mode:'colour',nogo:true},'HOLD: don\u2019t move','Phone with grey stripes and the word HOLD'],[{mode:'colour',stroop:true},'Go to the ink, not the word','Phone with a colour word printed in another colour'],[{mode:'arrow',opp:'0.25'},'Hollow: go the other way','Phone with a hollow arrow']],
+    '<p><b>Opposite</b>: a hollow arrow (or an outlined cue, or a colour frame instead of a full colour) means go the other way, with a low beep; the rule shows before each set.</p><p><b>No-go (striped HOLD)</b>: stay in stance, don\u2019t move. Trains not biting, as with a feint.</p><p><b>Stroop</b>: the word names one colour but is printed in another; go to the ink.</p>'],
+  ['Memory','Hold a plan while you move.',[[{mode:'sequence',seqlen:'2'},'Do them in order after GO','Phone showing two colour names, then GO']],
+    '<p><b>Memory</b>: 2–5 colours, or 2–5 arrows, flash one after another, then GO: do them in order.</p>'],
+  ['Vision','Pick things up at the edge.',[[{mode:'colour',periph:true},'Eyes on the dot, cue at the edge','Dark phone with a centre dot and a small colour flash in a corner']],
+    '<p><b>Peripheral</b>: keep your eyes on the centre dot; the cue flashes briefly at the edge: a colour in its own cone\u2019s corner, an arrow at the edge it points to.</p>'],
+  ['Combined','Several cue types in one drill.',[[{mode:'multi'},'COLOUR: go to the colour','Phone with an arrow on a colour and the word COLOUR'],[{mode:'mixed'},'Each cue keeps its rule','Phone with four mixed cues']],
+    '<p><b>Follow the rule</b>: an arrow on a coloured screen; the word at the top says which counts, and it can switch.</p><p><b>Mixed cues</b>: colours, arrows, numbers and letters, each with its own rule.</p>']];
+function gMock(c,cap,alt){const f=document.createElement('figure'),p=document.createElement('div');p.setAttribute('role','img');p.setAttribute('aria-label',alt);
+  previewCue({...BASE,...c},p);if(c.periph)p.insertAdjacentHTML('beforeend','<i class="pdot"></i>');f.appendChild(p);
+  const fc=document.createElement('figcaption');fc.textContent=cap;f.appendChild(fc);return f}
+function renderGuide(){
+  putMap($('gmapA'),{...BASE,mode:'colour',layout:'sq4'});putMap($('gmapL'),{...BASE,mode:'colour',layout:'row4',shape:'line'});
+  [['gmapA','Top view: four cones in a square around you'],['gmapL','Top view: four cones in a line in front of you']].forEach(([id,t])=>{const el=$(id),cs=el.querySelectorAll?[...el.querySelectorAll('.lc')].map(x=>x.textContent||x.title).filter(Boolean):[];
+    el.setAttribute('aria-label',t+(cs.length?': '+cs.join(', '):''));if(el.querySelectorAll)el.querySelectorAll('.lc').forEach(x=>x.setAttribute('aria-hidden','true'))});
+  const d=$('gdrills');d.innerHTML=GDR.map(([n,l,,more],i)=>`<div class="gcard"><h3>${n}</h3><p class="gl" style="margin-top:0">${l}</p><div class="gvis" id="gm${i}"></div>${more?`<details><summary>More</summary>${more}</details>`:''}</div>`).join('');
+  GDR.forEach(([, ,ms],i)=>ms.forEach(([c,cap,alt])=>$('gm'+i).appendChild(gMock(c,cap,alt))));
+  const w=$('gways');w.innerHTML='';w.appendChild(gMock({mode:'colour'},'Cones: run to the cone','Phone showing a colour, the way it looks in a cones drill'));
+  w.appendChild(gMock({mode:'number',numrule:'parity',test:true},'Tap test: tap that side','Phone split into halves for a tap test'));
+  $('gladder').innerHTML=LEVELS.map((l,i)=>`<i class="${i+1<db.level?'done':i+1===db.level?'cur':''}" style="height:${18+i*9}%"></i>`).join('');
+  $('gladder').setAttribute('aria-label',`Level ladder: you are on level ${db.level} of 10`);
+  $('glevel').textContent=`You: level ${db.level}, ${LEVELS[db.level-1].name}. Two sharp sessions in a row move you up.`}
+function setDist(v){v=clampD(v);
+  if(ownCfg(sh)){sh.cfg.dist=v;const s=sh.kind==='saved'&&db.saved.find(x=>x.id===sh.id);if(s)s.cfg.dist=v}
+  else db.setup[sh.id]={...(db.setup[sh.id]||{}),dist:v};
+  persist()}
+const OPICK={count:v=>setCount(v),shape:v=>setShape(v),seq:v=>setSeq(v),dirs:v=>setDirs(v)};
+$('shopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;if(b.dataset.o==='setup')return openSetup();const o=(sh.opts||[]).find(x=>x.k===b.dataset.o);if(o)openOpt(b,o,(k,v)=>OPICK[k](v))};
+/* arrow drills: the directions he picks are kept per drill, like the old layout pick */
+function setDirs(n){n=+n;const cf=sh.cfg;cf.dirs=n;cf.cones=n===2?'2':'4';delete cf.layout;delete cf.shape;
+  if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s){s.cfg.dirs=n;s.cfg.cones=cf.cones;delete s.cfg.layout;delete s.cfg.shape}}
+  else if(!ownCfg(sh)){const st={...(db.setup[sh.id]||{}),dirs:n};delete st.layout;delete st.shape;db.setup[sh.id]=st}
+  persist();renderSheet()}
+/* sequence length, kept per drill: saved drills in cfg.seqlen, library and level drills in db.setup[id].seqlen (their timing follows the length) */
+function setSeq(n){n=Math.min(5,Math.max(2,+n));const cf=sh.cfg;cf.seqlen=String(n);
+  if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s)s.cfg.seqlen=cf.seqlen}
+  else if(!ownCfg(sh)){Object.assign(cf,SEQT[n]);db.setup[sh.id]={...(db.setup[sh.id]||{}),seqlen:cf.seqlen}}
+  persist();renderSheet()}
+
+$('shneed').onclick=e=>{if(e.target.closest('[data-fix]'))setPick(null,curShape())};
+/* ---------- set up page ---------- */
+function renderSetup(){const c=sh.run,d=distOf(sh,c),geo=setupGeo(c);$('suname').textContent=sh.name;sh.suopts=optList(c,{two0:sh.two0,len:false}).filter(o=>o.k==='count'||o.k==='shape');$('suopts').innerHTML=optHtml(sh.suopts);
+  $('sudiag').innerHTML=setupSvg(geo,d);$('suval').textContent=fmtM(d);
+  $('sudown').disabled=d<=DMIN;$('suup').disabled=d>=DMAX;$('suedge').hidden=!c.periph}
+function openSetup(){db.setupSeen[sh.id]=1;persist();renderSetup();$('setup').classList.add('show');$('setup').scrollTop=0}
+const closeSetup=()=>{$('setup').classList.remove('show');renderSheet()};
+$('suopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=(sh.suopts||[]).find(x=>x.k===b.dataset.o);if(o)openOpt(b,o,(k,v)=>{OPICK[k](v);renderSetup()})};$('suback').onclick=closeSetup;
+$('sudown').onclick=()=>{setDist(distOf(sh,sh.run)-.5);renderSetup()};
+$('suup').onclick=()=>{setDist(distOf(sh,sh.run)+.5);renderSetup()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('setup').classList.contains('show'))closeSetup()});
+$('shmode').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;shTest=b.dataset.m==='test';db.runAs=shTest?'test':'cones';persist();renderSheet()};
+const closeSheet=()=>{hideTip();$('sheetbg').classList.remove('show')};
+$('sheetbg').onclick=e=>{if(e.target===$('sheetbg'))closeSheet()};
+$('shstart').onclick=()=>{if(!sh.cfg.test&&canTest(sh.cfg)){db.runAs=shTest?'test':'cones';persist()}closeSheet();start(sh,sh.run)};
+$('shlv').onclick=e=>$('shacts').onclick(e);
+$('shacts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='close')closeSheet();
+  if(a==='mylevel'){setLevel(sh.level);b.textContent='Now your level ✓';b.disabled=true}
+  if(a==='save'){db.saved.push({id:'u-'+Date.now(),name:sh.name,cfg:{...sh.run}});persist();b.classList.add('on');b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');b.disabled=true}
+  if(a==='custom'){const o={type:'sheet',d:sh,test:shTest,name:sh.name};closeSheet();openBuilder(sh.run,sh.name+' (mine)',null,o)}
+  if(a==='edit'){const o={type:'saved',id:sh.id};closeSheet();openBuilder(sh.run,sh.name,sh.id,o)}
+  if(a==='del'){if(!delArm){delArm=true;b.classList.add('arm');b.setAttribute('aria-label','Tap again to delete');setTimeout(()=>{delArm=false;if(b.isConnected){b.classList.remove('arm');b.setAttribute('aria-label','Delete drill')}},3000);return}
+    db.saved=db.saved.filter(x=>x.id!==sh.id);persist();closeSheet();renderSaved()}};
+
+/* ---------- builder ---------- */
+const STEPS=['Cues','Rules','Timing','Duration','Review'];
+let bd=null,bstep=0,bEdit=null;
+/* where the builder was opened from: a drill sheet (Customise), Saved (Edit) or Build; Back on step 1, x and Escape return there */
+let bOrigin={type:'build'};
+function closeBuilder(){$('builder').classList.remove('show');const o=bOrigin;bOrigin={type:'build'};
+  if(o.type==='sheet'){openSheet(o.d);if(shTest!==o.test&&(!o.test||canTest(o.d.cfg))){shTest=o.test;renderSheet()}
+    const sc=$('sheetbg').querySelector&&$('sheetbg').querySelector('.sheet');if(sc)sc.scrollTop=0;
+    const cb=$('shacts').querySelector&&$('shacts').querySelector('[data-a="custom"]');if(cb&&cb.focus)cb.focus()}
+  else if(o.type==='saved'){tab('saved');const i=db.saved.findIndex(x=>x.id===o.id),r=i>=0&&$('savedlist').querySelector&&$('savedlist').querySelector(`[data-s="${i}"]`);if(r&&r.focus)r.focus()}}
+function openBuilder(cfg,name,editId,origin){bOrigin=origin||{type:'build'};bd={...BASE,...cfg,name};if(!bd.layout||!LAYOUTS[bd.layout])bd.layout='';bd.shape=bd.layout?shapeOfKey(bd.layout):bd.shape==='line'?'line':'around';bEdit=editId;bstep=0;renderB();$('builder').classList.add('show');$('builder').scrollTop=0}
+const SVGI=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const INFOI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>';
+const tipB=(t,lab)=>`<button class="info" aria-label="${esc(lab)}" aria-expanded="false" data-tip="${esc(t)}">${INFOI}</button>`;
+/* builder numbers: [min, max, stepper step]; typing stays free, clean() still enforces the floors */
+const NUMS={sets:[1,20,1],work:[5,120,1],reps:[4,40,1],rest:[5,300,5],ready:[0,30,1],gmin:[.5,10,.1],gmax:[.5,10,.1]};
+const stpH=(k,name)=>{const[mn,mx,st]=NUMS[k],v=+bd[k];return`<span class="stp"><button class="sb" data-st="${k}" data-d="-1" aria-label="Less: ${esc(name)}" aria-disabled="${v<=mn}">${SVGI('M6 12h12')}</button><input class="sv" type="number" inputmode="decimal" id="bn-${k}" data-k="${k}" aria-label="${esc(name)}" value="${esc(bd[k])}" min="${mn}" max="${mx}" step="${st}"><button class="sb" data-st="${k}" data-d="1" aria-label="More: ${esc(name)}" aria-disabled="${v>=mx}">${SVGI('M12 6v12M6 12h12')}</button></span>`};
+const nrow=(k,label,tip)=>`<div class="nrow"><label class="nl" for="bn-${k}">${label}</label>${tip||''}${stpH(k,label)}</div>`;
+const swr=(k,label,tip)=>`<div class="swrow"><label for="bsw-${k}">${label}</label>${tipB(tip,'About '+label)}<input type="checkbox" role="switch" class="sw" id="bsw-${k}" data-k="${k}" aria-checked="${!!bd[k]}"${bd[k]?' checked':''}></div>`;
+/* rule choices as option chips: opts are [value, full text for the menu, short text for the chip] */
+const bchip=(k,lab,title,opts,cur)=>{cur=cur==null?String(bd[k]):String(cur);const o=opts.find(x=>x[0]===cur)||opts[0];
+  return{k,html:`${lab?`<span>${lab}</span> `:''}<b>${esc(o[2]||o[1])}</b>`,aria:`${title}: ${o[1]}. Change`,title,cur:o[0],opts:opts.map(x=>[x[0],x[1]])}};
+const RCH={seqkind:['Kind','Kind',[['colour','Colours'],['arrow','Arrows']]],
+  cones:['Targets','Targets',[['4','4 cones','4 cones'],['2','2 cones: left and right only','2 cones']]],
+  numrule:['Number','Number rule',[['parity','Odd = left, even = right','Odd/even'],['size','Low = back, high = forward','Low/high'],['both','Odd/even + High/low (4 cones in a square)','Odd/even + High/low'],['cones','1–4 = that cone','1–4']]],
+  numrange:['From','Numbers from',[['9','1–9'],['20','1–20'],['99','1–99']]],
+  letrule:['Letter','Letter rule',[['vowel','Vowel = left, consonant = right','Vowel/consonant'],['half','A–M = back, N–Z = forward','A–M/N–Z'],['both','Vowel/consonant + A–M/N–Z (4 cones in a square)','Both']]],
+  rulemode:['Rule switches','The rule switches',[['set','Every set','every set'],['call','Within a set, without warning','within a set']]],
+  opp:['','Opposite calls',[['0','Off'],['0.25','Sometimes (25%)','25%'],['0.5','Often (50%)','50%']]]};
+const rch=(k,cur)=>{const[l,t,o]=RCH[k];return bchip(k,l,t,o,cur)};
+function renderB(){const m=bd.mode;$('bstepname').textContent=(bEdit?'Edit · ':'')+STEPS[bstep];
+  $('bdots').innerHTML=STEPS.map((s,i)=>`<i class="${i<=bstep?'on':''}"></i>`).join('');$('bdots').setAttribute('aria-label',`Step ${bstep+1} of 5`);
+  let h='';bOpts=null;
+  if(bstep===0)h=`<div class="mtiles" role="radiogroup" aria-label="What should the app call out?">${Object.entries(MODES).map(([k,[t,l]])=>`<button class="mtile${m===k?' on':''}" role="radio" aria-checked="${m===k}" aria-label="${esc(t+': '+l)}" data-set="mode" data-v="${k}">${icon(k)}<span>${t}</span></button>`).join('')}</div><p class="mute bline">${esc(MODES[m][1])}</p>`;
+  if(bstep===1){h=`<p class="mute bline" style="margin-top:0">${esc(describe(bd))}</p>`;const L=[];
+    if(m==='sequence')L.push(rch('seqkind',seqKind(bd)));
+    let tip='';
+    if(layoutAllowed(bd)){if(m==='arrow')bd.shape='around';if(!layoutOptions(bd).includes(bd.layout))bd.layout='';if(bd.layout)bd.layout=keyFor(LAYOUTS[bd.layout].n,bd.shape);
+      bd.lcount=bd.layout?String(LAYOUTS[bd.layout].n):'';
+      if(m==='colour')tip=tipB(`You own ${db.cones.length} cones. Tap tests always use halves and quarters.`,'About cones')}
+    else if(isArr(bd)){h+=`<p class="mute small" style="margin:0 0 6px">No cones needed: move the arrow\u2019s way${dirsOf(bd)===8?', diagonals too':''}.</p>`}
+    const lo=optList(bd,{two0:false});
+    if(!layoutAllowed(bd)&&!isArr(bd)&&['colour','multi'].includes(m))L.push(rch('cones'));
+    L.push(...lo);
+    if(m==='number'||m==='mixed')L.push(rch('numrule'),rch('numrange'));
+    if(m==='letter'||m==='mixed')L.push(rch('letrule'));
+    if(m==='multi')L.push(rch('rulemode'));
+    const oppO=m!=='sequence'?rch('opp'):null;bOpts=oppO?[...L,oppO]:L;
+    if(L.length||tip)h+=`<div class="optrow" id="bopts" style="justify-content:flex-start;align-items:center">${optHtml(L)}${tip}</div>`;
+    if(oppO){h+=`<div class="lcard"><div class="lchead">Make it harder</div><div class="nrow"><span class="nl">Opposite calls</span>${tipB('An opposite call is marked hollow or outlined: go the other way.','About opposite calls')}${optHtml([oppO])}</div>`+
+      swr('nogo','No-go calls','Striped HOLD: don\'t move.');
+      if(m==='colour'||m==='mixed')h+=swr('stroop','Stroop colours','The word says one colour in another colour\'s ink; go to the ink.');
+      h+=swr('periph','Peripheral','The cue shows small at the edge: a colour in its cone\'s corner, an arrow where it points.')+'</div>'}
+    if(!isArr(bd))h+=`<div class="map" id="bmap"></div>`}
+  if(bstep===2){const ct=canTest(bd);
+    h=`<div class="seg" role="radiogroup" aria-label="How does the next cue come?" style="margin:0 0 6px"><button role="radio" aria-checked="${!bd.test}" class="${bd.test?'':'on'}" data-set="test" data-v="false">On cones</button><button role="radio" aria-checked="${!!bd.test}" class="${bd.test?'on':''}" data-set="test" data-v="true"${ct?'':' disabled'}>Tap test</button></div>
+    <p class="mute bline">${bd.test?'Each cue waits for your tap on the screen.':ct?'Cues come on a timer, a random gap apart.':'Cues come on a timer. Tap test: not for sequence drills.'}</p>
+    <div class="lcard">${bd.test?'':`<div class="nrow"><label class="nl" for="bn-gmin">Gap (s)</label>${stpH('gmin','Fastest gap (s)')}<span class="dash" aria-hidden="true">–</span>${stpH('gmax','Slowest gap (s)')}</div>`}${nrow('ready','Get ready (s)')}</div>`}
+  if(bstep===3)h=`<div class="lcard">${nrow('sets','Sets')}${bd.test?nrow('reps','Taps per set'):nrow('work','Work (s)',tipB('Short sharp sets beat long tired ones: 15–20 s of work is plenty for reaction drills.','About work time'))}${nrow('rest','Rest (s)')}<div class="nrow"><span class="nl">Total</span><span class="nv">about <b id="btot">${fmtT(totalSec(bd))}</b></span></div></div>`;
+  if(bstep===4){const need=needCones(clean(bd));
+    h=`<label class="f" style="margin-top:0">Name<input type="text" data-k="name" value="${esc(bd.name)}" maxlength="60"></label>
+    <div class="lcard"><div class="srow"><span>Cues</span><span>${MODES[m][0]}</span></div><div class="srow"><span>Rules</span><span>${esc(describe(bd))}</span></div><div class="srow"><span>Run as</span><span>${bd.test?'Tap test':'Timed calls, on cones'}</span></div>${layoutAllowed(bd)?`<div class="srow"><span>Layout</span><span>${LAYOUTS[layoutOf(bd)].label}${bd.layout?'':' (auto)'}</span></div>`:''}${isArr(bd)?`<div class="srow"><span>Directions</span><span>${dirsOf(bd)}</span></div>`:''}${bd.test||isArr(bd)?'':`<div class="srow"><span>Distance</span><span>${fmtM(+bd.dist>0?clampD(+bd.dist):defDist(clean(bd)))}</span></div>`}<div class="srow"><span>Dose</span><span>${dose(bd)}</span></div><div class="srow"><span>Time</span><span>about ${fmtT(totalSec(bd))}</span></div></div>
+    ${isArr(bd)?'':'<div class="map" id="bmap"></div>'}${need>db.cones.length?`<p class="small need">This ${layoutAllowed(bd)?'layout':'drill'} needs ${need} cones; you have ${db.cones.length}. Add cones in Settings.</p>`:''}`}
+  $('bbody').innerHTML=h;if($('bmap'))putMap($('bmap'),bd);
+  const last=bstep===4,isX=!bstep&&bOrigin.type==='build';
+  $('bclose').setAttribute('aria-label',bstep?'Back':bOrigin.type==='sheet'?`Back to ${bOrigin.name}`:bOrigin.type==='saved'?'Back to Saved':'Close');
+  $('bnavp').setAttribute('d',isX?'M6.5 6.5l11 11M17.5 6.5l-11 11':'M19 12H5.5M11 5.5 4.5 12l6.5 6.5');$('bnext').hidden=last;$('bsave').hidden=!last;$('bstart').hidden=!last;
+  $('bsave').textContent=bEdit?'Save changes':'Save drill';$('bstart').disabled=last&&needCones(clean(bd))>db.cones.length}
+$('bstart').onclick=()=>{const c=clean(bd);bOrigin={type:'build'};$('builder').classList.remove('show');start({kind:bEdit?'saved':'built',id:bEdit||'built',name:bd.name},c)};
+$('bsave').onclick=()=>{const c=clean(bd),name=(bd.name||'My drill').trim()||'My drill';delete c.name;
+  if(bEdit){const s=db.saved.find(x=>x.id===bEdit);if(s){s.name=name;s.cfg=c}}else db.saved.push({id:'u-'+Date.now(),name,cfg:c});
+  persist();bOrigin={type:'build'};$('builder').classList.remove('show');tab('saved')};
+function clean(b){const c={...b};['sets','work','rest','ready','reps'].forEach(k=>c[k]=Math.max(k==='ready'?0:1,Math.round(+c[k]||0)));
+  c.gmin=Math.max(.5,+c.gmin||1);c.gmax=Math.max(c.gmin,+c.gmax||c.gmin);if(!canTest(c))c.test=false;
+  delete c.lcount;if(c.shape!=='line')delete c.shape;if(!c.layout)delete c.layout;if('dist' in c){if(+c.dist>0)c.dist=clampD(+c.dist);else delete c.dist}
+  if(c.mode==='sequence'){c.seqkind=seqKind(c);c.seqlen=String(seqLen(c))}
+  if(isArr(c)){c.dirs=dirsOf(c);c.cones=c.dirs===2?'2':'4';delete c.layout;delete c.shape}else delete c.dirs;
+  if(isColLay(c)&&!c.periph&&c.layout){const L=layoutOf({...c,test:false});c.layout=L;c.cones=conesFor(L)}return c}
+$('bbody').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b||b.disabled)return;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:v;if(b.dataset.set==='dirs'){v=+v;bd.cones=v===2?'2':'4'}
+  bd[b.dataset.set]=v;if(b.dataset.set==='mode'&&!canTest(bd))bd.test=false;if(b.dataset.set==='test'&&v===true){bd.sets=Math.min(bd.sets,3);bd.rest=Math.min(bd.rest,30);bd.reps=bd.reps||12;bd.ready=Math.min(bd.ready,3)}
+  const sel=`[data-set="${b.dataset.set}"][data-v="${b.dataset.v}"]`;renderB();const again=$('bbody').querySelector&&$('bbody').querySelector(sel);if(again&&again.focus)again.focus()});
+let bOpts=null;
+$('bbody').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||!bOpts)return;const o=bOpts.find(x=>x.k===b.dataset.o);if(!o)return;
+  openOpt(b,o,(k,v)=>{if(k==='count'){bd.lcount=v;bd.layout=v?keyFor(+v,bd.shape||'around'):'';bd.cones=v==='2'?'2':'4'}
+    else if(k==='shape')bd.shape=v;else if(k==='dirs'){bd.dirs=+v;bd.cones=+v===2?'2':'4'}else if(k==='seq')bd.seqlen=v;else bd[k]=v;renderB()});
+  if(optCtx)optCtx.box=$('bbody')});
+/* steppers: change by one step, clamp, and update in place so focus stays on the button */
+function stpSync(k,setVal){const[mn,mx]=NUMS[k],v=+bd[k];if(setVal&&$('bn-'+k))$('bn-'+k).value=bd[k];
+  const bb=$('bbody');if(bb.querySelectorAll)bb.querySelectorAll(`[data-st="${k}"]`).forEach(x=>x.setAttribute('aria-disabled',String(+x.dataset.d<0?v<=mn:v>=mx)));
+  if($('btot'))$('btot').textContent=fmtT(totalSec(clean(bd)))}
+$('bbody').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const k=b.dataset.st,[mn,mx,st]=NUMS[k];
+  let v=(+bd[k]||0)+(+b.dataset.d)*st;v=Math.round(Math.min(mx,Math.max(mn,v))*10)/10;bd[k]=v;stpSync(k,true)});
+$('bbody').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;bd[k]=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value;if(k==='lcount'){bd.layout=bd.lcount?keyFor(+bd.lcount,bd.shape||'around'):'';bd.cones=bd.lcount==='2'?'2':'4'}
+  if(NUMS[k])stpSync(k,false);else if($('btot'))$('btot').textContent=fmtT(totalSec(clean(bd)));
+  if(el.tagName==='SELECT'||el.type==='checkbox'){const fid=el.id;renderB();if(fid&&$(fid)&&$(fid).focus)$(fid).focus()}});
+$('bnext').onclick=()=>{if(bstep<4){bstep++;renderB();$('builder').scrollTop=0}};
+/* the one header icon: back a step, or on step 1 leave to where the builder came from */
+function bNav(){if(bstep){bstep--;renderB();$('builder').scrollTop=0;$('bclose').focus()}else closeBuilder()}
+$('bclose').onclick=bNav;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('builder').classList.contains('show')&&!$('optbg').classList.contains('show'))bNav()});
+
+/* ---------- run engine ---------- */
+let runLay='sq4',setEnd=0,ac=null,timers=[],running=false,wake=null,cfg=null,drill=null,setsDone=0,calls=0,trials=[],early=0;
+function beep(f,d){if(db.beep===false||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function buzz(p){if(db.vib===false||!p||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
+/* voice: his pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
+function enVoices(){try{return('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^en([-_]|$)/i.test(v.lang))}catch(e){return[]}}
+function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db.voiceName&&vs.find(v=>v.name===db.voiceName);if(mine)return mine;
+  const sc=v=>(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
+  return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
+function speak(t){if(!t||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
+  u.rate=1.05;u.pitch=1;speechSynthesis.speak(u)}catch(e){}}
+function say(t){if(db.voice===false)return;speak(t)}
+const later=(fn,ms)=>{const id=setTimeout(fn,ms);timers.push(id);return id};
+function paint(bg,dark,blk){$('run').style.background=bg;$('run').classList.toggle('yel',!!dark);$('run').classList.toggle('blk',!!blk)}
+function clearCall(){$('run').style.boxShadow='';$('run').classList.remove('cue');$('word').textContent='';$('word').style.color='';$('word').style.webkitTextStroke='';$('chip').style.display='none';$('chip').style.boxShadow=''}
+function bar(sec){$('track').style.display=sec?'block':'none';const b=$('bar');b.style.transition='none';b.style.width=sec?'100%':'0';if(sec){void b.offsetWidth;b.style.transition=`width ${sec}s linear`;b.style.width='0'}}
+const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.classList.toggle('res',!!res)};
+function idle(meta,tag,clock){paint('#0b0c0e');clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
+/* countdown; the get-ready one (skip=true) ends early on a tap anywhere */
+let cdSkip=null;
+/* the Opposite rule, shown once before each set (get ready, rest), never per call */
+const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Rule: go the OPPOSITE way':`Rule: ${g.mode==='arrow'||g.mode==='multi'?'hollow arrow':'hollow cue'} = go the OPPOSITE way`):'';
+function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
+function countdown(sec,meta,tag,done,skip){let s=sec,live=true;const fin=()=>{if(!live)return;live=false;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
+  if(skip)cdSkip=fin;
+  const tick=()=>{if(!running||!live)return;idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=!skip||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;bar(0);clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
+const CORNERS=[['max(12%,110px)',null,'5%',null],['max(12%,110px)',null,null,'5%'],[null,'15%','5%',null],[null,'15%',null,'5%']];
+function show(c){clk('');$('run').style.boxShadow='';$('rule').hidden=true;$('fb').textContent='';$('run').classList.add('cue');const tgt=cfg.periph?$('chip'):$('word');
+  if(cfg.periph){paint('#0b0c0e');$('word').textContent='';$('fix').hidden=false;const ch=$('chip'),si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
+    if(c.t==='arrow'&&D[c.v]){/* arrows show at the edge they point to */const r=D[c.v].rot*Math.PI/180;ch.style.top=(50-32*Math.cos(r)).toFixed(1)+'%';ch.style.left=(50+33*Math.sin(r)).toFixed(1)+'%';ch.style.bottom='auto';ch.style.right='auto';ch.style.transform='translate(-50%,-50%)'}
+    else{ch.style.transform='';ch.style.top=p[0]||'auto';ch.style.bottom=p[1]||'auto';ch.style.left=p[2]||'auto';ch.style.right=p[3]||'auto'}ch.style.display='flex';const fm=flashMs();if(fm)later(()=>{ch.style.display='none'},fm);ch.style.background=c.bg;ch.classList.toggle('yel',!!c.dark);ch.style.boxShadow=c.blk?'inset 0 0 0 6px #f2f3f5':'';
+    /* K08: big text, but a long word (a colour name, a sum) is capped so it stays inside the unchanged box */
+    ch.style.fontSize=!c.html&&c.text&&c.text.length>2?`min(clamp(44px,14vw,80px),calc(${(1.6/c.text.length).toFixed(3)} * min(26vw,26vh)))`:''}
+  else{$('chip').style.display='none';paint(c.bg,c.dark,c.blk)}
+  tgt.style.color=c.ink||'';tgt.style.webkitTextStroke=c.stroke?'3px #f2f3f5':'';if(c.html)tgt.innerHTML=c.html;else tgt.textContent=c.text;
+  if(c.opp){const fill=c.t==='colour'&&!cfg.stroop&&c.bg!=='#0b0c0e',edge=c.blk?'#f2f3f5':c.bg;
+    if(!c.html){tgt.style.color='transparent';tgt.style.webkitTextStroke='3px '+(c.ink||(fill?edge:'#fff'))}
+    if(cfg.periph){const ch=$('chip');ch.style.boxShadow='inset 0 0 0 5px '+(fill?edge:'#f2f3f5');ch.style.background='#0b0c0e';ch.classList.remove('yel')}
+    else if(fill){paint('#0b0c0e');$('run').style.boxShadow='inset 0 0 0 28px '+edge}}}
+function makeCall(lastKey,rule,forceKind){
+  const two=cfg.cones==='2',oppOn=Math.random()<+cfg.opp;
+  if(!forceKind&&cfg.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return{key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
+  if(cfg.mode==='multi'&&!forceKind){const MT=two?T2:T;let k,d;do{k=pick(Object.keys(MT));d=pick(two?['left','right']:D4)}while(k+d===lastKey);
+    return{key:k+d,t:'multi',v:k,v2:d,bg:MT[k].bg,dark:MT[k].dark,blk:MT[k].blk,html:(oppOn?arrowSvgH:arrowSvg)(D[d].rot),speak:'',opp:oppOn}}
+  const kind=forceKind||(cfg.mode==='mixed'?pick(['colour','number','arrow','letter']):cfg.mode);
+  const opp=forceKind?false:oppOn,pre='';/* speech never says "Opposite": the rule shows before the set, and an opposite call is drawn hollow */
+  if(kind==='maths'){let a,b;do{a=1+Math.floor(Math.random()*9);b=1+Math.floor(Math.random()*9)}while(`m${a}+${b}`===lastKey);
+    return{key:`m${a}+${b}`,t:'maths',v:a+b,bg:'#0b0c0e',text:`${a} + ${b}`,speak:`${pre}${a} plus ${b}`,opp}}
+  if(kind==='letter'){const V='AEIOU',C='BCDFGHJKLMNPQRSTVWXYZ';let L;do{L=pick((Math.random()<(cfg.letrule==='half'?5/26:.5)?V:C).split(''))}while('l'+L===lastKey);
+    return{key:'l'+L,t:'letter',v:L,bg:'#0b0c0e',text:L,speak:pre+L,opp}}
+  if(kind==='number'&&cfg.numrule!=='cones'){const max=+cfg.numrange;let n;do{n=1+Math.floor(Math.random()*max)}while('n'+n===lastKey);
+    return{key:'n'+n,t:'number',v:n,bg:'#0b0c0e',text:String(n),speak:pre+n,opp}}
+  if(kind==='arrow'){const dirs=runLay==='star8'?D8:runLay==='line2'?['left','right']:D4;let k;do{k=pick(dirs)}while(k===lastKey);return{key:k,t:'arrow',v:k,bg:'#0b0c0e',html:(opp?arrowSvgH:arrowSvg)(D[k].rot),speak:D[k].say,opp}}/* arrows: never "Opposite" in speech; the OPPOSITE tag shows it */
+  /* colour calls: among the first N owned cones of the layout (N = 2 or 4 for rule, mixed, multi and sequence drills) */
+  const pool=coneList(kind==='number'?(two?2:4):LAYOUTS[runLay].n);let t;do{t=pick(pool)}while(t.k===lastKey);const k=t.k;
+  if(kind==='number')return{key:k,t:'colour',v:k,bg:'#0b0c0e',text:t.num,speak:pre+t.num,opp};
+  if(cfg.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'#0b0c0e',text:w.col,ink:t.bg,stroke:t.blk,speak:'',opp}}
+  return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
+const RL={colour:'Colour',arrow:'Arrow'};
+function endSet(n){setEnd=0;$('secs').textContent='';bar(0);beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
+  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1));else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
+function runSet(n){if(cfg.test)return runTestSet(n);
+  const meta=`Set ${n} of ${cfg.sets}`,end=Date.now()+cfg.work*1000;let last='';bar(cfg.work);setEnd=end;
+  const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
+  if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
+    const seq=()=>{if(!running)return;if(Date.now()>=end)return endSet(n);
+      const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
+      cues.forEach((c,i)=>later(()=>{if(!running)return;show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak)},i*1000));
+      later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';beep(990,.3);say('Go')},len*1000);
+      later(seq,len*1000+len*1700+gap())};
+    beep(990,.25);later(seq,400);return}
+  const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
+  const call=()=>{if(!running)return;const left=Math.ceil((end-Date.now())/1000);if(left<=0)return endSet(n);
+    let sw=false;if(multi&&cfg.rulemode==='call'&&last&&Math.random()<.3){rule=rule==='colour'?'arrow':'colour';sw=true}
+    const c=makeCall(last,rule);last=c.key;calls++;show(c);$('meta').textContent=meta;
+    $('tag').textContent=multi?((sw?'SWITCH → ':'')+RL[rule].toUpperCase()):'';
+    if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
+    later(call,Math.min(gap(),Math.max(300,end-Date.now())))};
+  beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(call,1400)}else later(call,400)}
+
+/* tap test: which part of the screen is the right answer */
+const QUAD={red:'FL',blue:'FR',green:'BL',yellow:'BR'},OPPZ={L:'R',R:'L',F:'B',B:'F',FL:'BR',BR:'FL',FR:'BL',BL:'FR'};
+function answer(c,rule){if(c.t==='hold')return null;const two=cfg.cones==='2';
+  const col=k=>two?{k:'lr',z:k==='red'?'L':'R'}:{k:'quad',z:QUAD[k]};
+  const DIAG={fwdleft:'FL',fwdright:'FR',backleft:'BL',backright:'BR'},dir=d=>two?{k:'lr',z:d==='left'?'L':'R'}:DIAG[d]?{k:'quad',z:DIAG[d]}:{k:'dir',z:{forward:'F',back:'B',left:'L',right:'R'}[d]};
+  let a;
+  if(c.t==='colour')a=col(c.v);else if(c.t==='arrow')a=dir(c.v);else if(c.t==='multi')a=rule==='colour'?col(c.v):dir(c.v2);
+  else if(c.t==='maths')a={k:'lr',z:c.v%2?'L':'R'};
+  else if(c.t==='number'){const odd=c.v%2===1,high=c.v>+cfg.numrange/2;a=cfg.numrule==='parity'?{k:'lr',z:odd?'L':'R'}:cfg.numrule==='size'?{k:'fb',z:high?'F':'B'}:{k:'quad',z:(high?'F':'B')+(odd?'L':'R')}}
+  else if(c.t==='letter'){const v='AEIOU'.includes(c.v),late=c.v>='N';a=cfg.letrule==='vowel'?{k:'lr',z:v?'L':'R'}:cfg.letrule==='half'?{k:'fb',z:late?'F':'B'}:{k:'quad',z:(late?'F':'B')+(v?'L':'R')}}
+  if(c.opp)a={k:a.k,z:OPPZ[a.z]};return a}
+function zoneOf(k,x,y){const W=innerWidth,H=innerHeight,dx=(x-W/2)/W,dy=(y-H/2)/H;
+  if(k==='lr')return dx<0?'L':'R';if(k==='fb')return dy<0?'F':'B';if(k==='dir')return Math.abs(dx)>Math.abs(dy)?(dx<0?'L':'R'):(dy<0?'F':'B');
+  return(dy<0?'F':'B')+(dx<0?'L':'R')}
+let phase='',waitT=null,cueT=null,cur=null,rep=0,tset=0,tRule=null,tLast='';
+/* Stroop tap test: each quarter (or half) carries a thin band in its cone's colour; tap the one matching the ink */
+function stroopBands(){if(!cfg.stroop)return'';const two=cfg.cones==='2',w='10px';
+  const Q=two?[[T2.red,'0 50% 0 0'],[T2.blue,'0 0 0 50%']]:[[T.red,'0 50% 50% 0'],[T.blue,'0 0 50% 50%'],[T.green,'50% 50% 0 0'],[T.yellow,'50% 0 0 50%']];
+  return Q.map(([t,ins])=>`<i class="band" style="inset:${ins};box-shadow:inset 0 0 0 ${w} ${t.bg}${t.blk?`,inset 0 0 0 12px #f2f3f5`:''}"></i>`).join('')}
+function runTestSet(n){tset=n;rep=0;tLast='';$('guides').innerHTML=stroopBands();tRule=cfg.mode==='multi'?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
+  $('guides').style.display='block';beep(990,.2);if(tRule)say('Rule, '+RL[tRule]);nextCue()}
+function nextCue(){if(!running)return;if(rep>=cfg.reps){phase='';return endSet(tset)}
+  phase='wait';paint('#0b0c0e');clearCall();$('fb').textContent='';clk('');
+  $('meta').textContent=`Set ${tset} of ${cfg.sets} · ${rep+1} of ${cfg.reps}`;$('tag').textContent=tRule?RL[tRule].toUpperCase():'';
+  waitT=later(fireCue,800+Math.random()*1200)}
+function fireCue(){if(!running)return;let sw=false;
+  if(tRule&&cfg.rulemode==='call'&&rep>0&&Math.random()<.3){tRule=tRule==='colour'?'arrow':'colour';sw=true}
+  const c=makeCall(tLast,tRule);tLast=c.key;show(c);
+  $('tag').textContent=tRule?((sw?'SWITCH → ':'')+RL[tRule].toUpperCase()):'';
+  if(sw)say('Switch');else if(c.opp)beep(240,.18);else say(c.speak);cur={c,ans:answer(c,tRule),t0:performance.now()};phase='cue';
+  requestAnimationFrame(()=>{if(cur)cur.t0=performance.now()});
+  cueT=later(()=>resolve(null),c.t==='hold'?1300:2000)}
+function resolve(tap){if(phase!=='cue')return;phase='fb';clearTimeout(cueT);const{c,ans}=cur;let rt=null,ok,msg;
+  if(c.t==='hold'){ok=!tap;msg=ok?'Held. Good.':'Moved on HOLD'}
+  else if(!tap){ok=false;msg='Too slow'}
+  else{rt=tap.t-cur.t0;const z=zoneOf(ans.k,tap.x,tap.y);ok=z===ans.z&&rt>=100;msg=rt<100?'Guessed (under 100 ms)':ok?'Right':'Wrong way'}
+  trials.push({rt:c.t==='hold'?null:rt,ok,hold:c.t==='hold'});
+  paint('#0b0c0e');clearCall();$('word').textContent='';const hasRt=rt!=null&&c.t!=='hold';clk(hasRt?Math.round(rt)+' ms':'',hasRt);
+  $('fb').textContent=(ok?'✓ ':'✗ ')+msg;$('fb').className=ok?'good':'bad';beep(ok?880:220,.08);buzz(ok?(tap?40:0):[60,60,60]);
+  rep++;later(nextCue,700)}
+$('run').addEventListener('pointerdown',e=>{if(!cdSkip||!running||e.target===$('stop'))return;e.preventDefault();e.stopImmediatePropagation();cdSkip()});
+$('run').addEventListener('pointerdown',e=>{if(e.target===$('stop')||!running||!cfg||!cfg.test)return;e.preventDefault();const now=performance.now();
+  if(phase==='cue')resolve({x:e.clientX,y:e.clientY,t:now});
+  else if(phase==='wait'){clearTimeout(waitT);early++;phase='fb';$('fb').textContent='✗ Too early: wait for the cue';$('fb').className='bad';beep(220,.08);buzz([60,60,60]);later(nextCue,900)}});
+
+async function start(d,c){drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){ac=null}
+  say(' ');try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
+  running=true;$('run').classList.add('show');$('run').classList.toggle('multi',cfg.mode==='multi');$('fb').textContent='';$('secs').textContent='';
+  const tick=()=>{if(!running)return;$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-Date.now())/1000)):'';later(tick,200)};tick();
+  cfg.ready=Math.min(+cfg.ready||0,readyCap());
+  if(!cfg.ready&&oppRule(cfg)){idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
+  countdown(cfg.ready,`Set 1 of ${cfg.sets}`,cfg.test?'Tap test: get ready':'Get ready',()=>runSet(1),true)}
+$('stop').onclick=()=>{if(setsDone>0||trials.length>=3)finish();else halt()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&running)$('stop').click()});
+
+/* ---------- results ---------- */
+function stats(tr){const go=tr.filter(x=>!x.hold),hit=go.filter(x=>x.ok&&x.rt!=null),rts=hit.map(x=>x.rt);
+  return{avg:rts.length?Math.round(rts.reduce((a,b)=>a+b,0)/rts.length):null,best:rts.length?Math.round(Math.min(...rts)):null,
+    acc:tr.length?tr.filter(x=>x.ok).length/tr.length:null,miss:go.filter(x=>x.rt==null).length,wrong:go.filter(x=>!x.ok&&x.rt!=null).length,holdErr:tr.filter(x=>x.hold&&!x.ok).length,holds:tr.filter(x=>x.hold).length}}
+const keyOf=d=>d.kind==='prog'?d.id:d.id;
+const score=r=>r.avg==null||r.acc==null?null:Math.round(100*r.acc*(.5+.5*Math.min(1,Math.max(0,(900-r.avg)/600))));
+function gauge(v,label){const R=88,c=2*Math.PI*R,arc=c*.75,f=v==null?0:arc*v/100;
+  return `<div class="gauge" role="img" aria-label="${label} ${v??'none'} out of 100"><svg viewBox="0 0 220 200"><g transform="rotate(135 110 110)"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${arc} ${c}"/><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${f} ${c}"/></g></svg><div class="v">${v??'–'}</div><div class="l">${label}</div></div>`}
+function finish(){const partial=setsDone<cfg.sets;halt();
+  const rec={t:Date.now(),key:keyOf(drill),name:drill.name,level:drill.level||null,test:!!cfg.test,sets:cfg.sets,done:setsDone};
+  if(cfg.test){Object.assign(rec,stats(trials),{tr:trials.map(x=>[x.rt==null?-1:Math.round(x.rt),x.ok?1:0,x.hold?1:0]),early});
+    rec.score=score(rec);const prev=db.hist.filter(e=>e.test&&e.key===rec.key&&e.avg!=null);rec.pb=rec.avg!=null&&rec.acc>=.8&&rec.done>=1&&prev.length>0&&rec.avg<Math.min(...prev.map(e=>e.avg))}
+  else rec.calls=calls;
+  db.hist.push(rec);if(db.hist.length>400)db.hist=db.hist.slice(-400);persist();showSummary(rec)}
+const unpack=r=>(r.tr||[]).map(([rt,ok,hold])=>({rt:rt<0?null:rt,ok:!!ok,hold:!!hold}));
+const fdate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+function showSummary(rec){const sw=n=>`set${n===1?'':'s'}`,stopped=rec.done<rec.sets?`Stopped after ${rec.done} of ${rec.sets} ${sw(rec.sets)}`:'';
+  let h=rec.test?`<div class="eyebrow">${stopped||'Session done'}</div><h1 style="margin-top:4px">${esc(rec.name)}</h1>`
+    :`<h1 style="margin:6px 0 4px">${esc(rec.name)}</h1><div class="eyebrow">${stopped||`Session done · ${rec.sets} of ${rec.sets} ${sw(rec.sets)}`} · ${rec.calls} call${rec.calls===1?'':'s'}</div>`;
+  if(rec.test){const tr=unpack(rec);
+    const pv=db.hist.filter(e=>e.test&&e.key===rec.key&&e.t<rec.t&&e.avg!=null).pop();
+    const vs=(d,unit,better)=>d==null||!pv?'<i></i>':`<i class="${d===0?'':(better(d)?'up':'dn')}">${d>0?'+':d<0?'−':'±'}${Math.abs(d)}${unit}</i>`;
+    h+=gauge(score(rec),'Sharpness')+(rec.pb?'<span class="badge">Personal best average for this test</span>':'')+
+    `<ul class="rows" aria-label="What made the score"><li>Average reaction<b>${rec.avg??'–'} ms</b>${vs(pv&&rec.avg!=null?rec.avg-pv.avg:null,' ms',d=>d<0)}</li>
+    <li>Right<b>${Math.round((rec.acc||0)*100)}%</b>${vs(pv?Math.round((rec.acc-pv.acc)*100):null,' pts',d=>d>0)}</li>
+    <li>Fastest<b>${rec.best??'–'} ms</b><i></i></li><li>Wrong way<b>${rec.wrong}</b><i></i></li><li>Too slow<b>${rec.miss}</b><i></i></li>
+    ${rec.holds?`<li>Moved on HOLD<b>${rec.holdErr} of ${rec.holds}</b><i></i></li>`:''}${rec.early?`<li>Too early<b>${rec.early}</b><i></i></li>`:''}</ul>
+    <p class="mute small" style="margin-top:-4px">${pv?'Right-hand column: change since your last '+esc(rec.name)+' on '+fdate(pv.t)+'.':'Your first run of this test: next time you will see the change.'}</p>
+    <h2>Each rep</h2><div class="chart" id="repchart"></div>
+    <p class="mute small">Lower is faster. Phone screens and touch add about 30–80 ms, so compare with your own past scores.</p>`}
+  else h+=`<div style="margin-top:24px"><h3 style="font:600 22px/1.25 var(--font)">Wrong moves in your worst set?</h3>
+    <div class="seg" id="worst">${['0','1','2','3+'].map((v,i)=>`<button data-w="${i}">${v}</button>`).join('')}</div></div>`;
+  h+=`<div id="sumadv" style="display:none"></div><div class="row" style="margin-top:16px;gap:8px"><button class="btn grow" id="again" style="min-height:48px">Run again</button><button class="icbtn ok" id="sumdone" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+  $('sumbody').innerHTML=h;$('summary').classList.add('show');$('summary').scrollTop=0;
+  if(rec.test)repChart($('repchart'),unpack(rec),rec.avg);
+  const showAdv=()=>{if(!rec.level||db.level!==rec.level)return;const a=advice();const el=$('sumadv');el.style.display='block';
+    el.innerHTML=checkHtml(a,'sum');wireCheck(a,'sum',()=>{el.innerHTML=`<div class="check"><b>Now on level ${db.level}</b></div>`})};
+  if(rec.test)showAdv();
+  if($('worst'))$('worst').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;rec.worst=+b.dataset.w;const r=db.hist.find(x=>x.t===rec.t);if(r)r.worst=rec.worst;persist();$('sumdone').classList.add('ok');
+    [...$('worst').children].forEach(x=>x.classList.toggle('on',x===b));showAdv()};
+  $('again').onclick=()=>{$('summary').classList.remove('show');start(drill,cfg)};
+  $('sumdone').onclick=()=>{$('summary').classList.remove('show');renderTrain();if($('tab-progress').classList.contains('show'))renderProgress()}}
+
+/* ---------- charts (one series; hover/tap tooltip) ---------- */
+function tipOn(wrap,W,pts,cross){const tip=document.createElement('div');tip.className='tip';wrap.appendChild(tip);const svg=wrap.querySelector('svg'),line=cross?svg.querySelector('.xh'):null;
+  const move=e=>{const r=svg.getBoundingClientRect(),sx=r.width/W,x=(e.clientX-r.left)/sx;let p=pts[0],d=1e9;pts.forEach(q=>{const dd=Math.abs(q.x-x);if(dd<d){d=dd;p=q}});
+    tip.innerHTML=p.html;tip.style.display='block';tip.style.left=Math.min(Math.max(p.x*sx,60),r.width-60)+'px';tip.style.top=(p.y*sx)+'px';if(line){line.setAttribute('x1',p.x);line.setAttribute('x2',p.x);line.style.display='block'}};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',()=>{tip.style.display='none';if(line)line.style.display='none'})}
+function repChart(el,tr,avg){const all=tr.map((x,i)=>({...x,i:i+1})),pts=all.filter(x=>!x.hold);if(!pts.length){el.innerHTML='<p class="mute small">No reps to show.</p>';return}
+  const W=340,H=180,L=40,R=12,Tp=16,B=24,n=all.length,rts=pts.filter(p=>p.rt!=null).map(p=>p.rt);
+  const top=Math.max(600,Math.ceil((Math.max(0,...rts)+60)/200)*200);const X=i=>L+(n<=1?.5:(i-1)/(n-1))*(W-L-R),Y=v=>Tp+(1-v/top)*(H-Tp-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Reaction time for each rep">`;
+  for(let v=0;v<=top;v+=200)s+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-6}" y="${Y(v)+3.5}" text-anchor="end">${v}</text>`;
+  s+=`<text class="ax" x="${L}" y="${H-6}">Rep 1</text><text class="ax" x="${W-R}" y="${H-6}" text-anchor="end">Rep ${n}</text>`;
+  if(avg!=null)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text class="ax" x="${W-R}" y="${Y(avg)-5}" text-anchor="end">avg ${avg} ms</text>`;
+  const tp=[];pts.forEach(p=>{const x=X(p.i);if(p.rt!=null&&p.ok){s+=`<circle cx="${x}" cy="${Y(p.rt)}" r="4.5" fill="var(--series)" stroke="var(--surf)" stroke-width="2"/>`;tp.push({x,y:Y(p.rt),html:`Rep ${p.i} · ${Math.round(p.rt)} ms · right`})}
+    else{const y=p.rt!=null?Y(Math.min(p.rt,top)):Tp;s+=`<path d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}" stroke="var(--bad)" stroke-width="2.4" stroke-linecap="round"/>`;
+      tp.push({x,y,html:`Rep ${p.i} · ${p.rt!=null?Math.round(p.rt)+' ms · wrong way':'too slow'}`})}});
+  el.innerHTML=s+'</svg><div class="legend"><span><i></i>Right</span><span><em>✗</em>Wrong way or too slow</span></div>';tipOn(el,W,tp)}
+function trendChart(el,ses){const W=340,H=190,L=44,R=14,Tp=18,B=24,n=ses.length,v=ses.map(e=>e.avg);
+  let lo=Math.floor((Math.min(...v)-40)/50)*50,hi=Math.ceil((Math.max(...v)+40)/50)*50;lo=Math.max(0,lo);if(hi-lo<150)hi=lo+150;
+  const X=i=>L+(n<=1?.5:i/(n-1))*(W-L-R),Y=x=>Tp+(1-(x-lo)/(hi-lo))*(H-Tp-B),step=(hi-lo)>300?100:50;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average reaction time per session">`;
+  for(let g=lo;g<=hi;g+=step)s+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(g)}" y2="${Y(g)}"/><text class="ax" x="${L-6}" y="${Y(g)+3.5}" text-anchor="end">${g}</text>`;
+  s+=`<text class="ax" x="${L}" y="${H-6}">${fdate(ses[0].t)}</text>${n>1?`<text class="ax" x="${W-R}" y="${H-6}" text-anchor="end">${fdate(ses[n-1].t)}</text>`:''}`;
+  s+=`<line class="xh" x1="0" x2="0" y1="${Tp}" y2="${H-B}" stroke="var(--mute)" stroke-width="1" style="display:none"/>`;
+  const sm=v.map((_,i)=>{const w=v.slice(Math.max(0,i-2),i+1);return w.reduce((a,b)=>a+b,0)/w.length});
+  ses.forEach((e,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(e.avg)}" r="3.5" fill="var(--series)" opacity=".35"/>`});
+  if(n>1)s+=`<path d="${sm.map((y,i)=>(i?'L':'M')+X(i)+' '+Y(y)).join('')}" fill="none" stroke="var(--series)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const bi=v.indexOf(Math.min(...v)),tp=[];
+  ses.forEach((e,i)=>{tp.push({x:X(i),y:Y(e.avg),html:`${fdate(e.t)} · ${e.avg} ms · ${Math.round((e.acc||0)*100)}% right · trend ${Math.round(sm[i])}`})});
+  s+=`<circle cx="${X(n-1)}" cy="${Y(sm[n-1])}" r="5" fill="var(--series)" stroke="var(--surf)" stroke-width="2"/>`;
+  s+=`<text class="ax" x="${X(bi)}" y="${Y(v[bi])+16}" text-anchor="middle" style="fill:var(--ink);font-weight:700">Best ${v[bi]}</text>`;
+  el.innerHTML=s+'</svg><div class="legend"><span><i class="ln"></i>Trend (last 3 sessions)</span><span><i class="f"></i>Each session</span></div>';tipOn(el,W,tp,true)}
+
+/* ---------- Progress tab ---------- */
+let pKey=null,clearArm=false;
+const pkOpt=keys=>{const cur=keys.find(k=>k[0]===pKey)||keys[0];return{k:'pkey',html:`<span>Test</span> <b>${esc(cur[1])}</b>`,aria:`Test: ${cur[1]}. Change`,title:'Test',cur:cur[0],opts:keys.map(([k,n])=>[k,n])}};
+function renderProgress(){const H=db.hist,tests=H.filter(e=>e.test&&e.avg!=null);
+  const keys=[...new Map(tests.map(e=>[e.key,showName(e.name)])).entries()];if(!keys.some(k=>k[0]===pKey))pKey=keys.length?(keys.find(k=>k[0]==='t-react')||keys[keys.length-1])[0]:null;
+  const a=advice();let h=`<div class="card psec"><div class="hhead"><div class="eyebrow" style="flex:1">Programme · level ${db.level}/10</div>${a.dir?'':tipB(a.txt,'About moving up a level')}</div><h3 style="margin:2px 0 0">${esc(LEVELS[db.level-1].name)}</h3>${a.dir?checkHtml(a,'pg'):`<p class="mute small" style="margin:2px 0 0">${esc(a.head)}</p>`}</div>`;
+  h+=`<div class="hhead psec"><h2 style="margin:0;flex:1">Reaction time</h2>${keys.length?`<span class="optrow" id="pkrow" style="margin:0">${optHtml([pkOpt(keys)])}</span>`:''}</div>`;
+  if(!keys.length)h+=`<div class="empty">No tap tests yet.<br><button class="btn pri" id="ptest" style="margin-top:10px">Start the reaction test</button></div>`;
+  else{const ses=tests.filter(e=>e.key===pKey),first=ses[0],last=ses[ses.length-1],best=Math.min(...ses.map(e=>e.avg)),ch=last.avg-first.avg;
+    const DAY=864e5,now=Date.now(),mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    const chg=N=>{const r=ses.filter(e=>e.t>=now-N*DAY).map(e=>e.avg),p=ses.filter(e=>e.t<now-N*DAY&&e.t>=now-2*N*DAY).map(e=>e.avg);if(!r.length||!p.length)return'<b>–</b><i>not enough yet</i>';const d=Math.round(mean(r)-mean(p));return `<b>${d>0?'+':d<0?'−':'±'}${Math.abs(d)} ms</b><i class="${d<0?'up':d>0?'dn':''}">${d<0?'faster':d>0?'slower':'same'}</i>`};
+    h+=`<div class="tiles"><div class="tile"><span>Sharpness, latest</span><b>${score(last)??'–'}</b></div><div class="tile"><span>Average, latest</span><b>${last.avg}<small>ms</small></b></div><div class="tile"><span>Best average</span><b>${best}<small>ms</small></b></div><div class="tile"><span>Sessions</span><b>${ses.length}</b></div></div>
+    <div class="card"><div class="eyebrow">Average reaction time per session · ms · lower is faster</div><div class="chart" id="trend"></div></div>
+    <div class="hhead psec"><h2 style="margin:0">Change</h2>${tipB('Your average in each window against the window before it.','About change')}</div>
+    <ul class="rows">${[7,14,30].map(N=>`<li>Last ${N} days${chg(N)}</li>`).join('')}<li>Since your first session<b>${ses.length>1?(ch<=0?'−':'+')+Math.abs(ch)+' ms':'–'}</b><i class="${ch<0?'up':ch>0?'dn':''}">${ses.length>1?(ch<0?'faster':ch>0?'slower':'same'):''}</i></li></ul>`}
+  h+=`<h2 class="psec" style="margin-bottom:8px">Recent sessions</h2>`;
+  const rec=H.slice(-25).reverse();
+  h+=rec.length?`<div class="hist">${rec.map(e=>`<div class="hrow"><span><b>${esc(showName(e.name))}</b><span class="m">${fdate(e.t)} · ${e.test?'tap test':'cones'} · ${e.done}/${e.sets} sets</span></span><span class="r">${e.test?(e.avg!=null?e.avg+' ms<br><span class="m">score '+(score(e)??'–')+'</span>':'–'):(e.worst!=null?['0','1','2','3+'][e.worst]+' wrong<br><span class="m">worst set</span>':'<span class="m">not rated</span>')}</span></div>`).join('')}</div>`:'<div class="empty">No sessions yet.</div>';
+  h+=`<details><summary>Back up or restore</summary><p class="small mute">Drills and history live on this phone only.</p>
+    <div class="row"><button class="btn pri" id="bcopy">Copy backup</button><span class="mute small" id="bmsg"></span></div>
+    <label class="f">Paste a backup<textarea id="bpaste"></textarea></label><div class="row" style="margin-top:8px"><button class="btn" id="brest">Restore</button><button class="btn warn" id="bclear">Clear history</button></div></details>`;
+  $('prog').innerHTML=h;wireCheck(a,'pg',renderProgress);
+  if($('ptest'))$('ptest').onclick=()=>openSheet(testDrill(TESTS[0]));
+  if($('pkrow'))$('pkrow').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;openOpt(b,pkOpt(keys),(k,v)=>{pKey=v;renderProgress()});if(optCtx)optCtx.box=$('prog')};
+  if($('trend'))trendChart($('trend'),tests.filter(e=>e.key===pKey));
+  $('bcopy').onclick=async()=>{const t=JSON.stringify(db);try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied.'}catch(e){$('bpaste').value=t;$('bpaste').select();$('bmsg').textContent='Copy blocked here: the backup is in the box, select and copy it.'}};
+  $('brest').onclick=()=>{try{const d=JSON.parse($('bpaste').value);if(!d||!Array.isArray(d.hist)||!Array.isArray(d.saved))throw 0;db={...db,...d};syncCustom();applyCones();persist();renderProgress();renderTrain();$('bmsg').textContent='Restored.'}catch(e){$('bmsg').textContent='That is not a valid backup. Nothing changed.'}};
+  $('bclear').onclick=()=>{if(!clearArm){clearArm=true;$('bclear').textContent='Tap again: deletes all history';setTimeout(()=>{clearArm=false;if($('bclear'))$('bclear').textContent='Clear history'},3000);return}
+    db.hist=[];persist();clearArm=false;renderProgress()}}
+
+let cSel=0;
+function renderCones(){applyCones();cSel=Math.max(0,Math.min(cSel,db.cones.length-1));
+  $('cpick').innerHTML=OWN.map((t,i)=>`<button class="cone${t.dark?' yel':''}${t.blk?' blk':''}${i===cSel?' sel':''}" style="background:${t.bg}" data-i="${i}" aria-pressed="${i===cSel}"><span class="pos">Cone ${i+1}</span><span>${t.col}</span></button>`).join('')
+    +(db.cones.length<8?'<button class="cone cadd" data-add="1"><span class="pos">Add cone</span><span>+</span></button>':'');
+  const cu=!PRESETS.includes(db.cones[cSel]);
+  $('cacts').innerHTML=`<button class="btn ghost" data-del="1"${db.cones.length<=2?' disabled':''}>Remove cone ${cSel+1}</button>`+(cu?`<button class="btn ghost" data-edit="1">Edit colour</button>`:'');
+  $('swatches').innerHTML=Object.entries(PAL).map(([id,q])=>`<button style="background:${q[1]}" data-c="${id}" class="${db.cones[cSel]===id?'on':''}" aria-label="${esc(q[0])}${db.cones.includes(id)?', in use':''}" title="${esc(q[0])}"></button>`).join('')
+    +`<button class="addc" data-new="1" aria-label="Custom colour" title="Custom colour">+</button>`;
+  const has=a=>db.cones.includes(a[0])&&db.cones.includes(a[1]),nm=id=>PAL[id][0];
+  /* custom colours: any owned pair closer than LOOK_TH gets the same look-alike line as the preset pairs */
+  const cw=[];db.cones.forEach((a,i)=>db.cones.slice(i+1).forEach(b=>{if((!PRESETS.includes(a)||!PRESETS.includes(b))&&cdist(a,b)<LOOK_TH)cw.push([a,b])}));
+  const w=[...[...SIM.filter(has),...cw].map(a=>`${nm(a[0])} and ${nm(a[1])} look alike at the edge of your vision.`),...CVD.filter(has).map(a=>`${nm(a[0])} and ${nm(a[1])} are hard to tell apart with red-green colour blindness.`)];
+  $('cwarn').innerHTML=w.map(x=>`<span class="dot"></span>${esc(x)}<br>`).join('')+`<span class="mute">Two-cone drills use cones 1 and 2: ${esc(OWN[0].col)} left, ${esc(OWN[1].col)} right. Four-cone drills use cones 1 to 4.</span>`}
+const conesChanged=()=>{persist();renderCones();renderLists();renderTrain()};
+const resortKeep=id=>{applyCones();cSel=Math.max(0,db.cones.indexOf(id));conesChanged()};
+$('cpick').onclick=e=>{if(e.target.closest('[data-add]')){if(db.cones.length>=8)return;const c=Object.keys(PAL).find(x=>!db.cones.includes(x));db.cones.push(c);resortKeep(c);return}
+  const b=e.target.closest('[data-i]');if(b){cSel=+b.dataset.i;renderCones()}};
+$('cacts').onclick=e=>{if(e.target.closest('[data-edit]')){openCustom(db.cones[cSel]);return}const b=e.target.closest('[data-del]');if(!b||b.disabled||db.cones.length<=2)return;db.cones.splice(cSel,1);const keep=db.cones[Math.min(cSel,db.cones.length-1)];resortKeep(keep)};
+$('swatches').onclick=e=>{if(e.target.closest('[data-new]')){openCustom(null);return}const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,j=db.cones.indexOf(c);
+  if(j>=0){cSel=j;renderCones();return}/* already owned: select that cone (the order is automatic, so a swap would change nothing) */
+  db.cones[cSel]=c;resortKeep(c)};
+/* custom colour sheet: native colour input, a name (prefilled with the nearest common name until he types one), Save / Cancel / Delete */
+const CNAMES=[['Red','#E53935'],['Orange','#FB8C00'],['Yellow','#FDD835'],['Lime','#B5D334'],['Green','#43A047'],['Mint','#98E2C6'],['Teal','#00897B'],['Cyan','#00BCD4'],['Sky blue','#4FC3F7'],
+  ['Blue','#1E88E5'],['Navy','#1A237E'],['Purple','#8E24AA'],['Lavender','#B39DDB'],['Magenta','#D81B60'],['Pink','#F48FB1'],['Coral','#FF7F50'],['Brown','#795548'],['Beige','#D7C9A7'],
+  ['Maroon','#800000'],['Olive','#808000'],['Gold','#D4AF37'],['Grey','#9E9E9E'],['White','#F5F5F5'],['Black','#212121']];
+function nearestName(hex){const p=oklab(linRGB(hex));let best='Colour',bd2=1e9;CNAMES.forEach(([n,h])=>{const q=oklab(linRGB(h)),d=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);if(d<bd2){bd2=d;best=n}});return best}
+let ccEdit=null,ccTouched=false;
+function openCustom(id){ccEdit=id;const x=id&&db.custom.find(y=>y.id===id);$('cchex').value=(x?x.hex:'#00897B').toLowerCase();$('ccname').value=x?x.name:nearestName($('cchex').value);
+  ccTouched=!!x;$('cctitle').textContent=x?'Edit colour':'Custom colour';$('ccdel').hidden=!x;$('ccmsg').hidden=true;$('ccbg').classList.add('show')}
+const closeCustom=()=>$('ccbg').classList.remove('show');
+$('cchex').addEventListener('input',()=>{if(!ccTouched)$('ccname').value=nearestName($('cchex').value)});
+$('ccname').addEventListener('input',()=>{ccTouched=true});
+$('cccancel').onclick=closeCustom;$('shclose').onclick=()=>closeSheet();$('ccbg').onclick=e=>{if(e.target===$('ccbg'))closeCustom()};
+$('ccsave').onclick=()=>{const name=$('ccname').value.trim().replace(/\s+/g,' ').slice(0,16),hex=$('cchex').value.toUpperCase(),msg=t=>{$('ccmsg').textContent=t;$('ccmsg').hidden=false};
+  if(!name)return msg('Give it a name: the voice says it.');if(!/^#[0-9A-F]{6}$/.test(hex))return msg('Pick a colour.');
+  if(Object.entries(PAL).some(([k,q])=>k!==ccEdit&&q[0].toLowerCase()===name.toLowerCase()))return msg(`Another colour is already called ${name}.`);
+  let id=ccEdit;if(id){const x=db.custom.find(y=>y.id===id);x.name=name;x.hex=hex}else{id=newCid();db.custom.push({id,name,hex})}
+  syncCustom();closeCustom();if(!db.cones.includes(id))db.cones[cSel]=id;resortKeep(id)};
+$('ccdel').onclick=()=>{const id=ccEdit;if(!id)return;db.custom=db.custom.filter(x=>x.id!==id);
+  const j=db.cones.indexOf(id);if(j>=0)db.cones[j]=PRESETS.find(x=>!db.cones.includes(x));syncCustom();closeCustom();resortKeep(db.cones[Math.max(0,j)]||db.cones[0])};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ccbg').classList.contains('show')){e.stopImmediatePropagation();closeCustom()}});
+function setPage(p){$('set-main').hidden=p!=='main';$('set-cones').hidden=p!=='cones';$('settitle').textContent=p==='main'?'Settings':'Your cones';
+  $('setback').style.visibility=p==='main'?'hidden':'visible';$('conesum').textContent=db.cones.length;
+  $('conedots').innerHTML=OWN.map(t=>`<i class="${t.blk?'blk':''}" style="background:${t.bg}"></i>`).join('');
+  $('go-cones').setAttribute('aria-label',`Your cones: ${db.cones.length}, `+db.cones.map(c=>PAL[c][0]).join(', '));if(p==='cones')renderCones();$('settings').scrollTop=0}
+const closeSettings=()=>{$('settings').classList.remove('show');renderTrain()};
+$('gear').onclick=()=>{setPage('main');$('settings').classList.add('show')};
+$('setdone').onclick=closeSettings;$('setback').onclick=()=>setPage('main');$('go-cones').onclick=()=>setPage('cones');
+$('go-backup').onclick=()=>{closeSettings();tab('progress');const d=document.querySelector('#prog details');if(d){d.open=true;d.scrollIntoView({block:'start'})}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settings').classList.contains('show')&&!$('ccbg').classList.contains('show')){if(!$('set-cones').hidden)setPage('main');else closeSettings()}});
+/* first run */
+let onbStep=1;const coneCard=$('cpick').parentElement,coneHome=coneCard.parentElement;
+function onbShow(n){onbStep=n;[1,2,3].forEach(i=>$('onb'+i).hidden=i!==n);[...$('onbbar').children].forEach((x,i)=>x.classList.toggle('on',i<n));
+  $('onbback').style.visibility=n>1?'visible':'hidden';if(n===2){$('onbcones').appendChild(coneCard);renderCones()}if(n===3)$('onbtestlead').textContent=`A short tap test, about ${fmtT(totalSec({...BASE,...TESTS[0].s}))}: a colour shows, you tap its side of the screen. It gives Progress a baseline to compare against.`;$('onb').scrollTop=0}
+function onbDone(){db.onboarded=true;persist();coneHome.appendChild(coneCard);$('onb').classList.remove('show');renderTrain()}
+$('onbgo1').onclick=()=>onbShow(2);$('onbgo2').onclick=()=>onbShow(3);$('onbnocones').onclick=()=>{db.runAs='test';persist();onbShow(3)};
+$('onbback').onclick=()=>onbShow(onbStep-1);$('onbskip').onclick=onbDone;
+$('onbgo3').onclick=()=>{onbDone();tab('progress');openSheet(testDrill(TESTS[0]));$('shstart').click()};
+if(!db.onboarded){if(db.hist.length){db.onboarded=true;persist()}else{onbShow(1);$('onb').classList.add('show')}}
+renderCones();
+renderTrain();
+}
+</script>
+</body>
+</html>
