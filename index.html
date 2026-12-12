@@ -392,6 +392,7 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
 #segs{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;gap:5px;pointer-events:none}
 #segs.many{gap:2px}
 #segs span{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
+#segs span.gs{margin-left:8px}
 #segs b{display:block;height:100%;width:0;background:currentColor}
 /* K02: one safe-area header row; dimmed only while a cue is live (#run.cue) */
 #rhead{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 18px);left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:baseline;justify-content:space-between;gap:12px;pointer-events:none}
@@ -442,6 +443,30 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
 #guides:after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 #run.yel #guides:before,#run.yel #guides:after{background:rgba(29,26,8,.18)}
 #stop{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));min-width:150px;min-height:60px;border-radius:999px;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 17px var(--font);z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+#brk{display:none}
+#run.brk #brk{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;color-scheme:dark;font:500 15px/1.4 var(--font);color:rgba(255,255,255,.8);text-align:center}
+#brkmap svg{display:block;width:auto;max-width:78vw;height:clamp(120px,calc(100dvh - 590px),240px)}
+#run.brk #word,#run.brk #fb,#run.brk #rule{display:none}#run.brk #centre{gap:12px;padding-top:84px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+#run.brk #tag{min-height:0;font-size:clamp(26px,8vw,40px)}
+#run.brk #clock{font-size:clamp(72px,22vw,120px)}
+@media(max-height:640px){#brkmap{display:none}}
+.sesrow{display:grid;grid-template-columns:40px minmax(0,1fr) 40px 40px;gap:4px 10px;align-items:center;min-height:68px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sesrow .nm{display:block;width:100%;padding:2px 0;border:0;background:none;color:var(--ink);text-align:left;font:500 15.5px/1.3 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sesrow .ln{display:flex;align-items:center;gap:8px;font:400 12.5px var(--mono);color:var(--mute);white-space:nowrap}
+.sesrow .ochip{min-height:30px;padding:0 10px 0 12px;font-size:12.5px}
+.sesrow .icbtn{width:40px;height:40px;background:none}.sesrow .icbtn:disabled{opacity:.2}
+.sesrow .icbtn+.icbtn{justify-self:end;margin-right:-8px}.sesrow .icbtn:not(:last-child){margin-right:-18px;justify-self:end}
+#sesdel{width:44px;height:44px}#seslist .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sesname{width:100%;margin:0}
+.sesadd{justify-content:flex-start}.sesadd .plus{width:40px;height:40px;border-radius:var(--r);background:var(--card2);display:grid;place-items:center}.sesadd svg{width:20px;height:20px}
+#sesfoot{position:sticky;bottom:0}#sess,#pick{background:var(--bg)}
+#sess.show,#pick.show{display:flex;flex-direction:column}#sess .wrap,#pick .wrap{flex:1;width:100%;padding-top:12px;padding-bottom:16px}
+.pkn{min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;font:400 24px/1 var(--mono);color:var(--ink)}.pkn.on{font:500 14px var(--mono);background:var(--ink);color:var(--onink)}
+#pklist .lvrow{grid-template-columns:40px minmax(0,1fr) auto;min-height:56px}#pklist.tight .lvrow{min-height:50px}#pklist .lvrow:disabled{opacity:.4}
+#pklist .lvrow b{font-weight:500;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:64px;padding:8px 14px;border-bottom:1px solid var(--line)}.srate:last-child{border-bottom:0}
+.srate b{display:block;font-weight:500;font-size:15px;line-height:1.3}.srate .m{font:400 12.5px var(--mono);color:var(--mute)}.srate .res{text-align:right;font:500 15px/1.4 var(--mono)}
+.srate .seg{margin:0}.srate .seg button{min-width:38px;min-height:38px;font-size:14px;padding:0 6px}
 #stop svg,#pbtns svg{display:block;width:38px;height:38px;margin:0 auto}
 #paused{position:absolute;inset:0;z-index:4;background:#0b0c0e;color:#f2f3f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:100px 16px calc(110px + env(safe-area-inset-bottom))}
 #paused[hidden]{display:none}
@@ -475,6 +500,9 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
   <!-- SAVED -->
   <section class="tab" id="tab-saved">
     <h1>Saved</h1>
+    <h2 style="margin:4px 0 0">Sessions</h2>
+    <div id="seslist"></div>
+    <h2 class="psec" style="margin-bottom:0">Drills</h2>
     <div id="savedlist"></div>
   </section>
 
@@ -631,6 +659,18 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
   <div class="bfoot"><div class="in"><button class="btn pri" id="bnext">Next</button><button class="btn" id="bsave" hidden>Save drill</button><button class="btn pri" id="bstart" hidden>Start now</button></div></div>
 </div>
 
+<!-- sessions: one session, and the drill picker -->
+<div class="full" id="sess" role="dialog" aria-label="Session">
+  <div class="sethead"><div class="in"><button class="icbtn" id="sesback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">Session</span><button class="icbtn l" id="sesdel" aria-label="Delete session"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button></div></div>
+  <div class="wrap"><input type="text" id="sesname" maxlength="40" autocomplete="off" aria-label="Session name"><div id="sesbody"></div></div>
+  <div class="bfoot" id="sesfoot"><div class="in"><button class="go" id="sesgo">Start</button></div></div>
+</div>
+<div class="full" id="pick" role="dialog" aria-label="Add drills">
+  <div class="sethead"><div class="in"><span class="mute small" id="pkcount" role="status"></span><span class="t">Add drills</span><button class="icbtn ok" id="pkdone" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
+  <div class="wrap"><div class="seg" id="pkmode" aria-label="Run as" style="margin:0 0 4px"><button data-m="cones">Cones</button><button data-m="test">Tap test</button></div>
+    <div class="chips" id="pkchips" role="tablist" aria-label="Drill groups"></div><div id="pklist"></div></div>
+</div>
+
 <!-- summary -->
 <div class="full" id="summary" role="dialog" aria-label="Session summary"><div class="wrap" id="sumbody"></div></div>
 
@@ -639,7 +679,7 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
   <div id="segs" aria-hidden="true"></div>
   <div id="rhead"><div id="meta"></div><div id="secs"></div></div>
   <div id="guides"></div>
-  <div id="centre"><div id="tag"></div><div id="word"></div><div id="clock"></div><div id="fb"></div><div id="skiphint" hidden>Tap to skip</div><div id="rule" hidden></div></div>
+  <div id="centre"><div id="tag"></div><div id="word"></div><div id="clock"></div><div id="fb"></div><div id="skiphint" hidden>Tap to skip</div><div id="rule" hidden></div><div id="brk"><div id="brkmap"></div><div id="brktx"></div></div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
   <button id="stop" aria-label="Pause"></button>
@@ -803,6 +843,9 @@ function flashMs(){const k=flashKey();return k==='stay'?0:Math.round(+k*1000)}
 const flashTxt=()=>flashKey()==='stay'?'Flash stays until the next cue · change in Settings':`Flash ${flashKey()} s · change in Settings`;
 /* drill renames (Colour or arrow → Follow the rule, Mixed → Mixed cues): history keeps what was saved, the display shows the new name */
 const showName=n=>typeof n!=='string'?n:n.replace(/^(Level \d+: )?Colour or arrow/,'$1Follow the rule').replace(/^(Level \d+: )?Mixed(?! cues)/,'$1Mixed cues').replace(/^(Level \d+: )?Multi, switching/,'$1Follow the rule, switching').replace(/^Four cones/,'Odd/even + High/low');
+/* db.sessions = [{id,name,brk,items:[{kind,id,name,test,sets,cfg?}]}]: items point at their drill, so later changes to the drill follow; cfg is a fallback copy of a saved drill */
+function fixSessions(){db.sessions=(Array.isArray(db.sessions)?db.sessions:[]).filter(x=>isObj(x)&&x.id&&Array.isArray(x.items)).map(x=>({...x,name:String(x.name||'Session'),brk:Math.min(300,Math.max(5,+x.brk||60)),items:x.items.filter(isObj).slice(0,6)})).filter(x=>x.items.length)}
+fixSessions();
 if(db.groupV!==2){db.group=Math.max(0,(+db.group||0)-1);db.groupV=2}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 /* label ink by measured WCAG contrast: white or dark ink, whichever contrasts more with the fill.
@@ -1068,9 +1111,69 @@ $('q').addEventListener('input',()=>{hideTip();renderLists()});
 $('ladder').innerHTML=LEVELS.map((l,i)=>`<tr><td>${i+1}</td><td>${l.name}</td><td>${l.adds}</td></tr>`).join('');
 
 /* ---------- Saved tab ---------- */
-function renderSaved(){const s=db.saved;
+const SVGI=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function renderSaved(){renderSesList();const s=db.saved;
   $('savedlist').innerHTML=s.length?`<div class="list">${s.map((d,i)=>{const c={...BASE,...d.cfg};return `<button class="item" data-s="${i}">${icon(c)}<span><b>${esc(d.name)}</b><span class="d">${c.test?'Tap test · ':''}${dose(c)}</span></span><span class="chev">›</span></button>`}).join('')}</div>`
   :'<div class="empty">Nothing saved yet.<br>Build a drill with <b>+</b>, or open any drill on Train and tap Save.</div>'}
+/* ---------- sessions: up to 6 drills in one run, with a break between them ---------- */
+const SMAX=6;let se=null,pkg=0,sesDelArm=false;
+function itemDrill(it){let d=null;
+  if(it.kind==='lib')LIB.forEach(G=>G.items.forEach(x=>{if(x.id===it.id)d=libDrill(x,G)}));
+  else if(it.kind==='test'){const t=TESTS.find(x=>x.id===it.id);if(t)d=testDrill(t)}
+  else if(it.kind==='prog'){const n=+String(it.id).slice(5);if(LEVELS[n-1])d=levelDrill(n)}
+  else if(it.kind==='saved'){const x=db.saved.find(y=>y.id===it.id);if(x)d=savedDrill(x);else if(isObj(it.cfg))d=savedDrill({id:it.id,name:it.name||'Drill',cfg:it.cfg})}
+  if(d)applySetup(d);return d}
+function itemRun(it){const d=itemDrill(it);if(!d)return null;const c=runCfg(d.cfg,(!!it.test||!!d.cfg.test)&&canTest(d.cfg));if(+it.sets>0)c.sets=Math.min(20,+it.sets);c.dist=distOf(d,c);return{it,d,c}}
+const sesRuns=x=>x.items.map(itemRun).filter(Boolean);
+const sesTime=(x,R)=>R.reduce((t,o,i)=>t+totalSec(o.c)-(i?+o.c.ready:0),0)+x.brk*Math.max(0,R.length-1);
+const sesMin=(x,R)=>`~${Math.max(1,Math.round(sesTime(x,R)/60))} min`;
+const PLUSI=SVGI('M12 5v14M5 12h14');
+function renderSesList(){$('seslist').innerHTML=`<div class="list">${db.sessions.map((x,i)=>{const R=sesRuns(x);return `<button class="item" data-ss="${i}"><span class="ic num" aria-hidden="true">${R.length}</span><span><b>${esc(x.name)}</b><span class="d">${sesMin(x,R)} · ${esc(R.map(o=>o.d.name).join(', '))}</span></span><span class="chev">›</span></button>`}).join('')}<button class="item" data-new="1"><span class="ic">${PLUSI}</span><span><b>New session</b>${db.sessions.length?'':'<span class="d">Several drills in one go</span>'}</span><span></span></button></div>`}
+$('seslist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.new){const x={id:'s-'+Date.now(),name:'Session '+(db.sessions.length+1),brk:60,items:[]};db.sessions.push(x);openSes(x);openPick()}else openSes(db.sessions[+b.dataset.ss])};
+function disarmDel(){sesDelArm=false;$('sesdel').classList.remove('arm');$('sesdel').setAttribute('aria-label','Delete session')}
+function openSes(x){se=x;disarmDel();$('sesname').value=x.name;renderSes();$('sess').classList.add('show');$('sess').scrollTop=0}
+function closeSes(){if(se&&!se.items.length)db.sessions=db.sessions.filter(x=>x!==se);se=null;persist();$('sess').classList.remove('show');renderSaved()}
+const setsOpt=(o,i)=>({k:'sets-'+i,html:`<b>${o.c.sets}</b> set${o.c.sets>1?'s':''}`,aria:`${o.d.name}: ${o.c.sets} sets. Change`,title:'Sets',cur:String(o.c.sets),opts:[...new Set([1,2,3,4,5,6,o.c.sets])].sort((a,b)=>a-b).map(n=>[String(n),String(n)])});
+const brkOpt=()=>({k:'brk',html:`<b>${se.brk}</b> s`,aria:`Break between drills: ${se.brk} seconds. Change`,title:'Break between drills',cur:String(se.brk),opts:[...new Set([15,30,45,60,90,120,180,se.brk])].sort((a,b)=>a-b).map(n=>[String(n),n+' s'])});
+function renderSes(){if(!se)return;se.items=se.items.filter(it=>itemDrill(it));const R=sesRuns(se);
+  const short=R.find(o=>needCones(o.c)>db.cones.length);
+  $('sesbody').innerHTML=`<div class="lcard">${R.map((o,i)=>`<div class="sesrow">${icon(o.d.cfg)}<div><button class="nm" data-nm="${i}" aria-label="${esc(o.d.name)}. Open">${esc(o.d.name)}</button><div class="ln">${optHtml([setsOpt(o,i)])}<span>× ${o.c.test?o.c.reps+' taps':o.c.work+' s'}</span></div></div><button class="icbtn" data-up="${i}" aria-label="Move ${esc(o.d.name)} up"${i?'':' disabled'}>${SVGI('M12 19V5.5M6 11l6-6 6 6')}</button><button class="icbtn" data-rm="${i}" aria-label="Remove ${esc(o.d.name)}">${SVGI('M7 7l10 10M17 7L7 17')}</button></div>`).join('')}
+    ${R.length<SMAX?`<button class="nrow setrow sesadd" id="sesadd" style="min-height:60px"><span class="plus">${PLUSI}</span><span>Add drill</span></button>`:''}</div>
+    ${R.length>1?`<div class="lcard"><div class="nrow"><span class="nl">Break between drills</span><span class="optrow">${optHtml([brkOpt()])}</span></div></div>`:''}
+    ${short?`<p class="small need">${esc(`${short.d.name} needs ${needCones(short.c)} cones; you have ${db.cones.length}.`)}</p>`:''}`;
+  $('sesgo').disabled=!R.length||!!short;$('sesgo').textContent=R.length?`Start · ${sesMin(se,R)}`:'Start'}
+$('sesbody').onclick=e=>{const b=e.target.closest('button');if(!b||!se)return;const d=b.dataset;
+  if(b.id==='sesadd'){openPick();return}
+  if(d.nm!=null){const o=itemRun(se.items[+d.nm]);openSheet(o.d);if(shTest!==!!o.c.test){shTest=!!o.c.test;renderSheet()}return}
+  if(d.up!=null){const i=+d.up;se.items.splice(i-1,0,se.items.splice(i,1)[0]);persist();renderSes();const u=$('sesbody').querySelector(`[data-up="${i-1}"]`);if(u&&!u.disabled)u.focus();return}
+  if(d.rm!=null){se.items.splice(+d.rm,1);persist();renderSes();return}
+  if(d.o){const o=d.o==='brk'?brkOpt():setsOpt(itemRun(se.items[+d.o.slice(5)]),+d.o.slice(5));openOpt(b,o,(k,v)=>{if(k==='brk')se.brk=+v;else se.items[+k.slice(5)].sets=+v;persist();renderSes()});if(optCtx)optCtx.box=$('sesbody')}};
+$('sesname').addEventListener('input',()=>{if(se){se.name=$('sesname').value.trim()||'Session';persist()}});
+$('sesname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('sesback').onclick=closeSes;
+$('sesdel').onclick=()=>{if(!sesDelArm){sesDelArm=true;$('sesdel').classList.add('arm');$('sesdel').setAttribute('aria-label','Tap again to delete');setTimeout(disarmDel,3000);return}
+  disarmDel();se.items=[];closeSes()};
+$('sesgo').onclick=()=>{const x=se;closeSes();runSession(x)};
+/* drill picker: tap to add, as many as fit; the tick goes back to the session */
+const PKG=()=>[...LIB.map(G=>({g:G.g,l:G.items.map(x=>libDrill(x,G))})),{g:'Levels',l:LEVELS.map((_,i)=>levelDrill(i+1))},{g:'Tests',l:TESTS.map(testDrill)},...(db.saved.length?[{g:'Saved',l:db.saved.map(savedDrill)}]:[])];
+function renderPick(){const G=PKG();pkg=Math.min(pkg,G.length-1);const g=G[pkg],full=se.items.length>=SMAX,tm=db.runAs==='test';
+  $('pkcount').textContent=`${se.items.length} of ${SMAX}`;$('pkmode').style.visibility=g.g==='Tests'?'hidden':'';[...$('pkmode').children].forEach(b=>b.classList.toggle('on',(b.dataset.m==='test')===tm));
+  $('pkchips').innerHTML=G.map((x,i)=>`<button class="chip${i===pkg?' on':''}" role="tab" aria-selected="${i===pkg}" data-c="${i}">${x.g}</button>`).join('');
+  $('pklist').className=g.l.length>9?'tight':'';
+  $('pklist').innerHTML=`<div class="list">${g.l.map((d,i)=>{const n=se.items.filter(it=>it.kind===d.kind&&it.id===d.id).length;return `<button class="lvrow" data-i="${i}"${full?' disabled':''} aria-label="Add ${esc(d.name)}${n?`, ${n} in the session`:''}">${d.kind==='prog'?`<span class="lvn" aria-hidden="true">${d.level}</span>`:icon(d.cfg,d.kind==='test')}<b>${esc(d.kind==='prog'?LEVELS[d.level-1].name:d.name)}</b><span class="pkn${n?' on':''}" aria-hidden="true">${n||'+'}</span></button>`}).join('')}</div>`}
+function openPick(){renderPick();$('pick').classList.add('show');$('pick').scrollTop=0}
+function closePick(){$('pick').classList.remove('show');if(!se.items.length)closeSes();else renderSes()}
+$('pkdone').onclick=closePick;
+$('pkmode').onclick=e=>{const b=e.target.closest('button');if(b){db.runAs=b.dataset.m;persist();renderPick()}};
+$('pkchips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=$('pkchips').scrollLeft;pkg=+b.dataset.c;renderPick();$('pkchips').scrollLeft=x};
+$('pklist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled||se.items.length>=SMAX)return;const d=PKG()[pkg].l[+b.dataset.i];applySetup(d);
+  const test=(db.runAs==='test'||!!d.cfg.test)&&canTest(d.cfg),c=runCfg(d.cfg,test);
+  /* drills are shorter inside a session (3 sets to start with); levels keep their full sets, they count towards the programme */
+  const it={kind:d.kind,id:d.id,name:d.name,test,sets:d.kind==='prog'?c.sets:Math.min(3,c.sets)};if(d.kind==='saved')it.cfg={...d.cfg};se.items.push(it);persist();
+  renderPick();const f=$('pklist').querySelector(`[data-i="${b.dataset.i}"]`);if(f)f.focus({preventScroll:true})};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||running||$('optbg').classList.contains('show')||$('sheetbg').classList.contains('show')||$('builder').classList.contains('show')||$('summary').classList.contains('show'))return;
+  if($('pick').classList.contains('show'))closePick();else if($('sess').classList.contains('show'))closeSes()});
 $('savedlist').onclick=e=>{const b=e.target.closest('[data-s]');if(b)openSheet(savedDrill(db.saved[b.dataset.s]))};
 
 /* ---------- tabs ---------- */
@@ -1082,15 +1185,20 @@ $('plus').onclick=()=>openBuilder({...BASE},'My drill',null);
 
 /* ---------- drill sheet ---------- */
 let sh=null,shTest=false,delArm=false;
-function openSheet(d){sh=d;shTest=(!!d.cfg.test||db.runAs==='test')&&canTest(d.cfg);delArm=false;sh.cones0=d.cfg.cones;
+/* the count, shape, directions and length he picked for a built-in drill */
+function applySetup(d){
   if(!ownCfg(d)&&d.cfg.mode==='sequence'){const st=db.setup[d.id];if(st&&+st.seqlen>=2)Object.assign(d.cfg,{seqlen:String(seqLen(st))},SEQT[seqLen(st)])}
-  sh.two0=isArr(d.cfg)&&dirsOf(d.cfg)===2;
   if(!ownCfg(d)&&isArr(d.cfg)){const st=db.setup[d.id];
     if(st&&st.layout&&![2,4,8].includes(+st.dirs)){st.dirs=st.layout==='star8'?8:st.layout==='line2'&&d.cfg.cones==='2'?2:4;delete st.layout;delete st.shape;persist()}
     if(st&&[2,4,8].includes(+st.dirs)){d.cfg.dirs=+st.dirs;d.cfg.cones=+st.dirs===2?'2':'4'}}
-  else if(!ownCfg(d)){const st=db.setup[d.id]||{};if(LAYOUTS[st.layout]){d.cfg.layout=st.layout;d.cfg.cones=conesFor(st.layout)}if(st.shape==='line')d.cfg.shape='line'}
+  else if(!ownCfg(d)){const st=db.setup[d.id]||{};if(LAYOUTS[st.layout]){d.cfg.layout=st.layout;d.cfg.cones=conesFor(st.layout)}if(st.shape==='line')d.cfg.shape='line'}}
+/* a drill as it will run: on cones or as a tap test */
+function runCfg(cfg0,test){const c=seqWork({...cfg0,test});if(test&&!cfg0.test){c.sets=Math.min(c.sets,3);c.reps=12;c.rest=Math.min(c.rest,30);c.ready=3}return c}
+function openSheet(d){sh=d;shTest=(!!d.cfg.test||db.runAs==='test')&&canTest(d.cfg);delArm=false;sh.cones0=d.cfg.cones;
+  sh.two0=isArr(d.cfg)&&dirsOf(d.cfg)===2;
+  applySetup(d);
   $('shgroup').textContent=d.kind==='prog'?`Levels · Level ${d.level}`:d.group;$('shname').textContent=d.name;$('shname').title=d.name;$('shinfo').dataset.tip=d.why;renderSheet();$('sheetbg').classList.add('show')}
-function renderSheet(){const c=seqWork({...sh.cfg,test:shTest});if(shTest&&!sh.cfg.test){c.sets=Math.min(c.sets,3);c.reps=12;c.rest=Math.min(c.rest,30);c.ready=3}
+function renderSheet(){const c=runCfg(sh.cfg,shTest);
   $('shmode').hidden=!canTest(sh.cfg);
   [...$('shmode').children].forEach(b=>{b.classList.toggle('on',(b.dataset.m==='test')===shTest);if(b.dataset.m==='test')b.disabled=!canTest(sh.cfg)});
   previewCue(c);$('shinfo').dataset.tip=sh.why+' '+(shTest?'Tap toward where you would go: left or right half, top for forward, bottom for back, the matching quarter for a cone. ':'')+describe(c);
@@ -1236,7 +1344,7 @@ $('sudown').onclick=()=>{setDist(distOf(sh,sh.run)-.5);renderSetup()};
 $('suup').onclick=()=>{setDist(distOf(sh,sh.run)+.5);renderSetup()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('setup').classList.contains('show'))closeSetup()});
 $('shmode').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;shTest=b.dataset.m==='test';db.runAs=shTest?'test':'cones';persist();renderSheet()};
-const closeSheet=()=>{hideTip();$('sheetbg').classList.remove('show')};
+const closeSheet=()=>{hideTip();$('sheetbg').classList.remove('show');if($('sess').classList.contains('show'))renderSes()};
 $('sheetbg').onclick=e=>{if(e.target===$('sheetbg'))closeSheet()};
 $('shstart').onclick=()=>{if(!sh.cfg.test&&canTest(sh.cfg)){db.runAs=shTest?'test':'cones';persist()}closeSheet();start(sh,sh.run)};
 $('shlv').onclick=e=>$('shacts').onclick(e);
@@ -1260,7 +1368,6 @@ function closeBuilder(){$('builder').classList.remove('show');const o=bOrigin;bO
     const cb=$('shacts').querySelector&&$('shacts').querySelector('[data-a="custom"]');if(cb&&cb.focus)cb.focus()}
   else if(o.type==='saved'){tab('saved');const i=db.saved.findIndex(x=>x.id===o.id),r=i>=0&&$('savedlist').querySelector&&$('savedlist').querySelector(`[data-s="${i}"]`);if(r&&r.focus)r.focus()}}
 function openBuilder(cfg,name,editId,origin){bOrigin=origin||{type:'build'};bd={...BASE,...cfg,name};if(!bd.layout||!LAYOUTS[bd.layout])bd.layout='';bd.shape=bd.layout?shapeOfKey(bd.layout):bd.shape==='line'?'line':'around';bEdit=editId;bstep=0;renderB();$('builder').classList.add('show');$('builder').scrollTop=0}
-const SVGI=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const INFOI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg>';
 const tipB=(t,lab)=>`<button class="info" aria-label="${esc(lab)}" aria-expanded="false" data-tip="${esc(t)}">${INFOI}</button>`;
 /* builder numbers: [min, max, stepper step]; typing stays free, clean() still enforces the floors */
@@ -1371,8 +1478,11 @@ const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!=
 function paint(bg,dark,blk){$('run').style.background=bg;$('run').classList.toggle('yel',!!dark);$('run').classList.toggle('blk',!!blk)}
 function clearCall(){$('run').style.boxShadow='';$('run').classList.remove('cue');$('word').textContent='';$('word').style.color='';$('word').style.webkitTextStroke='';$('chip').style.display='none';$('chip').style.boxShadow=''}
 /* one segment per set: fills with time (or with reps in a tap test), full once the set is done */
-function segInit(n){$('segs').classList.toggle('many',n>10);$('segs').innerHTML='<span><b></b></span>'.repeat(n)}
-const segEl=n=>$('segs').children[n-1]?.firstChild;
+/* in a session the bars cover every drill, with a wider gap between drills; segOff = bars of the drills before this one */
+let ses=null,segOff=0;
+function segInit(){const G=ses?ses.items.map(o=>o.c.sets):[cfg.sets],i0=ses?ses.i:0;segOff=G.slice(0,i0).reduce((a,b)=>a+b,0);
+  $('segs').classList.toggle('many',G.reduce((a,b)=>a+b,0)>10);$('segs').innerHTML=G.map((n,g)=>[...Array(n)].map((_,j)=>`<span${g&&!j?' class="gs"':''}><b${g<i0?' style="width:100%"':''}></b></span>`).join('')).join('')}
+const segEl=n=>$('segs').children[segOff+n-1]?.firstChild;
 function segTo(n,pct,ease){const b=segEl(n);if(!b)return;b.style.transition=ease?'width .2s linear':'none';b.style.width=pct+'%'}
 const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.classList.toggle('res',!!res)};
 function idle(meta,tag,clock){paint('#0b0c0e');clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
@@ -1385,7 +1495,7 @@ function countdown(sec,meta,tag,done,skip){let s=sec,live=true;const fin=()=>{if
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
   const tick=()=>{if(!running||!live)return;idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
+function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
 const CORNERS=[['max(12%,110px)',null,'5%',null],['max(12%,110px)',null,null,'5%'],[null,'15%','5%',null],[null,'15%',null,'5%']];
 function show(c){clk('');$('run').style.boxShadow='';$('rule').hidden=true;$('fb').textContent='';$('run').classList.add('cue');const tgt=cfg.periph?$('chip'):$('word');
   if(cfg.periph){paint('#0b0c0e');$('word').textContent='';$('fix').hidden=false;const ch=$('chip'),si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
@@ -1420,8 +1530,9 @@ function makeCall(lastKey,rule,forceKind){
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
 const RL={colour:'Colour',arrow:'Arrow'};
 function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;segTo(n,100);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
-  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
-function runSet(n){inSet=n;stopLabel();if(cfg.test)return runTestSet(n);
+  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else if(ses&&ses.i<ses.items.length-1){idle(`Drill ${ses.i+1} of ${ses.items.length} done`,'Done','');later(finish,1000)}
+  else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
+function runSet(n){$('run').classList.remove('brk');inSet=n;stopLabel();if(cfg.test)return runTestSet(n);
   const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
@@ -1485,12 +1596,21 @@ $('run').addEventListener('pointerdown',e=>{if(e.target.closest('button')||pause
   if(phase==='cue')resolve({x:e.clientX,y:e.clientY,t:now});
   else if(phase==='wait'){clearLater(waitT);early++;phase='fb';$('fb').textContent='✗ Too early: wait for the cue';$('fb').className='bad';beep(220,.08);buzz([60,60,60]);later(nextCue,900)}});
 
-async function start(d,c){drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
+function runSession(x){const items=sesRuns(x);if(!items.length)return;ses={x,items,i:0,recs:[],t0:Date.now()};start(items[0].d,items[0].c,true)}
+/* break screen: what comes next, and a map when the cones have to move */
+const setKey=o=>o.c.test||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
+const tapSay=c=>c.test?'On the phone: tap toward where you would go. ':'';
+function breakInfo(){const o=ses.items[ses.i],k=setKey(o),prev=ses.items.slice(0,ses.i).map(setKey).filter(Boolean).pop();
+  $('brkmap').innerHTML=ses.i&&k&&k!==prev?setupSvg(setupGeo(o.c),o.c.dist):'';$('brktx').textContent=tapSay(o.c)+(o.c.test?describe(o.c).replace(SUB.colour,'').trim():describe(o.c));$('run').classList.add('brk')}
+async function start(d,c,inSes){if(!inSes)ses=null;const brk=ses&&ses.i>0;drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
+  if(brk){segInit();stopLabel();idle('','','');$('run').classList.add('show')}/* stay on the run screen between drills */
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){ac=null}
-  say(' ');try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
+  if(!brk)say(' ');try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
   running=true;$('run').classList.add('show');$('run').classList.toggle('multi',cfg.mode==='multi');$('fb').textContent='';$('secs').textContent='';
-  segInit(cfg.sets);stopLabel();secTick();
+  segInit();stopLabel();secTick();
   cfg.ready=Math.min(+cfg.ready||0,readyCap());
+  if(ses){breakInfo();const m=`Drill ${ses.i+1} of ${ses.items.length}`;if(brk)say('Next: '+d.name.replace(/\s*\/\s*/g,' ').replace(/\+/g,'and'));
+    countdown(brk?ses.x.brk:Math.max(3,cfg.ready),m,d.name,()=>runSet(1),brk?'rest':true);return}
   if(!cfg.ready&&oppRule(cfg)){idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
   countdown(cfg.ready,`Set 1 of ${cfg.sets}`,cfg.test?'Tap test: get ready':'Get ready',()=>runSet(1),true)}
 function secTick(){if(!running)return;if(inSet&&setEnd)segTo(inSet,Math.min(100,Math.max(0,100-(setEnd-rnow())/cfg.work/10)),true);$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):'';later(secTick,200)}
@@ -1500,7 +1620,7 @@ const RUN_I={pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',stop:'<path d
 const runIcon=(b,i,label)=>{b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${RUN_I[i]}</svg>`;b.setAttribute('aria-label',label)};
 runIcon($('pend'),'stop','End session');
 function stopLabel(){if(cfg.test&&inSet)runIcon($('stop'),'stop','Stop');else runIcon($('stop'),'pause','Pause')}
-const endRun=()=>{if(setsDone>0||trials.length>=3)finish();else halt()};
+const endRun=()=>{if(setsDone>0||trials.length>=3)finish(true);else if(ses&&ses.recs.length){halt();showSesSummary()}else halt()};
 function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';runIcon($('presume'),'play','Resume');
   const s=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):0;$('pinfo').textContent=inSet&&s?`${s} s left in this set`:''}
 function pauseRun(){if(!canPause())return;pauseAt=Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
@@ -1532,12 +1652,25 @@ const keyOf=d=>d.kind==='prog'?d.id:d.id;
 const score=r=>r.avg==null||r.acc==null?null:Math.round(100*r.acc*(.5+.5*Math.min(1,Math.max(0,(900-r.avg)/600))));
 function gauge(v,label){const R=88,c=2*Math.PI*R,arc=c*.75,f=v==null?0:arc*v/100;
   return `<div class="gauge" role="img" aria-label="${label} ${v??'none'} out of 100"><svg viewBox="0 0 220 200"><g transform="rotate(135 110 110)"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${arc} ${c}"/><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${f} ${c}"/></g></svg><div class="v">${v??'–'}</div><div class="l">${label}</div></div>`}
-function finish(){const partial=setsDone<cfg.sets;halt();
+function finish(stopped){halt();
   const rec={t:Date.now(),key:keyOf(drill),name:drill.name,level:drill.level||null,test:!!cfg.test,sets:cfg.sets,done:setsDone};
   if(cfg.test){Object.assign(rec,stats(trials),{tr:trials.map(x=>[x.rt==null?-1:Math.round(x.rt),x.ok?1:0,x.hold?1:0]),early});
     rec.score=score(rec);const prev=db.hist.filter(e=>e.test&&e.key===rec.key&&e.avg!=null);rec.pb=rec.avg!=null&&rec.acc>=.8&&rec.done>=1&&prev.length>0&&rec.avg<Math.min(...prev.map(e=>e.avg))}
   else rec.calls=calls;
-  db.hist.push(rec);if(db.hist.length>400)db.hist=db.hist.slice(-400);persist();showSummary(rec)}
+  db.hist.push(rec);if(db.hist.length>400)db.hist=db.hist.slice(-400);persist();
+  if(!ses){showSummary(rec);return}
+  ses.recs.push(rec);if(stopped!==true&&ses.i<ses.items.length-1){const o=ses.items[++ses.i];start(o.d,o.c,true)}else showSesSummary()}
+/* session summary: one row per drill; cone drills are rated here, all in one place */
+function showSesSummary(){const S=ses,n=S.items.length,done=S.recs.filter(x=>x.done>=x.sets).length,lv=db.level,mins=Math.max(1,Math.round((Date.now()-S.t0)/6e4)),cones=S.recs.some(x=>!x.test);
+  $('sumbody').innerHTML=`<h1 style="margin:6px 0 4px">${esc(S.x.name)}</h1><div class="eyebrow">${done===n?'Session done':'Stopped'} · ${done} of ${n} drill${n>1?'s':''} · ${mins} min</div>
+    ${cones?'<h3 style="font:600 19px/1.3 var(--font);margin:20px 0 0">Wrong moves in your worst set?</h3>':''}
+    <div class="list">${S.recs.map((x,i)=>`<div class="srate"><span><b>${esc(x.name)}</b><span class="m">${x.done}/${x.sets} sets${x.test?'':` · ${x.calls} call${x.calls===1?'':'s'}`}</span></span>${x.test?`<span class="res">${x.avg!=null?x.avg+' ms':'–'}<br><span class="m">${Math.round((x.acc||0)*100)}% right${x.pb?' · best yet':''}</span></span>`:`<span class="seg" data-r="${i}" role="group" aria-label="Wrong moves in ${esc(x.name)}">${['0','1','2','3+'].map((v,w)=>`<button data-w="${w}">${v}</button>`).join('')}</span>`}</div>`).join('')}</div>
+    <div id="sumadv" style="display:none"></div><div class="row" style="margin-top:16px;gap:8px"><button class="btn grow" id="again" style="min-height:48px">Run again</button><button class="icbtn ok" id="sumdone" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+  const adv=()=>{if(db.level!==lv||!S.recs.some(x=>x.level===lv&&(x.test||x.worst!=null)))return;const a=advice(),el=$('sumadv');el.style.display='block';el.innerHTML=checkHtml(a,'sum');wireCheck(a,'sum',()=>{el.innerHTML=`<div class="check"><b>Now on level ${db.level}</b></div>`})};
+  $('sumbody').querySelectorAll('.srate .seg').forEach(g=>{g.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=S.recs[+g.dataset.r];x.worst=+b.dataset.w;const h=db.hist.find(y=>y.t===x.t);if(h)h.worst=x.worst;persist();[...g.children].forEach(y=>y.classList.toggle('on',y===b));adv()}});
+  adv();$('summary').classList.add('show');$('summary').scrollTop=0;
+  $('again').onclick=()=>{$('summary').classList.remove('show');runSession(S.x)};
+  $('sumdone').onclick=()=>{$('summary').classList.remove('show');renderTrain();renderSaved();if($('tab-progress').classList.contains('show'))renderProgress()}}
 const unpack=r=>(r.tr||[]).map(([rt,ok,hold])=>({rt:rt<0?null:rt,ok:!!ok,hold:!!hold}));
 const fdate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 function showSummary(rec){const sw=n=>`set${n===1?'':'s'}`,stopped=rec.done<rec.sets?`Stopped after ${rec.done} of ${rec.sets} ${sw(rec.sets)}`:'';
@@ -1625,7 +1758,7 @@ function renderProgress(){const H=db.hist,tests=H.filter(e=>e.test&&e.avg!=null)
   if($('pkrow'))$('pkrow').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;openOpt(b,pkOpt(keys),(k,v)=>{pKey=v;renderProgress()});if(optCtx)optCtx.box=$('prog')};
   if($('trend'))trendChart($('trend'),tests.filter(e=>e.key===pKey));
   $('bcopy').onclick=async()=>{const t=JSON.stringify(db);try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied.'}catch(e){$('bpaste').value=t;$('bpaste').select();$('bmsg').textContent='Copy blocked here: the backup is in the box, select and copy it.'}};
-  $('brest').onclick=()=>{try{const d=JSON.parse($('bpaste').value);if(!d||!Array.isArray(d.hist)||!Array.isArray(d.saved))throw 0;db={...db,...d};syncCustom();applyCones();persist();renderProgress();renderTrain();$('bmsg').textContent='Restored.'}catch(e){$('bmsg').textContent='That is not a valid backup. Nothing changed.'}};
+  $('brest').onclick=()=>{try{const d=JSON.parse($('bpaste').value);if(!d||!Array.isArray(d.hist)||!Array.isArray(d.saved))throw 0;db={...db,...d};fixSessions();syncCustom();applyCones();persist();renderProgress();renderTrain();$('bmsg').textContent='Restored.'}catch(e){$('bmsg').textContent='That is not a valid backup. Nothing changed.'}};
   $('bclear').onclick=()=>{if(!clearArm){clearArm=true;$('bclear').textContent='Tap again: deletes all history';setTimeout(()=>{clearArm=false;if($('bclear'))$('bclear').textContent='Clear history'},3000);return}
     db.hist=[];persist();clearArm=false;renderProgress()}}
 
