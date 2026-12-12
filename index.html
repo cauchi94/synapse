@@ -260,6 +260,10 @@ label.c small{display:block;color:var(--mute);font-size:13px}
 .gauge .v{position:absolute;left:0;right:0;top:30%;text-align:center;font:300 72px/1 var(--mono);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .gauge .l{position:absolute;left:0;right:0;top:66%;text-align:center;font:500 12.5px var(--mono);color:var(--mute)}
 .badge{display:block;text-align:center;font:500 13px var(--mono);color:var(--acc);margin:4px 0 0}
+.week{padding:12px 14px 14px;margin:10px 0 24px}.week .hd{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:15px}.week .hd span{font:500 13px var(--mono);color:var(--mute)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);list-style:none;margin:10px 0 0;padding:0}.wk li{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 12px var(--mono);color:var(--mute)}
+.wk i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--onink)}.wk svg{width:17px;height:17px}.wk .fut i{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.wk .on i{background:var(--ink)}.wk .now{color:var(--ink);font-weight:700}.wk .now i{outline:2px solid var(--acc);outline-offset:2px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .tile{background:var(--card);border-radius:var(--r);padding:12px 14px}
 .tile span{display:block;font:500 12px var(--mono);color:var(--mute)}
@@ -509,6 +513,7 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
   <!-- PROGRESS -->
   <section class="tab" id="tab-progress">
     <h1>Progress</h1>
+    <div id="week"></div>
     <div class="hhead"><h2 style="margin-top:4px">Test yourself</h2><button class="info" aria-label="About the tests" aria-expanded="false" data-tip="Tap tests: a cue appears and you tap that side of the screen. They time your reaction and check you went the right way. Reaction: colours. Decision: odd left, even right. Hold: tap fast, but never on HOLD."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
     <div class="tests" id="tests"></div>
     <div id="prog"></div>
@@ -1735,7 +1740,12 @@ function trendChart(el,ses){const W=340,H=190,L=44,R=14,Tp=18,B=24,n=ses.length,
 /* ---------- Progress tab ---------- */
 let pKey=null,clearArm=false;
 const pkOpt=keys=>{const cur=keys.find(k=>k[0]===pKey)||keys[0];return{k:'pkey',html:`<span>Test</span> <b>${esc(cur[1])}</b>`,aria:`Test: ${cur[1]}. Change`,title:'Test',cur:cur[0],opts:keys.map(([k,n])=>[k,n])}};
-function renderProgress(){const H=db.hist,tests=H.filter(e=>e.test&&e.avg!=null);
+/* This week (Monday to Sunday): which days had any drill, session or tap test. No streak on purpose: rest days are fine. */
+const WD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function renderWeek(){const n=new Date(),td=(n.getDay()+6)%7,at=i=>new Date(n.getFullYear(),n.getMonth(),n.getDate()-td+i).getTime();
+  const on=WD.map((_,i)=>db.hist.some(e=>e.t>=at(i)&&e.t<at(i+1))),c=on.filter(Boolean).length;
+  $('week').innerHTML=`<div class="card week"><div class="hd">This week<span>${c} day${c===1?'':'s'}</span></div><ul class="wk">${WD.map((d,i)=>`<li class="${on[i]?'on':i>td?'fut':''}${i===td?' now':''}"><i aria-hidden="true">${on[i]?SVGI('M5 12.5l4.5 4.5L19 7.5'):''}</i><span aria-hidden="true">${d[0]}</span><span class="vh">${d}${i===td?', today':''}${on[i]?': trained':''}</span></li>`).join('')}</ul></div>`}
+function renderProgress(){renderWeek();const H=db.hist,tests=H.filter(e=>e.test&&e.avg!=null);
   const keys=[...new Map(tests.map(e=>[e.key,showName(e.name)])).entries()];if(!keys.some(k=>k[0]===pKey))pKey=keys.length?(keys.find(k=>k[0]==='t-react')||keys[keys.length-1])[0]:null;
   const a=advice();let h=`<div class="card psec"><div class="hhead"><div class="eyebrow" style="flex:1">Programme · level ${db.level}/10</div>${a.dir?'':tipB(a.txt,'About moving up a level')}</div><h3 style="margin:2px 0 0">${esc(LEVELS[db.level-1].name)}</h3>${a.dir?checkHtml(a,'pg'):`<p class="mute small" style="margin:2px 0 0">${esc(a.head)}</p>`}</div>`;
   h+=`<div class="hhead psec"><h2 style="margin:0;flex:1">Reaction time</h2>${keys.length?`<span class="optrow" id="pkrow" style="margin:0">${optHtml([pkOpt(keys)])}</span>`:''}</div>`;
