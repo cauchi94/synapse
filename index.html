@@ -389,10 +389,12 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
 #run.show{display:block}
 #run.yel{color:#1d1a08}
 /* K03: time-left bar + its track follow the cue's ink (currentColor) */
-#track{position:absolute;top:0;left:0;right:0;height:8px;background:currentColor;opacity:.22;display:none}
-#bar{position:absolute;top:0;left:0;height:8px;background:currentColor;opacity:.85;width:0}
+#segs{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;gap:5px;pointer-events:none}
+#segs.many{gap:2px}
+#segs span{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
+#segs b{display:block;height:100%;width:0;background:currentColor}
 /* K02: one safe-area header row; dimmed only while a cue is live (#run.cue) */
-#rhead{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:baseline;justify-content:space-between;gap:12px;pointer-events:none}
+#rhead{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 18px);left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:baseline;justify-content:space-between;gap:12px;pointer-events:none}
 #meta,#secs{position:static;opacity:1}
 #meta{font:500 clamp(18px,5.4vw,24px) var(--mono)}
 #secs{font:400 clamp(40px,11vw,56px)/1 var(--mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
@@ -440,6 +442,18 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
 #guides:after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 #run.yel #guides:before,#run.yel #guides:after{background:rgba(29,26,8,.18)}
 #stop{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));min-width:150px;min-height:60px;border-radius:999px;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 17px var(--font);z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+#stop svg{width:20px;height:20px;vertical-align:-4px;margin-right:8px}
+#paused{position:absolute;inset:0;z-index:4;background:#0b0c0e;color:#f2f3f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:100px 16px calc(110px + env(safe-area-inset-bottom))}
+#paused[hidden]{display:none}
+#pword{font:700 clamp(44px,13vw,72px)/1.1 var(--font)}
+#pword.num{font:400 clamp(96px,30vw,min(240px,40vh))/1 var(--mono);letter-spacing:-.03em}
+#pinfo{min-height:1.4em;font:500 16px/1.4 var(--mono);color:#a3a9b2}
+#pbtns{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;max-width:520px;margin:0 auto}
+#pbtns button{flex:1;min-height:60px;border-radius:999px;border:0;font:600 17px var(--font);background:#2a2d32;color:#f2f3f5}
+#pbtns #presume{flex:1.7;background:#f2f3f5;color:#111317}
+#pbtns button:focus-visible{outline:3px solid #ff7a33;outline-offset:3px}
+#run.paused #segs,#run.paused #rhead{z-index:5;color:#f2f3f5}
+#run.paused #stop{visibility:hidden}
 #run.yel #stop{background:rgba(255,255,255,.5);color:#1d1a08;box-shadow:inset 0 0 0 1.5px rgba(29,26,8,.45)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -554,7 +568,7 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
       </div>
       <p class="mute small" id="pvmsg" style="margin:6px 2px 0"></p>
       <div class="setlab">Your data</div>
-      <div class="lcard"><button class="nrow setrow" id="go-backup"><span class="nl">Back up or restore</span><span class="chev" aria-hidden="true">›</span></button></div>
+      <div class="lcard"><button class="nrow setrow" id="go-backup"><span class="nl">Back up or restore</span><span class="chev" aria-hidden="true">›</span></button><div class="nrow setrow" id="offrow" hidden><span class="nl">Offline</span><span id="offstate" role="status" style="font:500 14px var(--mono);color:var(--mute)">Setting up</span></div></div>
     </section>
     <section id="set-cones" hidden>
       <div class="hhead" style="margin:14px 0 0"><p class="mute small" style="margin:0">The cones you own, 2 to 8.</p><button class="info" aria-label="About your cones" aria-expanded="false" data-tip="Tap a cone, then a colour to change it, or + for a colour of your own. The app orders your cones automatically: look-alike colours are kept apart, and the most different ones are used first."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
@@ -622,13 +636,15 @@ input.sw:checked{background:var(--ink)}input.sw:checked::before{left:21px}input.
 
 <!-- run -->
 <div id="run" role="dialog" aria-live="assertive">
-  <div id="track"></div><div id="bar"></div>
+  <div id="segs" aria-hidden="true"></div>
   <div id="rhead"><div id="meta"></div><div id="secs"></div></div>
   <div id="guides"></div>
   <div id="centre"><div id="tag"></div><div id="word"></div><div id="clock"></div><div id="fb"></div><div id="skiphint" hidden>Tap to skip</div><div id="rule" hidden></div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
-  <button id="stop">Stop</button>
+  <button id="stop">Pause</button>
+  <div id="paused" hidden><div id="pword">Paused</div><div id="pinfo"></div>
+    <div id="pbtns"><button id="pend">End</button><button id="presume">Resume</button></div></div>
 </div>
 
 <script>
@@ -1346,10 +1362,18 @@ function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db
 function speak(t){if(!t||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
   u.rate=1.05;u.pitch=1;speechSynthesis.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
-const later=(fn,ms)=>{const id=setTimeout(fn,ms);timers.push(id);return id};
+/* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
+let paused=false,pauseAt=0,skew=0,inSet=0,resumeCue=null,cinT=0;
+const rnow=()=>(paused?pauseAt:Date.now())-skew;
+const arm=e=>{e.id=setTimeout(()=>{timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
+const later=(fn,ms)=>{const e={fn,due:rnow()+ms,id:0};timers.push(e);if(!paused)arm(e);return e};
+const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
 function paint(bg,dark,blk){$('run').style.background=bg;$('run').classList.toggle('yel',!!dark);$('run').classList.toggle('blk',!!blk)}
 function clearCall(){$('run').style.boxShadow='';$('run').classList.remove('cue');$('word').textContent='';$('word').style.color='';$('word').style.webkitTextStroke='';$('chip').style.display='none';$('chip').style.boxShadow=''}
-function bar(sec){$('track').style.display=sec?'block':'none';const b=$('bar');b.style.transition='none';b.style.width=sec?'100%':'0';if(sec){void b.offsetWidth;b.style.transition=`width ${sec}s linear`;b.style.width='0'}}
+/* one segment per set: fills with time (or with reps in a tap test), full once the set is done */
+function segInit(n){$('segs').classList.toggle('many',n>10);$('segs').innerHTML='<span><b></b></span>'.repeat(n)}
+const segEl=n=>$('segs').children[n-1]?.firstChild;
+function segTo(n,pct,ease){const b=segEl(n);if(!b)return;b.style.transition=ease?'width .2s linear':'none';b.style.width=pct+'%'}
 const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.classList.toggle('res',!!res)};
 function idle(meta,tag,clock){paint('#0b0c0e');clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
 /* countdown; the get-ready one (skip=true) ends early on a tap anywhere */
@@ -1358,9 +1382,10 @@ let cdSkip=null;
 const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Rule: go the OPPOSITE way':`Rule: ${g.mode==='arrow'||g.mode==='multi'?'hollow arrow':'hollow cue'} = go the OPPOSITE way`):'';
 function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
 function countdown(sec,meta,tag,done,skip){let s=sec,live=true;const fin=()=>{if(!live)return;live=false;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
-  if(skip)cdSkip=fin;
-  const tick=()=>{if(!running||!live)return;idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=!skip||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;bar(0);clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
+  if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
+  else if(skip)cdSkip=fin;
+  const tick=()=>{if(!running||!live)return;idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
 const CORNERS=[['max(12%,110px)',null,'5%',null],['max(12%,110px)',null,null,'5%'],[null,'15%','5%',null],[null,'15%',null,'5%']];
 function show(c){clk('');$('run').style.boxShadow='';$('rule').hidden=true;$('fb').textContent='';$('run').classList.add('cue');const tgt=cfg.periph?$('chip'):$('word');
   if(cfg.periph){paint('#0b0c0e');$('word').textContent='';$('fix').hidden=false;const ch=$('chip'),si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
@@ -1394,26 +1419,26 @@ function makeCall(lastKey,rule,forceKind){
   if(cfg.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'#0b0c0e',text:w.col,ink:t.bg,stroke:t.blk,speak:'',opp}}
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
 const RL={colour:'Colour',arrow:'Arrow'};
-function endSet(n){setEnd=0;$('secs').textContent='';bar(0);beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
-  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1));else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
-function runSet(n){if(cfg.test)return runTestSet(n);
-  const meta=`Set ${n} of ${cfg.sets}`,end=Date.now()+cfg.work*1000;let last='';bar(cfg.work);setEnd=end;
+function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;segTo(n,100);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
+  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
+function runSet(n){inSet=n;stopLabel();if(cfg.test)return runTestSet(n);
+  const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
-    const seq=()=>{if(!running)return;if(Date.now()>=end)return endSet(n);
+    const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
       cues.forEach((c,i)=>later(()=>{if(!running)return;show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak)},i*1000));
       later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';beep(990,.3);say('Go')},len*1000);
       later(seq,len*1000+len*1700+gap())};
-    beep(990,.25);later(seq,400);return}
+    resumeCue=seq;beep(990,.25);later(seq,400);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
-  const call=()=>{if(!running)return;const left=Math.ceil((end-Date.now())/1000);if(left<=0)return endSet(n);
+  const call=()=>{if(!running)return;const left=Math.ceil((end-rnow())/1000);if(left<=0)return endSet(n);
     let sw=false;if(multi&&cfg.rulemode==='call'&&last&&Math.random()<.3){rule=rule==='colour'?'arrow':'colour';sw=true}
     const c=makeCall(last,rule);last=c.key;calls++;show(c);$('meta').textContent=meta;
     $('tag').textContent=multi?((sw?'SWITCH → ':'')+RL[rule].toUpperCase()):'';
     if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
-    later(call,Math.min(gap(),Math.max(300,end-Date.now())))};
-  beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(call,1400)}else later(call,400)}
+    later(call,Math.min(gap(),Math.max(300,end-rnow())))};
+  resumeCue=call;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(call,1400)}else later(call,400)}
 
 /* tap test: which part of the screen is the right answer */
 const QUAD={red:'FL',blue:'FR',green:'BL',yellow:'BR'},OPPZ={L:'R',R:'L',F:'B',B:'F',FL:'BR',BR:'FL',FR:'BL',BL:'FR'};
@@ -1447,29 +1472,55 @@ function fireCue(){if(!running)return;let sw=false;
   if(sw)say('Switch');else if(c.opp)beep(240,.18);else say(c.speak);cur={c,ans:answer(c,tRule),t0:performance.now()};phase='cue';
   requestAnimationFrame(()=>{if(cur)cur.t0=performance.now()});
   cueT=later(()=>resolve(null),c.t==='hold'?1300:2000)}
-function resolve(tap){if(phase!=='cue')return;phase='fb';clearTimeout(cueT);const{c,ans}=cur;let rt=null,ok,msg;
+function resolve(tap){if(phase!=='cue')return;phase='fb';clearLater(cueT);const{c,ans}=cur;let rt=null,ok,msg;
   if(c.t==='hold'){ok=!tap;msg=ok?'Held. Good.':'Moved on HOLD'}
   else if(!tap){ok=false;msg='Too slow'}
   else{rt=tap.t-cur.t0;const z=zoneOf(ans.k,tap.x,tap.y);ok=z===ans.z&&rt>=100;msg=rt<100?'Guessed (under 100 ms)':ok?'Right':'Wrong way'}
   trials.push({rt:c.t==='hold'?null:rt,ok,hold:c.t==='hold'});
   paint('#0b0c0e');clearCall();$('word').textContent='';const hasRt=rt!=null&&c.t!=='hold';clk(hasRt?Math.round(rt)+' ms':'',hasRt);
   $('fb').textContent=(ok?'✓ ':'✗ ')+msg;$('fb').className=ok?'good':'bad';beep(ok?880:220,.08);buzz(ok?(tap?40:0):[60,60,60]);
-  rep++;later(nextCue,700)}
-$('run').addEventListener('pointerdown',e=>{if(!cdSkip||!running||e.target===$('stop'))return;e.preventDefault();e.stopImmediatePropagation();cdSkip()});
-$('run').addEventListener('pointerdown',e=>{if(e.target===$('stop')||!running||!cfg||!cfg.test)return;e.preventDefault();const now=performance.now();
+  rep++;segTo(tset,rep/cfg.reps*100,.2);later(nextCue,700)}
+$('run').addEventListener('pointerdown',e=>{if(!cdSkip||!running||paused||e.target.closest('button'))return;e.preventDefault();e.stopImmediatePropagation();cdSkip()});
+$('run').addEventListener('pointerdown',e=>{if(e.target.closest('button')||paused||!running||!cfg||!cfg.test)return;e.preventDefault();const now=performance.now();
   if(phase==='cue')resolve({x:e.clientX,y:e.clientY,t:now});
-  else if(phase==='wait'){clearTimeout(waitT);early++;phase='fb';$('fb').textContent='✗ Too early: wait for the cue';$('fb').className='bad';beep(220,.08);buzz([60,60,60]);later(nextCue,900)}});
+  else if(phase==='wait'){clearLater(waitT);early++;phase='fb';$('fb').textContent='✗ Too early: wait for the cue';$('fb').className='bad';beep(220,.08);buzz([60,60,60]);later(nextCue,900)}});
 
 async function start(d,c){drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){ac=null}
   say(' ');try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
   running=true;$('run').classList.add('show');$('run').classList.toggle('multi',cfg.mode==='multi');$('fb').textContent='';$('secs').textContent='';
-  const tick=()=>{if(!running)return;$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-Date.now())/1000)):'';later(tick,200)};tick();
+  segInit(cfg.sets);stopLabel();secTick();
   cfg.ready=Math.min(+cfg.ready||0,readyCap());
   if(!cfg.ready&&oppRule(cfg)){idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
   countdown(cfg.ready,`Set 1 of ${cfg.sets}`,cfg.test?'Tap test: get ready':'Get ready',()=>runSet(1),true)}
-$('stop').onclick=()=>{if(setsDone>0||trials.length>=3)finish();else halt()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&running)$('stop').click()});
+function secTick(){if(!running)return;if(inSet&&setEnd)segTo(inSet,Math.min(100,Math.max(0,100-(setEnd-rnow())/cfg.work/10)),true);$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):'';later(secTick,200)}
+/* Pause. A tap-test set is timed to the millisecond, so it can only be stopped; its get ready and rest can be paused. */
+const canPause=()=>running&&!paused&&!(cfg.test&&inSet);
+const PAUSE_I='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 5.5v13M16 5.5v13"/></svg>';
+function stopLabel(){$('stop').innerHTML=cfg.test&&inSet?'Stop':PAUSE_I+'Pause'}
+const endRun=()=>{if(setsDone>0||trials.length>=3)finish();else halt()};
+function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';$('presume').textContent='Resume';
+  const s=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):0;$('pinfo').textContent=inSet&&s?`${s} s left in this set`:''}
+function pauseRun(){if(!canPause())return;pauseAt=Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
+  try{speechSynthesis.cancel()}catch(e){}pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
+function goOn(){cinT=0;skew+=Date.now()-pauseAt;paused=false;$('paused').hidden=true;$('run').classList.remove('paused');
+  if(inSet&&resumeCue){/* mid-set: drop the half-shown cue and start with a fresh one */timers=[];clearCall();paint('#0b0c0e');$('fix').hidden=true;$('tag').textContent='';
+    beep(990,.25);secTick();later(resumeCue,400)}
+  else timers.forEach(arm)}
+function resumeRun(){if(!paused)return;if(cinT){pausedView();return}
+  try{ac&&ac.resume()}catch(e){}keepAwake();
+  if(!(inSet&&resumeCue)){goOn();return}/* get ready and rest carry on at once */
+  let s=3;$('pinfo').textContent='Back to the middle';$('presume').textContent='Pause';$('pword').className='num';
+  const t=()=>{if(s<=0){goOn();return}$('pword').textContent=s;beep(660,.12);s--;cinT=setTimeout(t,1000)};t()}
+async function keepAwake(){if(wake&&!wake.released)return;try{const w=await navigator.wakeLock?.request('screen');if(running)wake=w||null;else w?.release()}catch(e){}}
+$('stop').onclick=()=>{if(canPause())pauseRun();else if(running)endRun()};
+$('pend').onclick=endRun;$('presume').onclick=resumeRun;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&running){if(paused)resumeRun();else $('stop').click()}});
+/* a phone call or a locked screen pauses the drill instead of losing it */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cinT)pausedView();else pauseRun()}else if(running&&!paused)keepAwake()});
+/* offline: only on the app's own site, where a service worker can run */
+if('serviceWorker' in navigator&&/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
+  $('offrow').hidden=false;navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('offstate').textContent='✓ Ready'}).catch(()=>{$('offstate').textContent='Not available'})}
 
 /* ---------- results ---------- */
 function stats(tr){const go=tr.filter(x=>!x.hold),hit=go.filter(x=>x.ok&&x.rt!=null),rts=hit.map(x=>x.rt);
