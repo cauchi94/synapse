@@ -58,7 +58,7 @@ const placed=L=>{const n=LAYOUTS[L].n,have=db.cones.length;if(have<n)return OWN.
   const cl=coneList(n);return placeIds(db.cones.slice(0,n),L).map(id=>cl.find(t=>t.id===id))};
 /* custom colours: db.custom = [{id:'c-<n>',name,hex}], registered in PAL so sorting, placement, ink, cues, Stroop and voice all treat
    them like presets. A very dark one gets the same light ring as black. Old saves that owned the grey preset get a custom "Grey". */
-function regCustom(x){PAL[x.id]=[x.name,x.hex,undefined,contrast(x.hex,'#0b0c0e')<1.6?1:0]}
+function regCustom(x){PAL[x.id]=[x.name,x.hex,undefined,contrast(x.hex,'#161616')<1.6?1:0]}
 function clearColourCaches(){for(const k in dCache)delete dCache[k];for(const k in pCache)delete pCache[k]}
 const newCid=()=>'c-'+(1+Math.max(0,...db.custom.map(x=>+x.id.slice(2)||0)));
 function syncCustom(){Object.keys(PAL).forEach(k=>{if(!PRESETS.includes(k))delete PAL[k]});

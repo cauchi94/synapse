@@ -9,10 +9,9 @@ test.afterAll(() => site.close());
 
 // Opens the app with a clock the test moves by hand, and fails the test on any script error.
 const errors = [];
-test.beforeEach(async ({page, context}) => {
+test.beforeEach(async ({page}) => {
   errors.length = 0;
   page.on('pageerror', e => errors.push(e.message));
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
@@ -44,31 +43,69 @@ test.describe('screens', () => {
 
   test('every tab opens', async ({page}) => {
     await open(page);
-    for (const t of ['saved', 'progress', 'guide', 'train']) { await tab(page, t); await expect(page.locator('#tab-' + t)).toBeVisible(); }
+    for (const t of ['saved', 'progress', 'train']) { await tab(page, t); await expect(page.locator('#tab-' + t)).toBeVisible(); }
   });
 
-  test('every drill opens its sheet', async ({page}) => {
+  test('every drill can be picked, and its Set up page opens', async ({page}) => {
     await open(page);
-    const groups = page.locator('#chips [data-c]'), rows = page.locator('#lib [data-i]');
-    let seen = 0;
-    for (let g = 0; g < await groups.count(); g++) {
-      await groups.nth(g).click();
-      for (let i = 0; i < await rows.count(); i++, seen++) {
-        const name = await rows.nth(i).locator('span > b').last().textContent();
-        await rows.nth(i).click();
-        await expect(page.locator('#shname')).toHaveText(name);
-        await page.click('#shclose');
-      }
+    const types = page.locator('#lib [data-c]'), rows = page.locator('#lib [data-i]');
+    await page.click('#trname');
+    const counts = []; // drills per type
+    for (let g = 0, n = await types.count(); g < n; g++) { await types.nth(g).click(); counts.push(await rows.count()); await page.click('#chooseback'); }
+    expect(counts.reduce((a, b) => a + b)).toBeGreaterThan(10);
+    await page.click('#chooseback');
+    for (let g = 0; g < counts.length; g++) for (let i = 0; i < counts[g]; i++) {
+      await page.click('#trname'); await types.nth(g).click();
+      const name = await rows.nth(i).locator('.nl').textContent();
+      await rows.nth(i).click();
+      await expect(page.locator('#trtitle')).toHaveText(name);
+      await page.click('#trsetup'); await expect(page.locator('#gohow')).toBeVisible(); await page.click('#suback');
     }
-    expect(seen).toBeGreaterThan(10);
   });
 
   test('search finds a drill and a level', async ({page}) => {
     await open(page);
-    await page.fill('#q', 'level 3');
-    await expect(page.locator('#lib [data-l="3"]')).toBeVisible();
+    await page.click('#trname'); await page.click('#qopen');
     await page.fill('#q', 'zzzz');
     await expect(page.locator('#lib')).toContainText('Nothing matches');
+    await page.fill('#q', 'level 3');
+    await page.click('#lib [data-l="3"]');
+    await expect(page.locator('#trlevel')).toHaveText('Level 3');
+    expect((await store(page)).level).toBe(3);
+  });
+
+  test('nothing scrolls on the one-job screens at 375 x 812', async ({page}) => {
+    await open(page);
+    const fits = async id => expect(await page.locator(id).evaluate(e => e.scrollHeight - e.clientHeight), id).toBeLessThanOrEqual(0);
+    await fits('html');
+    await page.click('#trlevel'); await fits('#levels'); await page.click('#lvback');
+    await page.click('#trsetup'); await fits('#setup'); await page.click('#suback');
+    await page.click('#gear'); await fits('#settings'); await page.click('#go-cones'); await fits('#settings');
+  });
+
+  test('a full phone says so, keeps the drill on screen, and can try again', async ({page}) => {
+    await open(page);
+    await tab(page, 'saved'); await page.click('#bfirst');
+    while (await page.locator('#bnext').isVisible()) await page.click('#bnext');
+    await page.fill('#bname', 'My mix');
+    await page.evaluate(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+    await page.click('#bsave');
+    await expect(page.locator('#builder [role="alert"]')).toContainText('Not saved');
+    await expect(page.locator('#bname')).toHaveValue('My mix');
+    await page.evaluate(() => { Storage.prototype.setItem = window.realSet; });
+    await page.click('#bsave');
+    await expect(page.locator('#savedlist [data-s]')).toHaveText(/My mix/);
+  });
+
+  test('an old save opens, with its history and drills', async ({page}) => {
+    const db = {level: 4, onboarded: true, saved: [{id: 'u-1', name: 'Mine', cfg: {mode: 'colour', cones: '2'}}], hist: [
+      {t: 1e12, key: 'prog-4', name: 'Level 4: Letters: vowel left, consonant right + Opposite', level: 4, sets: 6, done: 6, calls: 9, worst: 1},
+      {t: 1.1e12, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg: 450, best: 300, acc: 1, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[450, 1, 0]]}]};
+    await open(page, {db});
+    await expect(page.locator('#trtitle')).toHaveText('Vowels, with opposites');
+    await tab(page, 'saved'); await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
+    await tab(page, 'progress'); await expect(page.locator('#prog')).toContainText('450 ms');
+    await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Vowels, with opposites');
   });
 
   test('a cone added in Settings is kept after a reload', async ({page}) => {
@@ -84,7 +121,7 @@ test.describe('screens', () => {
 
   test('a built drill is saved and still there after a reload', async ({page}) => {
     await open(page);
-    await page.click('#plus');
+    await tab(page, 'saved'); await page.click('#plus'); await page.click('#optlist [data-v="drill"]');
     while (await page.locator('#bnext').isVisible()) await page.click('#bnext');
     await page.click('#bsave');
     await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
@@ -94,10 +131,20 @@ test.describe('screens', () => {
 });
 
 test.describe('running', () => {
+  // The one acceptance test: open, one tap on Start, train, one tap to answer, and you are back where you began.
+  test('one tap starts your drill, one tap ends it', async ({page}) => {
+    await open(page, {clock: true});
+    await page.click('#trstart'); await running(page);
+    await page.clock.runFor(20 * 60_000);
+    await page.click('#worst [data-w="1"]');
+    await expect(page.locator('#summary')).toBeHidden(); await expect(page.locator('#trstart')).toBeVisible();
+    const [rec] = (await store(page)).hist;
+    expect([rec.level, rec.worst, rec.done]).toEqual([1, 1, rec.sets]);
+  });
+
   test('a cone drill calls cues, pauses, resumes and ends in a summary', async ({page}) => {
     await open(page, {clock: true});
-    await page.locator('#lib [data-i]').first().click();
-    await page.click('#shstart'); await running(page);
+    await page.click('#trstart'); await running(page);
     await page.clock.runFor(12_000);
     await page.click('#stop');
     await expect(page.locator('#paused')).toBeVisible();
@@ -115,8 +162,8 @@ test.describe('running', () => {
   test('a tap test scores right answers and shows in Progress', async ({page}) => {
     await open(page, {clock: true});
     await tab(page, 'progress');
-    await page.locator('#tests [data-t]').first().click();
-    await page.click('#shstart'); await running(page);
+    await page.click('#ptest');
+    await page.locator('#tests [data-t]').first().click(); await running(page);
     for (let i = 0; i < 900 && !await page.locator('#summary').isVisible(); i++) {
       await page.clock.runFor(250);
       await page.evaluate(() => {
@@ -130,6 +177,9 @@ test.describe('running', () => {
     expect(rec.test).toBe(true);
     expect(rec.acc).toBeGreaterThan(.9);
     expect(rec.avg).toBeGreaterThan(99);
+    // every rep keeps where to go and its cone's colour, and is drawn on the result
+    expect(rec.tr.every(x => /^[FB][LR]$/.test(x[3]) && /^#[0-9A-F]{6}$/.test(x[4]))).toBe(true);
+    await expect(page.locator('#summary .rep')).toHaveCount(rec.tr.length);
     await page.reload(); await tab(page, 'progress');
     await expect(page.locator('#prog')).toContainText(`${rec.avg}`);
   });
@@ -137,7 +187,8 @@ test.describe('running', () => {
   test('a session runs its drills one after the other', async ({page}) => {
     await open(page, {clock: true});
     await tab(page, 'saved');
-    await page.click('#seslist [data-new]');
+    await page.click('#plus'); await page.click('#optlist [data-v="session"]');
+    await page.locator('#pklist [data-c]').first().click();
     for (const i of [0, 1]) await page.locator(`#pklist [data-i="${i}"]`).click();
     await page.click('#pkdone'); await page.click('#sesgo'); await running(page);
     for (let i = 0; i < 40 && !await page.locator('#summary').isVisible(); i++) { await page.clock.runFor(60_000); }
@@ -178,7 +229,7 @@ test.describe('offline', () => {
     await ready(page);
     site.down = true;
     await page.reload();
-    await expect(page.locator('#lib [data-i]').first()).toBeVisible();
+    await expect(page.locator('#trstart')).toBeVisible();
   });
 
   test('an update arrives on the next open, and works offline', async ({page}) => {
@@ -197,6 +248,6 @@ test.describe('offline', () => {
     site.broken = 'js/main.js';
     await page.reload();
     expect(await page.evaluate(() => [document.title, window.version])).toEqual(['Synapse', undefined]);
-    await expect(page.locator('#lib [data-i]').first()).toBeVisible();
+    await expect(page.locator('#trstart')).toBeVisible();
   });
 });

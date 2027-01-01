@@ -11,8 +11,9 @@ const how=e=>e.test?`${Math.round((e.acc||0)*100)}% right`:`${['0','1','2','3+']
 function advice(){const n=db.level,at=db.hist.filter(e=>e.level===n&&(e.test||e.worst!=null));
   if(!at.length)return{t:'',head:`No sessions at level ${n} yet`,txt:'Two sharp sessions in a row unlock the next level.'};
   const a=at[at.length-1],b=at[at.length-2],snz=k=>db.snooze===k;
-  if(rough(a)&&n>1&&!snz(n+'d'+a.t))return{t:'down',head:`Drop to level ${n-1} for now`,txt:`What changed: your last session (${fdate(a.t)}) was rough: ${how(a)}. Dropping a level is normal.`,dir:-1,key:n+'d'+a.t};
-  if(a&&b&&sharp(a)&&sharp(b)&&n<10&&!snz(n+'u'+a.t))return{t:'up',head:`Level ${n+1} is ready`,txt:`What changed: two sharp sessions in a row at level ${n}: ${fdate(b.t)} (${how(b)}) and ${fdate(a.t)} (${how(a)}).`,dir:1,key:n+'u'+a.t};
+  if(rough(a)&&n>1&&!snz(n+'d'+a.t))return{t:'down',head:`Drop to level ${n-1} for now`,txt:`Your last session (${fdate(a.t)}) was rough: ${how(a)}. Dropping a level is normal.`,dir:-1,key:n+'d'+a.t};
+  if(a&&b&&sharp(a)&&sharp(b)&&n<10&&!snz(n+'u'+a.t))return{t:'up',head:`Level ${n+1} is ready`,txt:`Two sharp sessions in a row at level ${n}: ${fdate(b.t)} (${how(b)}) and ${fdate(a.t)} (${how(a)}).`,dir:1,key:n+'u'+a.t};
   return{t:'',head:`${at.length} session${at.length>1?'s':''} at level ${n}`,txt:sharp(a)?`Last one was sharp (${how(a)}). One more sharp session unlocks level ${Math.min(10,n+1)}.`:'Two sharp sessions in a row unlock the next level.'}}
-function checkHtml(a,id){return `<div class="check"><b>${a.dir?'<span class="dot"></span>':''}${esc(a.head)}</b><p>${esc(a.txt)}</p>${a.dir?`<div class="row"><button class="btn" id="${id}Move">Move to level ${db.level+a.dir}</button><button class="btn" id="${id}Not">Not yet</button></div>`:''}</div>`}
+/* the move-up or move-down question; id keeps its buttons apart from another one on screen */
+function checkHtml(a,id){return a.dir?`<div class="check"><h3>${esc(a.head)}</h3>${id==='lv'?'':`<p>${esc(a.txt)}</p>`}<div class="row"><button class="btn" id="${id}Move">Go to level ${db.level+a.dir}</button><button class="btn" id="${id}Not">Not yet</button></div></div>`:''}
 function wireCheck(a,id,after){if(!a.dir)return;$(id+'Move').onclick=()=>{setLevel(db.level+a.dir);after&&after()};$(id+'Not').onclick=()=>{db.snooze=a.key;persist();renderTrain();after&&after()}}

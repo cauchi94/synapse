@@ -22,11 +22,14 @@ if(!isObj(db.setup))db.setup={};if(!isObj(db.setupSeen))db.setupSeen={};
 const FLASHES=['0.2','0.35','0.5','0.75','stay'];
 function flashKey(){const v=db.flash==='stay'?'stay':String(+db.flash);return FLASHES.includes(v)?v:'0.35'}
 function flashMs(){const k=flashKey();return k==='stay'?0:Math.round(+k*1000)}
-const flashTxt=()=>flashKey()==='stay'?'Flash stays until the next cue · change in Settings':`Flash ${flashKey()} s · change in Settings`;
-/* drill renames (Colour or arrow → Follow the rule, Mixed → Mixed cues): history keeps what was saved, the display shows the new name */
-const showName=n=>typeof n!=='string'?n:n.replace(/^(Level \d+: )?Colour or arrow/,'$1Follow the rule').replace(/^(Level \d+: )?Mixed(?! cues)/,'$1Mixed cues').replace(/^(Level \d+: )?Multi, switching/,'$1Follow the rule, switching').replace(/^Four cones/,'Odd/even + High/low');
+/* drill renames: history keeps the name it was saved with, the screen shows today's. Levels are named by their number. */
+const OLDN=[[/^Colour or arrow/,'Follow the rule'],[/^Mixed(?! cues)/,'Mixed cues'],[/^Multi, switching/,'Follow the rule, switching'],[/^Odd\/even \+ High\/low/,'Four cones'],[/^Stroop(?! )/,'Misleading words']];
+function showName(n){if(typeof n!=='string')return n;const l=/^Level (\d+): /.exec(n);if(l&&LEVELS[l[1]-1])return`Level ${+l[1]}: ${LEVELS[l[1]-1].name}`;
+  return OLDN.reduce((a,[o,b])=>a.replace(o,b),n)}
 /* db.sessions = [{id,name,brk,items:[{kind,id,name,test,sets,cfg?}]}]: items point at their drill, so later changes to the drill follow; cfg is a fallback copy of a saved drill */
 function fixSessions(){db.sessions=(Array.isArray(db.sessions)?db.sessions:[]).filter(x=>isObj(x)&&x.id&&Array.isArray(x.items)).map(x=>({...x,name:String(x.name||'Session'),brk:Math.min(300,Math.max(5,+x.brk||60)),items:x.items.filter(isObj).slice(0,6)})).filter(x=>x.items.length)}
 fixSessions();
 if(db.groupV!==2){db.group=Math.max(0,(+db.group||0)-1);db.groupV=2}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+/* saving can fail when the phone's storage is full: say so, and keep what is on screen */
+const NOSAVE='Not saved. This phone’s storage is full.';
+function persist(quiet){let ok=true;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){ok=false}if(ok||!quiet)$('nosave').hidden=ok;return ok}

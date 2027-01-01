@@ -7,8 +7,12 @@ function enVoices(){try{return('speechSynthesis' in window?speechSynthesis.getVo
 function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db.voiceName&&vs.find(v=>v.name===db.voiceName);if(mine)return mine;
   const sc=v=>(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
+/* no voice on this phone: asked once before a drill, never in the middle of one */
+let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>!('speechSynthesis' in window)||voiceErr;
+function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('novoice')}else fn()}
+$('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
 function speak(t){if(!t||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
-  u.rate=1.05;u.pitch=1;speechSynthesis.speak(u)}catch(e){}}
+  u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};speechSynthesis.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
 /* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
 let paused=false,pauseAt=0,skew=0,inSet=0,resumeCue=null,cinT=0;
@@ -16,17 +20,22 @@ const rnow=()=>(paused?pauseAt:Date.now())-skew;
 const arm=e=>{e.id=setTimeout(()=>{timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
 const later=(fn,ms)=>{const e={fn,due:rnow()+ms,id:0};timers.push(e);if(!paused)arm(e);return e};
 const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
-function paint(bg,dark,blk){$('run').style.background=bg;$('run').classList.toggle('yel',!!dark);$('run').classList.toggle('blk',!!blk)}
-function clearCall(){$('run').style.boxShadow='';$('run').classList.remove('cue');$('word').textContent='';$('word').style.color='';$('word').style.webkitTextStroke='';$('chip').style.display='none';$('chip').style.boxShadow=''}
-/* one segment per set: fills with time (or with reps in a tap test), full once the set is done */
-/* in a session the bars cover every drill, with a wider gap between drills; segOff = bars of the drills before this one */
+/* the screen's colour and its ink; no colour = the page's own (white, or near black in the dark) */
+const INK='#1d1a08';
+function paint(bg,dark,blk){const r=$('run');if(bg){r.style.setProperty('--rb',bg);r.style.setProperty('--ri',dark?INK:'#fff')}else{r.style.removeProperty('--rb');r.style.removeProperty('--ri')}
+  r.classList.toggle('hold',bg===HOLD_BG);r.classList.toggle('blk',!!blk)}
+function clearCall(){const r=$('run'),w=$('word');r.style.boxShadow='';r.classList.remove('framed');w.textContent='';w.className='';w.style.color='';const c=$('chip');c.style.display='none';c.style.boxShadow='';c.className=''}
+/* words fill the ring: one big sign, or as large as the word allows */
+const fit=(el,t,box)=>el.style.setProperty('--fs',Math.min(t.length>1?.5:.56,box/Math.max(1,t.length*.74)).toFixed(3));
+/* one dot per set, filled from the set you are in; the ring shows how much of the set is left */
+/* in a session the dots cover every drill, with a wider gap between drills; segOff = dots of the drills before this one */
 let ses=null,segOff=0;
-function segInit(){const G=ses?ses.items.map(o=>o.c.sets):[cfg.sets],i0=ses?ses.i:0;segOff=G.slice(0,i0).reduce((a,b)=>a+b,0);
-  $('segs').classList.toggle('many',G.reduce((a,b)=>a+b,0)>10);$('segs').innerHTML=G.map((n,g)=>[...Array(n)].map((_,j)=>`<span${g&&!j?' class="gs"':''}><b${g<i0?' style="width:100%"':''}></b></span>`).join('')).join('')}
-const segEl=n=>$('segs').children[segOff+n-1]?.firstChild;
-function segTo(n,pct,ease){const b=segEl(n);if(!b)return;b.style.transition=ease?'width .2s linear':'none';b.style.width=pct+'%'}
-const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.classList.toggle('res',!!res)};
-function idle(meta,tag,clock){paint('#0b0c0e');clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
+function segInit(){const G=ses?ses.items.map(o=>o.c.sets):[cfg.sets],i0=ses?ses.i:0,n=G.reduce((a,b)=>a+b,0);segOff=G.slice(0,i0).reduce((a,b)=>a+b,0);
+  $('segs').classList.toggle('many',n>7);$('segs').innerHTML=n>20?'':G.map((k,g)=>[...Array(k)].map((_,j)=>`<i class="${g&&!j?'gs ':''}${g<i0?'on':''}"></i>`).join('')).join('')}
+function segOn(n){const d=$('segs').children[segOff+n-1];if(d)d.classList.add('on')}
+const arc=f=>{$('rarc').style.strokeDasharray=`${Math.max(0,Math.min(1,f)).toFixed(4)} 2`};
+const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.hidden=t==='';c.classList.toggle('res',!!res)};
+function idle(meta,tag,clock){paint();clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
 /* countdown; the get-ready one (skip=true) ends early on a tap anywhere */
 let cdSkip=null;
 /* the Opposite rule, shown once before each set (get ready, rest), never per call */
@@ -35,21 +44,25 @@ function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule'
 function countdown(sec,meta,tag,done,skip){let s=sec,live=true;const fin=()=>{if(!live)return;live=false;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
-  const tick=()=>{if(!running||!live)return;idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
+  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,s>0?s:'');showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}}
 const CORNERS=[['max(12%,110px)',null,'5%',null],['max(12%,110px)',null,null,'5%'],[null,'15%','5%',null],[null,'15%',null,'5%']];
-function show(c){clk('');$('run').style.boxShadow='';$('rule').hidden=true;$('fb').textContent='';$('run').classList.add('cue');const tgt=cfg.periph?$('chip'):$('word');
-  if(cfg.periph){paint('#0b0c0e');$('word').textContent='';$('fix').hidden=false;const ch=$('chip'),si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
-    if(c.t==='arrow'&&D[c.v]){/* arrows show at the edge they point to */const r=D[c.v].rot*Math.PI/180;ch.style.top=(50-32*Math.cos(r)).toFixed(1)+'%';ch.style.left=(50+33*Math.sin(r)).toFixed(1)+'%';ch.style.bottom='auto';ch.style.right='auto';ch.style.transform='translate(-50%,-50%)'}
-    else{ch.style.transform='';ch.style.top=p[0]||'auto';ch.style.bottom=p[1]||'auto';ch.style.left=p[2]||'auto';ch.style.right=p[3]||'auto'}ch.style.display='flex';const fm=flashMs();if(fm)later(()=>{ch.style.display='none'},fm);ch.style.background=c.bg;ch.classList.toggle('yel',!!c.dark);ch.style.boxShadow=c.blk?'inset 0 0 0 6px #f2f3f5':'';
-    /* K08: big text, but a long word (a colour name, a sum) is capped so it stays inside the unchanged box */
-    ch.style.fontSize=!c.html&&c.text&&c.text.length>2?`min(clamp(44px,14vw,80px),calc(${(1.6/c.text.length).toFixed(3)} * min(26vw,26vh)))`:''}
-  else{$('chip').style.display='none';paint(c.bg,c.dark,c.blk)}
-  tgt.style.color=c.ink||'';tgt.style.webkitTextStroke=c.stroke?'3px #f2f3f5':'';if(c.html)tgt.innerHTML=c.html;else tgt.textContent=c.text;
-  if(c.opp){const fill=c.t==='colour'&&!cfg.stroop&&c.bg!=='#0b0c0e',edge=c.blk?'#f2f3f5':c.bg;
-    if(!c.html){tgt.style.color='transparent';tgt.style.webkitTextStroke='3px '+(c.ink||(fill?edge:'#fff'))}
-    if(cfg.periph){const ch=$('chip');ch.style.boxShadow='inset 0 0 0 5px '+(fill?edge:'#f2f3f5');ch.style.background='#0b0c0e';ch.classList.remove('yel')}
-    else if(fill){paint('#0b0c0e');$('run').style.boxShadow='inset 0 0 0 28px '+edge}}}
+function show(c){clk('');clearCall();$('rule').hidden=true;$('fb').textContent='';const edge=cfg.periph,w=edge?$('chip'):$('word'),hold=c.t==='hold';
+  if(edge){paint();$('fix').hidden=false;const si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
+    if(c.t==='arrow'&&D[c.v]){/* arrows show at the edge they point to */const r=D[c.v].rot*Math.PI/180;w.style.top=(50-32*Math.cos(r)).toFixed(1)+'%';w.style.left=(50+33*Math.sin(r)).toFixed(1)+'%';w.style.bottom='auto';w.style.right='auto';w.style.transform='translate(-50%,-50%)'}
+    else{w.style.transform='';w.style.top=p[0]||'auto';w.style.bottom=p[1]||'auto';w.style.left=p[2]||'auto';w.style.right=p[3]||'auto'}
+    w.style.display='flex';const fm=flashMs();if(fm)later(()=>{w.style.display='none'},fm);
+    w.style.background=hold?'radial-gradient(circle,#1a1a1a 56%,transparent 57%),'+HOLD_BG:c.bg||'none';w.className=c.bg?(c.dark?'yel':''):'neu';if(c.blk)w.style.boxShadow='inset 0 0 0 6px #f2f3f5';
+    w.style.fontSize=!c.html&&c.text.length>2?`min(clamp(44px,14vw,80px),calc(${((hold?1.06:1.2)/c.text.length).toFixed(3)} * min(26vw,26vh)))`:''}
+  else{paint(c.bg,c.dark,c.blk);if(!c.html)fit(w,c.text,hold?.8:.84)}
+  if(c.html)w.innerHTML=c.html;else w.textContent=c.text;
+  if(c.ink){w.style.color=c.ink;if(c.lowc)w.classList.add('lowc')}
+  /* an opposite call is hollow: outlined letters, a hollow arrow, or a frame in the cone's colour instead of a full screen */
+  if(c.opp){const fill=c.t==='colour'&&!cfg.stroop&&c.bg;
+    if(!c.html){w.classList.add('hollow');if(fill)w.style.setProperty('--hc','var(--ink)');else w.style.setProperty('--hc',c.ink||'var(--ri)')}
+    if(edge){w.style.background='none';w.classList.remove('yel');w.classList.add('neu');w.style.boxShadow=fill?`inset 0 0 0 9px ${c.bg},inset 0 0 0 11px var(--ink)`:'inset 0 0 0 5px var(--ink)'}
+    else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}}
+const pageBg=()=>matchMedia('(prefers-color-scheme: dark)').matches?'#161616':'#ffffff';
 function makeCall(lastKey,rule,forceKind){
   const two=cfg.cones==='2',oppOn=Math.random()<+cfg.opp;
   if(!forceKind&&cfg.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return{key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
@@ -58,29 +71,29 @@ function makeCall(lastKey,rule,forceKind){
   const kind=forceKind||(cfg.mode==='mixed'?pick(['colour','number','arrow','letter']):cfg.mode);
   const opp=forceKind?false:oppOn,pre='';/* speech never says "Opposite": the rule shows before the set, and an opposite call is drawn hollow */
   if(kind==='maths'){let a,b;do{a=1+Math.floor(Math.random()*9);b=1+Math.floor(Math.random()*9)}while(`m${a}+${b}`===lastKey);
-    return{key:`m${a}+${b}`,t:'maths',v:a+b,bg:'#0b0c0e',text:`${a} + ${b}`,speak:`${pre}${a} plus ${b}`,opp}}
+    return{key:`m${a}+${b}`,t:'maths',v:a+b,bg:'',text:`${a} + ${b}`,speak:`${pre}${a} plus ${b}`,opp}}
   if(kind==='letter'){const V='AEIOU',C='BCDFGHJKLMNPQRSTVWXYZ';let L;do{L=pick((Math.random()<(cfg.letrule==='half'?5/26:.5)?V:C).split(''))}while('l'+L===lastKey);
-    return{key:'l'+L,t:'letter',v:L,bg:'#0b0c0e',text:L,speak:pre+L,opp}}
+    return{key:'l'+L,t:'letter',v:L,bg:'',text:L,speak:pre+L,opp}}
   if(kind==='number'&&cfg.numrule!=='cones'){const max=+cfg.numrange;let n;do{n=1+Math.floor(Math.random()*max)}while('n'+n===lastKey);
-    return{key:'n'+n,t:'number',v:n,bg:'#0b0c0e',text:String(n),speak:pre+n,opp}}
-  if(kind==='arrow'){const dirs=runLay==='star8'?D8:runLay==='line2'?['left','right']:D4;let k;do{k=pick(dirs)}while(k===lastKey);return{key:k,t:'arrow',v:k,bg:'#0b0c0e',html:(opp?arrowSvgH:arrowSvg)(D[k].rot),speak:D[k].say,opp}}/* arrows: never "Opposite" in speech; the OPPOSITE tag shows it */
+    return{key:'n'+n,t:'number',v:n,bg:'',text:String(n),speak:pre+n,opp}}
+  if(kind==='arrow'){const dirs=runLay==='star8'?D8:runLay==='line2'?['left','right']:D4;let k;do{k=pick(dirs)}while(k===lastKey);return{key:k,t:'arrow',v:k,bg:'',html:(opp?arrowSvgH:arrowSvg)(D[k].rot),speak:D[k].say,opp}}/* arrows: never "Opposite" in speech; the OPPOSITE tag shows it */
   /* colour calls: among the first N owned cones of the layout (N = 2 or 4 for rule, mixed, multi and sequence drills) */
   const pool=coneList(kind==='number'?(two?2:4):LAYOUTS[runLay].n);let t;do{t=pick(pool)}while(t.k===lastKey);const k=t.k;
-  if(kind==='number')return{key:k,t:'colour',v:k,bg:'#0b0c0e',text:t.num,speak:pre+t.num,opp};
-  if(cfg.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'#0b0c0e',text:w.col,ink:t.bg,stroke:t.blk,speak:'',opp}}
+  if(kind==='number')return{key:k,t:'colour',v:k,bg:'',text:t.num,speak:pre+t.num,opp};
+  if(cfg.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'',text:w.col,ink:t.bg,lowc:contrast(t.bg,pageBg())<2.2,speak:'',opp}}
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
 const RL={colour:'Colour',arrow:'Arrow'};
-function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;segTo(n,100);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
+function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;arc(0);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
   if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else if(ses&&ses.i<ses.items.length-1){idle(`Drill ${ses.i+1} of ${ses.items.length} done`,'Done','');later(finish,1000)}
   else{idle('All sets done','Done','');say('Done');later(finish,1200)}}
-function runSet(n){$('run').classList.remove('brk');inSet=n;stopLabel();if(cfg.test)return runTestSet(n);
+function runSet(n){$('run').classList.remove('brk','idle');inSet=n;segOn(n);arc(1);stopLabel();if(cfg.test)return runTestSet(n);
   const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
       cues.forEach((c,i)=>later(()=>{if(!running)return;show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak)},i*1000));
-      later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';beep(990,.3);say('Go')},len*1000);
+      later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go')},len*1000);
       later(seq,len*1000+len*1700+gap())};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;

@@ -4,7 +4,7 @@ Reaction and decision drills with cones — voice-called, phone-based.
 ## Working on it
 No build step: `index.html` holds the markup and loads the files in `css/` and `js/` in order. The scripts share one scope, so a file can use anything from the files before it, and functions from later files once the page has loaded.
 
-- **Drills, levels, builder, cones and setup:** `drill-data`, `drills`, `describe`, `train`, `sheet`, `sheet-options`, `setup-map`, `setup-page`, `builder`, `cones`, `cone-settings`, `sessions`
+- **Drills, levels, builder, cones and setup:** `drill-data`, `drills`, `describe`, `train`, `drill-setup`, `setup-map`, `builder`, `cones`, `cone-settings`, `sessions`
 - **Running a drill:** `run`, `run-control`, `settings` (voice, flash, get ready)
 - **Tap tests and Progress:** `tap-test`, `results`, `charts`, `progress`
 - **Look and flow:** the `css/` files (colours and type in `base.css`), `guide`, `tabs`, and `main` (first run and start-up)

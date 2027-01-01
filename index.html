@@ -10,60 +10,109 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Synapse">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161616">
 <meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=b4c6511c">
-<link rel="stylesheet" href="css/lists.css?v=f652f2f4">
-<link rel="stylesheet" href="css/shell.css?v=52bef43d">
-<link rel="stylesheet" href="css/sheet.css?v=91e2b4aa">
-<link rel="stylesheet" href="css/builder.css?v=f772294a">
-<link rel="stylesheet" href="css/progress.css?v=9f45d2a1">
-<link rel="stylesheet" href="css/guide.css?v=6d440a76">
-<link rel="stylesheet" href="css/train.css?v=0b6d1622">
-<link rel="stylesheet" href="css/settings.css?v=a90a1711">
-<link rel="stylesheet" href="css/run.css?v=05924f4d">
-<link rel="stylesheet" href="css/sessions.css?v=f5f413b5">
+<link rel="stylesheet" href="css/base.css?v=572a2d7d">
+<link rel="stylesheet" href="css/lists.css?v=80b4203d">
+<link rel="stylesheet" href="css/shell.css?v=07956c51">
+<link rel="stylesheet" href="css/setup.css?v=68c62806">
+<link rel="stylesheet" href="css/builder.css?v=bd965603">
+<link rel="stylesheet" href="css/progress.css?v=e92915b1">
+<link rel="stylesheet" href="css/guide.css?v=40c20aba">
+<link rel="stylesheet" href="css/train.css?v=9149ba89">
+<link rel="stylesheet" href="css/settings.css?v=6b3afb5e">
+<link rel="stylesheet" href="css/run.css?v=ad906654">
 </head>
 <body>
 
-<div class="wrap">
-  <header class="apphead"><span class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M114 50 A88 88 0 0 0 114 226 Z"/><path fill="var(--acc)" d="M142 30 A88 88 0 0 1 142 206 Z"/></svg><span>Synapse</span></span><button class="iconbtn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8"/></svg></button></header>
-  <!-- TRAIN -->
+<main class="wrap">
+  <!-- TRAIN: the drill, its cones, Start -->
   <section class="tab show" id="tab-train">
-    <h1>Train</h1>
-    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Search drills and levels" autocomplete="off" enterkeyhint="search" aria-label="Search drills and levels"></label>
-    <div class="lvcard" id="lvcard"><button class="lvopen" id="lvopen"><span class="lvtile" id="lvnum" aria-hidden="true"></span><span class="lvtxt"><span class="lvk" id="lvk"></span><b id="lvname"></b><span class="lvbar" aria-hidden="true"><i id="lvfill"></i></span></span></button><button class="lvgo" id="lvstart">Start</button></div>
-    <div class="chips" id="chips" role="tablist" aria-label="Drill groups"></div>
-    <div class="hhead" id="grouphead"><h2 id="gname"></h2><button class="info" id="libinfo" aria-label="About this group" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
-    <div id="lib"></div>
+    <header class="top"><button class="tpick" id="trname"><h1 id="trtitle"></h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></button><button class="icbtn me" id="gear" data-me aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8"/></svg></button></header>
+    <div class="court" id="court"></div>
+    <div class="trow"><button class="tlink" id="trlevel"></button><button class="tlink" id="trsetup">Set up</button><span id="trtime"></span></div>
+    <p class="need" id="trneed" hidden></p>
   </section>
 
-  <!-- SAVED -->
+  <!-- SAVED: drills and sessions -->
   <section class="tab" id="tab-saved">
-    <h1>Saved</h1>
-    <h2 style="margin:4px 0 0">Sessions</h2>
-    <div id="seslist"></div>
-    <h2 class="psec" style="margin-bottom:0">Drills</h2>
+    <header class="top"><h1>Saved</h1><button class="icbtn" id="plus" aria-label="New"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button><button class="icbtn me" data-me aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.2-3.2 3.6-4.8 6.5-4.8s5.3 1.6 6.5 4.8"/></svg></button></header>
     <div id="savedlist"></div>
+    <div id="seslist"></div>
   </section>
 
-  <!-- PROGRESS -->
+  <!-- PROGRESS: one tap test over time -->
   <section class="tab" id="tab-progress">
-    <h1>Progress</h1>
-    <div id="week"></div>
-    <div class="hhead"><h2 style="margin-top:4px">Test yourself</h2><button class="info" aria-label="About the tests" aria-expanded="false" data-tip="Tap tests: a cue appears and you tap that side of the screen. They time your reaction and check you went the right way. Reaction: colours. Decision: odd left, even right. Hold: tap fast, but never on HOLD."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
-    <div class="tests" id="tests"></div>
     <div id="prog"></div>
   </section>
+</main>
 
-  <!-- GUIDE -->
-  <section class="tab guide" id="tab-guide">
-    <h1>Guide</h1>
-    <div class="gcard">
+<nav class="tabbar" aria-label="Sections"><div class="in">
+  <button data-tab="train" class="on"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Train</button>
+  <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l5-6 4 3 6-8"/></svg>Progress</button>
+</div></nav>
+
+<!-- pick a drill: types, then the drills of one type -->
+<div class="full" id="choose" role="dialog" aria-label="Pick a drill type">
+  <header class="top"><button class="icbtn back" id="chooseback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1 id="chtitle">Pick a drill type</h1><button class="icbtn" id="qopen" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx=11 cy=11 r=6.5 /><path d='m16 16 4.5 4.5'/></svg></button></header>
+  <label class="search" id="qbox" hidden><input id="q" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" aria-label="Search drills and levels"></label><div id="lib"></div>
+</div>
+
+<div class="full" id="levels" role="dialog" aria-label="All levels">
+  <header class="top"><button class="icbtn back" id="lvback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>Levels</h1></header>
+  <div id="lvhint"></div><div id="lvlist"></div>
+</div>
+
+<!-- one drill: where the cones go, and its options -->
+<div class="full" id="setup" role="dialog" aria-label="Set up">
+  <header class="top"><button class="icbtn back" id="suback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1 id="shname"></h1><span class="acts" id="shacts"></span></header>
+  <div id="sucones"><div class="court" id="sudiag"></div>
+    <div class="stepper"><button class="rbtn" id="sudown" aria-label="Closer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"/></svg></button><output id="suval"></output><button class="rbtn" id="suup" aria-label="Further"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg></button></div>
+    <p class="mute small c" id="sunote"></p></div>
+  <p id="shneed" class="need" hidden></p>
+  <div class="rows" id="shopts"></div><div class="foot" id="sufoot"><button class="go" id="shstart">Start</button></div>
+</div>
+
+<div class="full" id="how" role="dialog" aria-label="How it works">
+  <header class="top"><button class="icbtn back" id="howback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>How it works</h1></header>
+  <div class="phone big" id="shphone" aria-hidden="true"></div><p id="shsee"></p><p id="shdo"></p>
+</div>
+
+<!-- pick a tap test -->
+<div class="full" id="testpick" role="dialog" aria-label="Pick a tap test">
+  <header class="top"><button class="icbtn back" id="tpback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>Pick a tap test</h1></header>
+  <div class="rows" id="tests"></div>
+</div>
+
+<div class="full" id="history" role="dialog" aria-label="History">
+  <header class="top"><button class="icbtn back" id="hiback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>History</h1></header>
+  <div id="week"></div><div id="histbody"></div>
+</div>
+
+<!-- settings -->
+<div class="full" id="settings" role="dialog" aria-label="Settings">
+  <header class="top"><button class="icbtn back" id="setback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1 id="settitle">Settings</h1></header>
+  <section id="set-main">
+    <div class="rows"><button class="nrow" id="go-cones"><span class="nl">Cones</span><span class="cdots" id="conedots" aria-hidden="true"></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button><div class="nrow"><span class="nl">Get ready</span><span class="nopt" id="pready"></span></div><div class="nrow"><span class="nl">Edge flash</span><span class="nopt" id="pflash"></span></div></div>
+    <div class="rows"><div class="nrow"><label class="nl" for="pvoice">Speak the calls</label><input type="checkbox" role="switch" class="sw" id="pvoice"></div><div class="nrow"><label class="nl" for="pbeep">Beeps</label><input type="checkbox" role="switch" class="sw" id="pbeep"></div><div class="nrow" id="vibrow"><label class="nl" for="pvib">Vibration</label><input type="checkbox" role="switch" class="sw" id="pvib"></div><div class="nrow"><span class="nl">Voice</span><span class="nopt" id="pvname"></span></div></div>
+    <p class="mute small" id="pvmsg"></p>
+    <div class="rows"><button class="nrow" id="go-guide"><span class="nl">How to train</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button><button class="nrow" id="go-backup"><span class="nl">Back up or restore</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span></button><div class="nrow" id="offrow" hidden><span class="nl">Works offline</span><span class="nv" id="offstate" role="status">Setting up</span></div></div>
+  </section>
+  <section id="set-cones" hidden><div id="conecard"><div class="cpick" id="cpick" aria-label="Your cones"></div><div class="swatches" id="swatches" aria-label="Colours"></div><div class="row" id="cacts"></div><p id="cwarn" class="small"></p></div></section>
+  <section id="set-backup" hidden><p>Your drills and history live on this phone only.</p>
+    <div class="row"><button class="btn pri" id="bcopy">Copy backup</button></div>
+    <label class="f">Paste a backup<textarea id="bpaste"></textarea></label><p class="small" id="bmsg" role="status"></p>
+    <div class="row"><button class="btn" id="brest">Restore</button><button class="btn" id="bclear">Clear history</button></div></section>
+</div>
+
+<div class="full" id="guide" role="dialog" aria-label="How to train">
+  <header class="top"><button class="icbtn back" id="guback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>How to train</h1></header>
+      <div class="gcard">
       <h3>Setting up</h3>
-      <div class="gvis"><figure class="gfm"><div class="map" id="gmapA" role="img" aria-label="Top view: four cones in a square around you"></div><figcaption>Around you</figcaption></figure><figure class="gfm"><div class="map" id="gmapL" role="img" aria-label="Top view: four cones in a line in front of you"></div><figcaption>In a line</figcaption></figure></div>
+      <div class="gvis"><figure class="gfm"><div class="court mini" id="gmapA" role="img" aria-label="Top view: four cones in a square around you"></div><figcaption>Around you</figcaption></figure><figure class="gfm"><div class="court mini" id="gmapL" role="img" aria-label="Top view: four cones in a line in front of you"></div><figcaption>In a line</figcaption></figure></div>
       <p class="gl">Each drill's Set up page shows where the cones go.</p>
       <details><summary>More</summary><p>Lay the cones around you, or in a line in front of you: each drill's Set up page shows where, with distances. Stand in fight stance. Prop the phone up where you can see it from the middle, sound up. For tap tests, hold the phone or put it on a table in front of you.</p></details>
     </div>
@@ -73,7 +122,7 @@
       <div class="gladder" id="gladder" role="img"></div>
       <p class="gl" id="glevel"></p>
       <details><summary>More</summary>
-        <p class="mute small">Each level adds one more thing to think about before you move. Start a level on Train: every setting is filled in for you.</p>
+        <p class="mute small">Each level adds one more thing to think about before you move. Pick your level from Train: every setting is filled in for you.</p>
         <p><b>Move up:</b> two sessions in a row where every set stayed sharp: first step quick, at most one wrong move per set, no guessing. After a session the app asks for your worst set and tells you when you're ready.</p>
         <p><b>Move down:</b> more than two wrong moves in a set, or you start guessing or freezing. Drop one level for the rest of the session. That is normal, not failure.</p>
         <p><b>Pace:</b> about one level every 1–2 weeks: level 1 in week 1, level 8–10 by week 12.</p>
@@ -91,169 +140,88 @@
         <p class="mute small">Tap times include your phone's screen and touch delay (roughly 30–80 ms), so compare them with your own past scores, not other people's. Tap tests don't time the run to a cone and back.</p>
       </details>
     </div>
-  </section>
+
 </div>
 
-<nav class="tabbar" aria-label="Sections"><div class="in">
-  <button data-tab="train" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Train</button>
-  <button data-tab="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
-  <button id="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Build</button>
-  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l5-6 4 3 6-8"/></svg>Progress</button>
-  <button data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Guide</button>
-</div></nav>
-
-<!-- first run -->
-<div class="full" id="onb" role="dialog" aria-label="Welcome to Synapse">
-  <div class="onbtop"><button class="icbtn" id="onbback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><div class="onbbar" id="onbbar"><i></i><i></i><i></i></div></div>
-  <div class="onbbody" id="onb1">
-    <div class="onbhero"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M114 50 A88 88 0 0 0 114 226 Z"/><path fill="var(--acc)" d="M142 30 A88 88 0 0 1 142 206 Z"/></svg><b>Synapse</b><p class="lead" style="margin:0">Train how fast you see, decide and move.</p></div>
-    <div class="onbfoot"><button class="go" id="onbgo1">Get started</button></div>
-  </div>
-  <div class="onbbody" id="onb2" hidden>
-    <h1>Your cones</h1><p class="lead">Add the cones you own and set each one's colour. You can change this later in Settings.</p>
-    <div id="onbcones"></div>
-    <div class="onbfoot"><button class="go" id="onbgo2">Next</button><button class="linkbtn" id="onbnocones">No cones? Skip: you can still use the tap tests</button></div>
-  </div>
-  <div class="onbbody" id="onb3" hidden>
-    <h1>Your starting point</h1><p class="lead" id="onbtestlead">A short tap test: a colour shows, you tap its side of the screen. It gives Progress a baseline to compare against.</p>
-    <div class="onbfoot"><button class="go" id="onbgo3">Take the test</button><button class="linkbtn" id="onbskip">Skip for now</button></div>
-  </div>
-</div>
-
-<!-- settings -->
-<div class="full" id="settings" role="dialog" aria-label="Settings">
-  <div class="sethead"><div class="in"><button class="icbtn" id="setback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t" id="settitle">Settings</span><button class="icbtn" id="setdone" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div></div>
-  <div class="wrap" style="padding-bottom:40px">
-    <section id="set-main">
-      <div class="setlab">Training</div>
-      <div class="lcard">
-        <button class="nrow setrow" id="go-cones"><span class="nl">Cones</span><span class="cdots" id="conedots" aria-hidden="true"></span><span class="ccount" id="conesum"></span><span class="chev" aria-hidden="true">›</span></button>
-        <div class="nrow"><span class="nl">Get ready</span><button class="info" aria-label="About Get ready" aria-expanded="false" data-tip="Countdown before the first set, never longer than the drill's own. Tap the screen to skip it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><span class="optrow" id="pready"></span></div>
-        <div class="nrow"><span class="nl">Edge flash</span><button class="info" aria-label="About Edge flash" aria-expanded="false" data-tip="How long the cue shows at the edge in Edge drills. Shorter is harder."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><span class="optrow" id="pflash"></span></div>
-      </div>
-      <div class="setlab">Sound</div>
-      <div class="lcard">
-        <div class="swrow"><label for="pvoice">Speak the calls</label><input type="checkbox" role="switch" class="sw" id="pvoice"></div>
-        <div class="swrow"><label for="pbeep">Beeps</label><input type="checkbox" role="switch" class="sw" id="pbeep"></div>
-        <div class="swrow"><label for="pvib">Vibration on taps</label><button class="info" aria-label="About vibration" aria-expanded="false" data-tip="Android only: iPhone browsers block vibration."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><input type="checkbox" role="switch" class="sw" id="pvib"></div>
-        <div class="nrow"><span class="nl">Voice</span><span class="optrow" id="pvname"></span><button class="icbtn vtest" id="pvtest" aria-label="Test the voice"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></button></div>
-      </div>
-      <p class="mute small" id="pvmsg" style="margin:6px 2px 0"></p>
-      <div class="setlab">Your data</div>
-      <div class="lcard"><button class="nrow setrow" id="go-backup"><span class="nl">Back up or restore</span><span class="chev" aria-hidden="true">›</span></button><div class="nrow setrow" id="offrow" hidden><span class="nl">Offline</span><span id="offstate" role="status" style="font:500 14px var(--mono);color:var(--mute)">Setting up</span></div></div>
-    </section>
-    <section id="set-cones" hidden>
-      <div class="hhead" style="margin:14px 0 0"><p class="mute small" style="margin:0">The cones you own, 2 to 8.</p><button class="info" aria-label="About your cones" aria-expanded="false" data-tip="Tap a cone, then a colour to change it, or + for a colour of your own. The app orders your cones automatically: look-alike colours are kept apart, and the most different ones are used first."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div>
-      <div class="card"><div class="cpick" id="cpick" aria-label="Your cones"></div><div class="swatches" id="swatches" aria-label="Colours"></div><div class="row" id="cacts"></div><p id="cwarn"></p></div>
-    </section>
-  </div>
-</div>
-
-<!-- drill sheet -->
-<div class="sheetbg" id="sheetbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shname">
-  <div class="grab"></div>
-  <div class="hhead shhd"><div class="shtl"><div class="eyebrow" id="shgroup"></div><h1 id="shname"></h1></div><button class="info" id="shinfo" aria-label="Why this drill" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><button class="icbtn" id="shclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
-  <div class="seg" id="shmode" aria-label="Run as"><button data-m="cones">Cones</button><button data-m="test">Tap test</button></div>
-  <div class="prev" id="shprev"><div class="phone" id="shphone" aria-hidden="true"></div><div><div class="eyebrow">What you'll see</div><p id="shsee"></p><p id="shdo" class="mute"></p></div></div>
-  <div class="optrow" id="shopts" aria-label="Options"></div>
- <p id="shfixed" class="mute small" style="text-align:center;margin:-2px 0 8px" hidden></p>
-  <p id="shflash" class="mute small" style="text-align:center;margin:-2px 0 8px" hidden></p>
-  <p id="shneed" class="small need" hidden></p>
-  <div class="map" id="shmap"></div>
-  <div class="plansum" id="shkv"></div>
-  <div class="row" id="shlv" hidden></div>
-  <div class="shfoot"><button class="go" id="shstart">Start</button><span class="shacts" id="shacts"></span></div>
-</div></div>
-
-<!-- set up: how to lay out the cones, with distances -->
-<div class="sheetbg" id="optbg" style="z-index:50"><div class="sheet optsheet" role="dialog" aria-modal="true" aria-labelledby="opttitle"><div class="hhead"><h3 id="opttitle" style="margin:0"></h3><button class="icbtn" id="optcancel" aria-label="Close" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div id="optlist" role="radiogroup" aria-labelledby="opttitle"></div></div></div>
-<div class="full" id="levels" role="dialog" aria-label="All levels">
-  <div class="sethead"><div class="in"><button class="icbtn" id="lvback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">All levels</span><button class="info" id="lvtip" aria-label="About the levels" aria-expanded="false" data-tip="The 10-step programme. Each level adds one new demand. Two sharp sessions in a row unlock the next."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button></div></div>
-  <div class="wrap" style="padding-top:12px;padding-bottom:16px"><div id="lvhint"></div><div id="lvlist"></div></div>
-</div>
-<div class="full" id="setup" role="dialog" aria-label="Set up">
-  <div class="sethead"><div class="in"><button class="icbtn" id="suback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">Set up</span><span></span></div></div>
-  <div class="wrap" style="padding-bottom:40px">
-    <h1 id="suname" style="font-size:24px;margin:8px 0 10px"></h1>
-    <div class="optrow" id="suopts" aria-label="Options"></div>
-    <div class="sudiag" id="sudiag"></div>
-    <p class="eyebrow" style="text-align:center;margin-top:18px">Distance from you</p>
-    <div class="stepper"><button class="btn" id="sudown" aria-label="Closer">−</button><output id="suval"></output><button class="btn" id="suup" aria-label="Further">+</button></div>
-    <p class="mute small" id="suedge" hidden>Edge drill: wider than usual, so the cones sit at the edge of your view.</p>
-    <p class="mute small">Pace it out: one long step ≈ 1 m.</p>
-  </div>
-</div>
-
-<!-- custom colour -->
-<div class="sheetbg" id="ccbg" style="z-index:45"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cctitle" style="padding-bottom:20px">
-  <div class="grab"></div>
-  <div class="hhead"><h1 id="cctitle" style="font-size:24px;margin:0">Custom colour</h1><button class="icbtn" id="cccancel" aria-label="Close" style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><button class="icbtn ok" id="ccsave" aria-label="Save" style="margin-left:8px"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
-  <label class="ccsw"><input type="color" id="cchex" aria-label="Pick a colour"></label>
-  <label class="f">Name <small class="mute">(the voice says it)</small><input type="text" id="ccname" maxlength="16" autocomplete="off"></label>
-  <p id="ccmsg" class="small need" hidden></p>
-  <button class="linkbtn" id="ccdel" hidden>Delete this colour</button>
-</div></div>
-
-<!-- builder -->
+<!-- build a drill -->
 <div class="full" id="builder" role="dialog" aria-label="Build a drill">
-  <div class="bhead"><div class="in"><div class="bhrow">
-    <button class="icbtn" id="bclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bnavp" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><span class="bt" id="bstepname"></span><span class="bdots" id="bdots" role="img"></span>
-  </div></div></div>
-  <div class="wrap" id="bbody" style="padding-top:12px;padding-bottom:24px"></div>
-  <div class="bfoot"><div class="in"><button class="btn pri" id="bnext">Next</button><button class="btn" id="bsave" hidden>Save drill</button><button class="btn pri" id="bstart" hidden>Start now</button></div></div>
+  <header class="top"><button class="icbtn back" id="bclose" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1 id="bstepname"></h1><span class="bdots" id="bdots" role="img"></span></header>
+  <div id="bbody"></div><div class="foot"><button class="go" id="bnext">Next</button><button class="go" id="bsave" hidden>Save</button></div>
 </div>
 
 <!-- sessions: one session, and the drill picker -->
 <div class="full" id="sess" role="dialog" aria-label="Session">
-  <div class="sethead"><div class="in"><button class="icbtn" id="sesback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><span class="t">Session</span><button class="icbtn l" id="sesdel" aria-label="Delete session"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></button></div></div>
-  <div class="wrap"><input type="text" id="sesname" maxlength="40" autocomplete="off" aria-label="Session name"><div id="sesbody"></div></div>
-  <div class="bfoot" id="sesfoot"><div class="in"><button class="go" id="sesgo">Start</button></div></div>
-</div>
-<div class="full" id="pick" role="dialog" aria-label="Add drills">
-  <div class="sethead"><div class="in"><span class="mute small" id="pkcount" role="status"></span><span class="t">Add drills</span><button class="icbtn ok" id="pkdone" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
-  <div class="wrap"><div class="seg" id="pkmode" aria-label="Run as" style="margin:0 0 4px"><button data-m="cones">Cones</button><button data-m="test">Tap test</button></div>
-    <div class="chips" id="pkchips" role="tablist" aria-label="Drill groups"></div><div id="pklist"></div></div>
+  <header class="top"><button class="icbtn back" id="sesback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>Session</h1><button class="icbtn" id="sesdel" aria-label="Delete session"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d='M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'/></svg></button></header>
+  <label class="f">Name<input type="text" id="sesname" maxlength="40" autocomplete="off"></label><div id="sesbody"></div><div class="foot" id="sesfoot"><button class="go" id="sesgo">Start</button></div>
 </div>
 
-<!-- summary -->
-<div class="full" id="summary" role="dialog" aria-label="Session summary"><div class="wrap" id="sumbody"></div></div>
+<div class="full" id="pick" role="dialog" aria-label="Add drills">
+  <header class="top"><button class="icbtn back" id="pkback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1 id="pktitle">Add drills</h1><span class="mute" id="pkcount" role="status"></span><button class="icbtn" id="pkdone" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></header>
+  <div id="pklist"></div>
+</div>
+
+<!-- this phone has no voice -->
+<div class="full" id="novoice" role="dialog" aria-label="No voice">
+  <header class="top"><button class="icbtn back" id="nvback" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>No voice</h1></header>
+  <p>This phone can’t say the cues. You’ll still see them.</p><div class="foot"><button class="go" id="nvtry">Try again</button><button class="go alt" id="nvgo">Start without voice</button></div>
+</div>
+
+<!-- results -->
+<div class="full" id="summary" role="dialog" aria-label="Results"><div id="sumbody"></div></div>
+
+<!-- first run -->
+<div class="full" id="onb" role="dialog" aria-label="Welcome to Synapse">
+  <div class="onbbody" id="onb1"><div class="onbhero"><b>Synapse</b><p>Train how fast you see, decide and move.</p></div><div class="foot"><button class="go" id="onbgo1">Get started</button></div></div>
+  <div class="onbbody" id="onb2" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>Your cones</h1></header><div id="onbcones"></div><div class="foot"><button class="go" id="onbgo2">Next</button><button class="go alt" id="onbnocones">I have no cones</button></div></div>
+  <div class="onbbody" id="onb3" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></button><h1>Your first test</h1></header><p id="onbtestlead"></p><div class="foot"><button class="go" id="onbgo3">Take the test</button><button class="go alt" id="onbskip">Skip</button></div></div>
+</div>
+
+<!-- a choice from a short list -->
+<div class="sheetbg" id="optbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="opttitle"><header class="top"><h2 id="opttitle"></h2><button class="icbtn" id="optcancel" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header><div class="rows" id="optlist" role="radiogroup" aria-labelledby="opttitle"></div></div></div>
+
+<!-- custom colour -->
+<div class="sheetbg" id="ccbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cctitle">
+  <header class="top"><h2 id="cctitle">Custom colour</h2><button class="icbtn" id="cccancel" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
+  <label class="ccsw"><input type="color" id="cchex" aria-label="Pick a colour"></label>
+  <label class="f">Name, as the voice says it<input type="text" id="ccname" maxlength="16" autocomplete="off"></label>
+  <p id="ccmsg" class="need" hidden></p>
+  <div class="row"><button class="btn pri" id="ccsave">Save</button><button class="btn" id="ccdel" hidden>Delete</button></div>
+</div></div>
+
+<div id="nosave" role="alert" hidden>Not saved. This phone’s storage is full.</div>
 
 <!-- run -->
 <div id="run" role="dialog" aria-live="assertive">
-  <div id="segs" aria-hidden="true"></div>
-  <div id="rhead"><div id="meta"></div><div id="secs"></div></div>
   <div id="guides"></div>
-  <div id="centre"><div id="tag"></div><div id="word"></div><div id="clock"></div><div id="fb"></div><div id="skiphint" hidden>Tap to skip</div><div id="rule" hidden></div><div id="brk"><div id="brkmap"></div><div id="brktx"></div></div></div>
+  <div id="rhead"><div id="segs" aria-hidden="true"></div><div id="meta" class="vh"></div><div id="secs"></div></div>
+  <div id="centre"><div id="tag"></div><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="48"/><circle id="rarc" cx="50" cy="50" r="48" pathLength="1" transform="rotate(-90 50 50)"/></svg><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="rule" hidden></div><div id="brk"><div id="brkmap"></div><div id="brktx"></div></div><div id="skiphint" hidden>Tap to skip</div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
   <button id="stop" aria-label="Pause"></button>
-  <div id="paused" hidden><div id="pword">Paused</div><div id="pinfo"></div>
-    <div id="pbtns"><button id="pend" aria-label="End session"></button><button id="presume" aria-label="Resume"></button></div></div>
+  <div id="paused" hidden><div id="pword">Paused</div><div id="pring"><button id="presume" aria-label="Resume"></button></div><div id="pinfo"></div><button id="pend">End</button></div>
 </div>
 
-<script src="js/base.js?v=749535e4"></script>
-<script src="js/drill-data.js?v=a556e9bc"></script>
-<script src="js/store.js?v=741816d2"></script>
-<script src="js/cones.js?v=db5f833f"></script>
-<script src="js/describe.js?v=07e18552"></script>
-<script src="js/setup-map.js?v=147fba98"></script>
-<script src="js/drills.js?v=253b08f5"></script>
-<script src="js/train.js?v=beb8740f"></script>
-<script src="js/sessions.js?v=59294a4a"></script>
-<script src="js/tabs.js?v=62045a73"></script>
-<script src="js/sheet.js?v=54b5d11c"></script>
-<script src="js/guide.js?v=6e2f888c"></script>
-<script src="js/sheet-options.js?v=a78718f5"></script>
-<script src="js/setup-page.js?v=86ea439f"></script>
-<script src="js/builder.js?v=7f11d7b6"></script>
-<script src="js/run.js?v=84238a07"></script>
-<script src="js/tap-test.js?v=b411553c"></script>
-<script src="js/run-control.js?v=1caa36c2"></script>
-<script src="js/results.js?v=0fa60aa0"></script>
-<script src="js/charts.js?v=482cc840"></script>
-<script src="js/progress.js?v=e61e9834"></script>
-<script src="js/settings.js?v=c34761b3"></script>
-<script src="js/cone-settings.js?v=cc17faa0"></script>
-<script src="js/main.js?v=7894c87f"></script>
+<script src="js/base.js?v=b9df1c3f"></script>
+<script src="js/drill-data.js?v=fccbf18d"></script>
+<script src="js/store.js?v=3c0ee7a9"></script>
+<script src="js/cones.js?v=e6d32102"></script>
+<script src="js/describe.js?v=fb72d563"></script>
+<script src="js/setup-map.js?v=597cc304"></script>
+<script src="js/drills.js?v=52dbc2a1"></script>
+<script src="js/train.js?v=351b3f71"></script>
+<script src="js/sessions.js?v=9ab22bad"></script>
+<script src="js/tabs.js?v=dbfdc096"></script>
+<script src="js/drill-setup.js?v=16100200"></script>
+<script src="js/guide.js?v=bd036f32"></script>
+<script src="js/builder.js?v=199d2c3a"></script>
+<script src="js/run.js?v=e8f61327"></script>
+<script src="js/tap-test.js?v=f164eec6"></script>
+<script src="js/run-control.js?v=4cc8e764"></script>
+<script src="js/results.js?v=b3559358"></script>
+<script src="js/charts.js?v=e85f97e5"></script>
+<script src="js/progress.js?v=6f101159"></script>
+<script src="js/settings.js?v=87d21877"></script>
+<script src="js/cone-settings.js?v=54b4b728"></script>
+<script src="js/main.js?v=9a5470dd"></script>
 </body>
 </html>

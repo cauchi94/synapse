@@ -1,66 +1,45 @@
-/* run */
-#run{position:fixed;inset:0;z-index:9;display:none;background:#0b0c0e;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+/* read from across the room: everything here is large. --rb is the screen's colour, --ri its ink (set by paint) */
+#run{--rb:var(--bg);--ri:var(--ink);--d:min(88vw,46dvh,520px);position:fixed;inset:0;z-index:20;display:none;background:var(--rb);color:var(--ri);user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
 #run.show{display:block}
-#run.yel{color:#1d1a08}
-/* K03: time-left bar + its track follow the cue's ink (currentColor) */
-#segs{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;gap:5px;pointer-events:none}
-#segs.many{gap:2px}
-#segs span{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
-#segs span.gs{margin-left:8px}
-#segs b{display:block;height:100%;width:0;background:currentColor}
-/* K02: one safe-area header row; dimmed only while a cue is live (#run.cue) */
-#rhead{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 18px);left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:baseline;justify-content:space-between;gap:12px;pointer-events:none}
-#meta,#secs{position:static;opacity:1}
-#meta{font:500 clamp(18px,5.4vw,24px) var(--mono)}
-#secs{font:400 clamp(40px,11vw,56px)/1 var(--mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-#run.cue #meta,#run.cue #secs{opacity:.6}
-/* K01: centre stack: modifier (#tag), cue (#word), readout (#clock), feedback (#fb). Slots are emptied, never removed. */
-#centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.5vh,20px);padding:96px 12px calc(100px + env(safe-area-inset-bottom));pointer-events:none}
-#word,#clock,#fb,#tag{position:static}
-#tag{min-height:clamp(36px,10vw,52px);font:700 clamp(36px,10vw,52px)/1.1 var(--font);letter-spacing:.04em;text-align:center;text-wrap:balance;white-space:pre-line;text-transform:none}
-#run.multi #tag{min-height:2.2em}
-/* K04: the cue is Geist, full white; readouts are Geist Mono, regular, .8 white */
-#word{display:flex;align-items:center;justify-content:center;text-align:center;max-width:100%;font:700 clamp(72px,24vw,220px)/1 var(--font);font-size:clamp(72px,24vw,min(220px,30vh));font-size:clamp(72px,24vw,min(220px,30dvh));letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-#word svg{width:min(62vw,calc(100vh - 320px));height:min(62vw,calc(100vh - 320px));width:min(62vw,calc(100dvh - 320px));height:min(62vw,calc(100dvh - 320px))}
-#clock{display:flex;align-items:center;justify-content:center;font:400 clamp(96px,30vw,min(240px,40vh))/1 var(--mono);font-size:clamp(96px,30vw,min(240px,40dvh));letter-spacing:-.03em;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
-#clock.res{font-size:clamp(64px,18vw,128px)}
-/* Edge drills: fixation point; the cue flashes briefly at the edge */
-#fix{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-#fix[hidden]{display:none}
-#fix i{width:14px;height:14px;border-radius:50%;background:#f2f3f5;box-shadow:0 0 0 6px rgba(242,243,245,.14)}
-#fix span{position:absolute;top:28px;white-space:nowrap;font:400 12px var(--mono);color:rgba(255,255,255,.55)}
-/* K08: larger chip text, same box */
-#chip{position:absolute;display:none;width:min(26vw,26vh);height:min(26vw,26vh);width:min(26vw,26dvh);height:min(26vw,26dvh);border-radius:var(--r);align-items:center;justify-content:center;text-align:center;font:700 clamp(44px,14vw,80px)/1 var(--font);letter-spacing:-.01em;color:#fff}
-#chip svg{width:70%;height:70%}#chip.yel{color:#1d1a08}
-#run.blk{box-shadow:inset 0 0 0 18px #f2f3f5}
-.cone.blk{box-shadow:inset 0 0 0 3px #f2f3f5}
-#fb{min-height:clamp(36px,10vw,52px);display:flex;align-items:center;justify-content:center;text-align:center;font:600 clamp(20px,6vw,28px) var(--mono)}
-#fb.good{color:#34c472}#fb.bad{color:#ff6b6e}
-#guides{position:absolute;inset:0;display:none;pointer-events:none}
-#rule{margin-top:10px;font:500 16px/1.35 var(--mono);color:rgba(255,255,255,.8);text-align:center}#rule[hidden]{display:none}
-#skiphint{font:500 14px var(--mono);color:rgba(255,255,255,.55);text-align:center}#skiphint[hidden]{display:none}
-#guides:before,#guides:after{content:'';position:absolute;background:rgba(255,255,255,.14)}
-#guides:before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}
-#guides:after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
-#run.yel #guides:before,#run.yel #guides:after{background:rgba(29,26,8,.18)}
-#stop{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));min-width:150px;min-height:60px;border-radius:999px;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 17px var(--font);z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+#rhead{position:absolute;top:max(20px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;min-height:56px;pointer-events:none}
+#segs{display:flex;gap:8px;font-size:20px;font-weight:500}#segs i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 4px currentColor}#segs i.on{background:currentColor}#segs i.gs{margin-left:12px}#segs.many i{width:12px;height:12px;box-shadow:inset 0 0 0 2px currentColor}#segs.many{gap:5px}
+#secs{font-size:58px;line-height:1;font-weight:800}
+#centre{position:absolute;inset:0;pointer-events:none;text-align:center}
+#ring{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);transform:translate(-50%,-50%);display:grid;place-items:center}
+#ring>*{grid-area:1/1}#ring svg{display:block}#ring>svg{width:100%;height:100%;overflow:visible}
+#ring circle{fill:none;stroke:currentColor}.rt{stroke-width:.6;opacity:.28}#rarc{stroke-width:4.6;stroke-dasharray:0 1}
+#word,#clock{font-weight:800;line-height:1;letter-spacing:-.01em;white-space:nowrap;text-transform:uppercase}#word{font-size:calc(var(--d)*var(--fs,.5))}#word svg{width:calc(var(--d)*.56);height:calc(var(--d)*.56)}
+#clock{font-size:calc(var(--d)*.58)}#clock.res{font-size:calc(var(--d)*.2);text-transform:none}
+#run.hold #ring{background:#1a1a1a;border-radius:50%;box-shadow:0 0 0 6px #fff,0 0 0 11px #1a1a1a;color:#fff;width:calc(var(--d)*.92);height:calc(var(--d)*.92)}#run.hold #ring>svg,#run.hold #rhead{visibility:hidden}
+#tag{position:absolute;left:20px;right:20px;bottom:calc(50% + var(--d)/2 + 20px);font-size:40px;line-height:1.1;font-weight:500;text-wrap:balance}
+#fb,#rule,#skiphint{position:absolute;left:20px;right:20px;top:calc(50% + var(--d)/2 + 20px);font-size:24px;line-height:1.25}
+#skiphint{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));font-size:20px}
+#fb:empty{display:none}
+#run.idle #stop{bottom:auto;top:max(20px,env(safe-area-inset-top));left:auto;right:16px;width:56px;height:56px;transform:none}#run.idle #secs{display:none}
+#stop{position:absolute;z-index:3;left:50%;bottom:calc(36px + env(safe-area-inset-bottom));transform:translateX(-50%);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--ri)}
+#stop svg{width:45%;height:45%;color:var(--rb)}#run.hold #stop{background:#1a1a1a;box-shadow:0 0 0 5px #fff}#run.hold #stop svg{color:#fff}
+#run.blk{box-shadow:inset 0 0 0 14px #f2f3f5}
+/* edge drills: eyes on the dot, the cue flashes at the edge */
+#run.edge #ring{visibility:hidden}
+#fix{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}#fix i{display:block;width:20px;height:20px;border-radius:50%;background:var(--ink)}#fix span{position:absolute;top:36px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:17px;color:var(--mute)}
+#chip{position:absolute;display:none;width:min(26vw,26dvh);height:min(26vw,26dvh);border-radius:50%;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(44px,14vw,80px);line-height:1;color:#fff;text-transform:uppercase;white-space:nowrap}
+#chip svg{width:80%;height:80%}#chip.yel{color:#1d1a08}#chip.neu{color:var(--ink)}
+/* tap tests: faint lines between the answer areas */
+#guides{position:absolute;inset:0;display:none;pointer-events:none}#guides::before,#guides::after{content:'';position:absolute;background:currentColor;opacity:.16}
+#guides::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#guides::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}#guides .band{position:absolute}
+/* break between the drills of a session */
 #brk{display:none}
-#run.brk #brk{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;color-scheme:dark;font:500 15px/1.4 var(--font);color:rgba(255,255,255,.8);text-align:center}
-#brkmap svg{display:block;width:auto;max-width:78vw;height:clamp(120px,calc(100dvh - 590px),240px)}
-#run.brk #word,#run.brk #fb,#run.brk #rule{display:none}#run.brk #centre{gap:12px;padding-top:84px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
-#run.brk #tag{min-height:0;font-size:clamp(26px,8vw,40px)}
-#run.brk #clock{font-size:clamp(72px,22vw,120px)}
-@media(max-height:640px){#brkmap{display:none}}
-#stop svg,#pbtns svg{display:block;width:38px;height:38px;margin:0 auto}
-#paused{position:absolute;inset:0;z-index:4;background:#0b0c0e;color:#f2f3f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:100px 16px calc(110px + env(safe-area-inset-bottom))}
-#paused[hidden]{display:none}
-#pword{font:700 clamp(44px,13vw,72px)/1.1 var(--font)}
-#pword.num{font:400 clamp(96px,30vw,min(240px,40vh))/1 var(--mono);letter-spacing:-.03em}
-#pinfo{min-height:1.4em;font:500 16px/1.4 var(--mono);color:#a3a9b2}
-#pbtns{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;max-width:520px;margin:0 auto}
-#pbtns button{flex:1;min-height:60px;border-radius:999px;border:0;font:600 17px var(--font);background:#2a2d32;color:#f2f3f5}
-#pbtns #presume{flex:1.7;background:#f2f3f5;color:#111317}
-#pbtns button:focus-visible{outline:3px solid #ff7a33;outline-offset:3px}
-#run.paused #segs,#run.paused #rhead{z-index:5;color:#f2f3f5}
-#run.paused #stop{visibility:hidden}
-#run.yel #stop{background:rgba(255,255,255,.5);color:#1d1a08;box-shadow:inset 0 0 0 1.5px rgba(29,26,8,.45)}
+#run.brk #centre{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:90px 20px 100px}#run.brk #tag{position:static;font-size:32px}#run.brk #ring{position:static;transform:none;--d:130px}#run.brk #word,#run.brk #rule{display:none}
+#run.brk #brk{display:block;width:100%;max-width:340px}#brkmap .court{height:clamp(140px,calc(100dvh - 560px),240px);--cs:44px;margin-bottom:12px}#brktx{font-size:17px}
+/* paused */
+#paused{position:absolute;inset:0;z-index:4;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
+#pword{font-size:40px;line-height:1.1;font-weight:500}#pword.num{font-weight:800}
+#pring{width:min(84vw,40dvh);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center}
+#presume{width:50%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--onacc)}#presume svg{width:42%;height:42%}
+#pinfo{font-size:20px;min-height:1.4em}#pend{min-width:160px;min-height:64px;border-radius:32px;box-shadow:inset 0 0 0 3px var(--ink);font-size:20px}
+#run.framed{--d:min(76vw,46dvh,520px)}#run.framed #rhead{padding:22px 16px 0}
+@media(max-height:700px){#tag{font-size:32px}#skiphint{bottom:calc(28px + env(safe-area-inset-bottom))}}
+@media(max-height:560px){#tag{font-size:26px}#pring{width:150px}#paused{gap:12px}}
+/* hollow = an opposite call; lowc = a pale word on a pale page gets a dark edge */
+.hollow{color:transparent!important;-webkit-text-stroke:5px var(--hc)}#chip.hollow{-webkit-text-stroke-width:3px}
+.lowc{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}.phone .lowc{-webkit-text-stroke-width:2px}.hollow.lowc{-webkit-text-stroke:5px var(--ink)}
