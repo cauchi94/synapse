@@ -1,19 +1,41 @@
-/* page frame: header, tabs, full pages, the choice sheet */
-.wrap{max-width:var(--w);margin:0 auto;padding:max(12px,env(safe-area-inset-top)) var(--side) calc(84px + env(safe-area-inset-bottom))}
-.tab{display:none}.tab.show{display:block}
-.top{display:flex;align-items:center;gap:8px;min-height:56px;margin-bottom:12px}
-.top h1,.top h2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top .back{margin-left:-10px}.top>.icbtn:last-child,.top .acts .icbtn:last-child{margin-right:-8px}
-.acts{display:flex}
-.tpick{display:flex;align-items:center;gap:10px;min-height:44px;margin-right:auto;text-align:left}.tpick svg{width:22px;height:22px;flex:none}.tpick h1{flex:0 1 auto;white-space:normal;text-wrap:balance}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);padding:4px var(--side) calc(8px + env(safe-area-inset-bottom))}
+/* page frame: the court behind everything, tabs, full pages, sheets that follow the finger, rows */
+#court{position:fixed;inset:0;width:100%;height:100%;display:none}
+body[data-tab=home] #court,body.away #court{display:block}
+.wrap{position:relative;max-width:var(--w);margin:0 auto;padding:max(12px,env(safe-area-inset-top)) var(--side) 0}
+.tab{display:none}.tab.show{display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#tab-home,#tab-progress{height:calc(100dvh - max(12px,env(safe-area-inset-top)))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);padding:2px var(--side) calc(8px + env(safe-area-inset-bottom))}
 .tabbar .in{max-width:var(--w);margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
-.tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;font-size:13px;color:var(--mute)}
-.tabbar svg{width:26px;height:26px}.tabbar .on{color:var(--acc);font-weight:700}
-.full{position:fixed;inset:0;z-index:6;display:none;background:var(--bg);overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(var(--side),calc(50vw - var(--w)/2)) calc(20px + env(safe-area-inset-bottom))}
-.full.show{display:flex;flex-direction:column}.full>*{flex:none}
-#setup,#settings{z-index:8}#how,#guide,#history{z-index:9}#builder,#pick,#novoice,#summary{z-index:10}#onb{z-index:40}
-.foot{position:sticky;bottom:0;margin-top:auto!important;padding-top:20px;background:var(--bg);display:grid;gap:12px}
-.sheetbg{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}.sheetbg.show{display:flex}
-.sheet{width:100%;max-width:var(--w);max-height:88dvh;overflow:auto;background:var(--bg);padding:12px var(--side) calc(20px + env(safe-area-inset-bottom))}
-.sheet .top{margin-bottom:0}.sheet h2{font-size:20px}
+.tabbar button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:60px;font-size:13px;color:var(--mute)}
+.tabbar .f{display:none}.tabbar .on{color:var(--ink);font-weight:700}.tabbar .on .f{display:block}.tabbar .on .o{display:none}
+.wrap,.tabbar{transition:opacity .2s,transform .35s var(--out)}.away .wrap{opacity:0;visibility:hidden}.away .tabbar{opacity:0;visibility:hidden;transform:translateY(30px)}
+
+.top{display:flex;align-items:center;gap:4px;min-height:56px;flex:none}
+.top h1,.top h2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .back{margin-left:-10px}.top>.icbtn:last-child,.acts .icbtn:last-child{margin-right:-9px}.acts{display:flex}
+/* the big words are the tabs inside a page */
+.words{display:flex;gap:16px;margin-right:auto}.words button{font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.015em;color:var(--off);min-height:48px}.words [aria-pressed=true]{color:var(--ink)}
+
+.full{position:fixed;inset:0;z-index:6;display:none;background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(var(--side),calc(50vw - var(--w)/2)) calc(20px + env(safe-area-inset-bottom));outline:0}
+.full.show{display:flex;flex-direction:column;animation:page .22s var(--out)}@keyframes page{from{opacity:0;transform:translateY(10px)}}
+.full>*{flex:none}#settings{z-index:8}#guide,#history{z-index:9}#builder,#pick,#novoice,#summary{z-index:10}#onb{z-index:40}#sess{z-index:7}
+.foot{position:sticky;bottom:0;margin-top:auto;padding-top:20px;background:var(--bg);display:grid;gap:8px}
+
+.sheetbg{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;background:rgba(0,0,0,0);transition:background .24s,visibility 0s .24s}
+.sheetbg.show{visibility:visible;background:rgba(0,0,0,.45);transition:background .3s,visibility 0s}#optbg,#timebg{z-index:50}#ccbg{z-index:45}
+.sheet{display:flex;flex-direction:column;width:100%;max-width:var(--w);max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px 22px 0 0;padding:0 var(--side) calc(16px + env(safe-area-inset-bottom));outline:0;transform:translateY(102%);transition:transform .24s cubic-bezier(.4,0,1,1)}
+.show>.sheet{transform:none;transition:transform .42s cubic-bezier(.32,.72,0,1)}.sheet.drag{transition:none!important}
+.sheet>*{flex:none}.grab{display:block;width:100%;height:24px;touch-action:none}.grab::before{content:'';display:block;width:40px;height:5px;margin:0 auto;border-radius:3px;background:var(--line)}
+.sheet .top{touch-action:none}
+
+/* rows: no lines, no cards */
+.nrow{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:4px 0;text-align:left;position:relative}
+.nl{flex:1;display:block}label.nl{display:flex;align-items:center;gap:14px;align-self:stretch}.nl small{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.nv{color:var(--mute);flex:none}.nrow.on .nl{font-weight:700}.nrow:disabled{opacity:.4;cursor:default}
+.nrow:has(>.sw:not(:checked)) .ph{color:var(--mute)}
+.nopt{display:contents}.nopt button{display:flex;align-items:center;gap:8px;max-width:64%;text-align:right}.nopt .nv{color:var(--ink);font-weight:600;flex:0 1 auto}.nopt button::after{content:'';position:absolute;inset:0}
+.chev .ph{width:18px;height:18px;color:var(--mute)}.tick .ph{width:24px;height:24px}
+.tile{width:64px;height:52px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none}
+.empty{margin:auto 0}.empty p{margin:20px 0}
+#nosave{position:fixed;left:0;right:0;top:0;z-index:60;padding:max(14px,env(safe-area-inset-top)) 20px 14px;background:var(--ink);color:var(--bg);text-align:center}
+@media(max-width:350px){.words{gap:12px}.words button{font-size:22px}}

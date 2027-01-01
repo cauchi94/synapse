@@ -29,17 +29,6 @@ function defDist(c){if(c.periph)return 4;if(c.mode==='sequence')return 3;const G
 /* saved and built drills keep cfg.dist; levels, library drills and tests keep db.setup[id].dist */
 const ownCfg=d=>d.kind==='saved'||d.kind==='built';
 function distOf(d,c){const v=ownCfg(d)?+d.cfg.dist:+((db.setup[d.id]||{}).dist);return v>0?clampD(v):defDist(c)}
-/* the court from above, front at the top. mid = what stands in the middle; dist draws the line to the cone that is measured */
-const DEG=v=>arrowSvg(v),MARK={Up:0,Right:90,Down:180,Left:270,'Up right':45,'Down right':135,'Down left':225,'Up left':315};
-function courtHtml(geo,mid,dist){const P=geo.pts,row=!!(LAYOUTS[geo.G]&&LAYOUTS[geo.G].line),n=P.length,mx=row?50/n:16,my=15;
-  const ax=Math.max(.01,...P.map(p=>Math.abs(p.u[0]))),ay=Math.max(.01,...P.map(p=>Math.abs(p.u[1])));
-  const at=p=>[50+p.u[0]/ax*(50-mx),50-p.u[1]/ay*(50-my)],f=v=>v.toFixed(1)+'%';
-  const far=dist?P.reduce((a,p)=>p.u[1]-Math.abs(p.u[0]-.7)>a.u[1]-Math.abs(a.u[0]-.7)?p:a):null,[fx,fy]=far?at(far):[];
-  return(far?`<svg class="dist" aria-hidden="true"><line x1="50%" y1="50%" x2="${f(row?50:fx)}" y2="${f(fy)}"/></svg>`:'')+P.map(p=>{const[x,y]=at(p),s=`left:${f(x)};top:${f(y)}`+(row&&n>4?`;--cs:${Math.floor(88/n)*3}px`:'');
-    if(p.mark)return`<span class="mk" style="${s}">${p.mark in MARK&&geo.arrows?DEG(MARK[p.mark]):esc(p.mark)}</span>`;
-    return p.t?`<span class="cn" style="${s};background:${p.t.bg}" role="img" aria-label="${esc(p.t.col)}"></span>`:`<span class="cn miss" style="${s}" role="img" aria-label="No cone yet">?</span>`}).join('')+mid}
-const YOU='<span class="mid you" role="img" aria-label="You"></span>';
-function putCourt(el,c,mid=YOU,dist){const g=setupGeo(c);g.arrows=isArr(c);el.classList.toggle('inrow',!!(LAYOUTS[g.G]&&LAYOUTS[g.G].line));el.classList.toggle('many',g.pts.length>5);el.innerHTML=courtHtml(g,mid,dist)}
 const totalSec=g=>g.test?(+g.ready+g.sets*g.reps*2.4+(g.sets-1)*g.rest):(+g.ready+g.sets*g.work+(g.sets-1)*g.rest);
 const canTest=g=>g.mode!=='sequence';
 /* short time for links and rows: whole minutes */

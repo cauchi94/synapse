@@ -1,0 +1,63 @@
+/* ---------- a drill shows itself: a card gives a cue, and the ball (you) runs it on the court ---------- */
+const ZONE_AT={L:[-1,0],R:[1,0],F:[0,1],B:[0,-1],FL:[-.7071,.7071],FR:[.7071,.7071],BL:[-.7071,-.7071],BR:[.7071,-.7071]};
+/* the places of a drill for the court: cones in their colours, directions as arrows with a word where the arrow alone is not enough */
+function courtPlaces(c){const G=setupGeo(c),line=!!(LAYOUTS[G.G]&&LAYOUTS[G.G].line),n=G.pts.length;
+  return G.pts.map(({u,t,mark},i)=>{const x=line?(i-(n-1)/2)*Math.min(.5,1.9/(n-1)):u[0],y=line?.8:u[1];
+    return mark?{x,y,arrow:true,label:mark in DIR_WORDS?'':mark}:{x,y,rgb:t?hexRgb(t.bg):null,key:t&&t.k}})}
+const DIR_WORDS=Object.fromEntries(D8.map(k=>[D[k].say,1]));
+const nearestTo=(P,x,y)=>P.reduce((a,p)=>Math.hypot(p.x-x,p.y-y)<Math.hypot(a.x-x,a.y-y)?p:a);
+/* where one cue sends you; null = stay still */
+function cueTarget(P,c,q,rule){if(q.t==='hold')return null;
+  const colour=q.t==='colour'||(q.t==='multi'&&rule==='colour'),hit=colour&&P.find(p=>p.key===q.v);
+  if(hit)return q.opp?(p=>[p.x,p.y])(nearestTo(P,-hit.x,-hit.y)):[hit.x,hit.y];
+  if(q.t==='arrow'||q.t==='multi'){const d=q.t==='multi'?q.v2:q.v;if(D[d]){const[x,y]=rad(D[d].rot+(q.opp?180:0));return[x,y]}}
+  const z=answer(q,rule,c);return z?ZONE_AT[z.z]:null}
+/* one cue of a drill, outside a run. as: 'plain', 'hold' or 'opp' asks for that kind */
+function sampleCue(c,last,rule,as){if(as==='hold')return HOLD_CUE;
+  return makeCall(last,rule,c.mode==='sequence'?seqKind(c):null,prepare(as?{...c,nogo:false,opp:as==='opp'?'1':'0'}:c))}
+
+/* ---------- a cue as a small card, drawn like the full screen ---------- */
+const wordSize=t=>`min(${Math.min(t.length>1?46:60,86/Math.max(1,t.length*.7)).toFixed(1)}cqw,${t.length>2?56:78}cqh)`;
+function cardHtml(c,q,rule){if(q.t==='hold')return{cls:'str',html:'<b>HOLD</b>'};
+  const ink=q.bg?(q.dark?INK:'#fff'):'',hollow=q.opp&&!q.html,frame=q.opp&&q.t==='colour'&&!c.stroop&&q.bg;
+  let body=q.html||`<span class="${hollow?'hollow':''}${q.lowc?' lowc':''}" style="font-size:${wordSize(q.text)};${q.ink?`color:${q.ink};`:''}${hollow?`--hc:${q.ink||'#1f1814'}`:''}">${esc(q.text)}</span>`;
+  if(c.periph){const at=q.t==='arrow'?rad(D[q.v].rot+0):q.t==='colour'?(p=>p||[.7,.7])(EDGE_AT[SLOT.findIndex(k=>T[k].bg===q.bg)]):[.7,.7];
+    return{cls:'w',html:`<i class="dot"></i><span class="edge" style="left:${50+at[0]*36}%;top:${50-at[1]*36}%;${q.bg?`background:${q.bg};color:${ink}`:''}">${q.bg?'':q.html||`<span style="font-size:24cqmin">${esc(q.text)}</span>`}</span>`}}
+  if(rule)body=`<small>${RL[rule].toUpperCase()}</small>`+body;
+  return frame?{cls:'w',style:`box-shadow:inset 0 0 0 8cqw ${q.bg}`,html:body}:{cls:q.bg?'':'w',style:q.bg?`background:${q.bg};color:${ink}`:'',html:body}}
+const EDGE_AT=[[-.75,.75],[.75,.75],[-.75,-.75],[.75,-.75]];
+const putCard=(el,k)=>{el.className=el.dataset.base+' cue '+k.cls;el.style.cssText=k.style||'';el.innerHTML=k.html};
+/* the picture of a drill in a list: the cue that tells it apart from the others */
+function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'?coneList(LAYOUTS[layoutOf(c)].n):SLOT.map(k=>T[k]),a=L[0],b=L[1]||a;
+  const put=k=>`<span class="cue ${k.cls}"${k.style?` style="${k.style}"`:''} aria-hidden="true">${k.html}</span>`,col=t=>({t:'colour',v:t.k,bg:t.bg,dark:t.dark,text:t.col}),text=(t,v)=>({t:'number',text:t,bg:'',opp:+c.opp>0});
+  if(c.nogo&&['colour','arrow','mixed'].includes(m))return put(cardHtml(c,HOLD_CUE));
+  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0}));
+  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90)}));
+  if(m==='number')return put(cardHtml(c,text({parity:'7',size:'9',both:'42',cones:'3'}[c.numrule])));
+  if(m==='letter')return put(cardHtml(c,text({vowel:'E',half:'N',both:'O'}[c.letrule])));
+  if(m==='maths')return put(cardHtml(c,text('3+4')));
+  if(m==='multi')return put(cardHtml(c,{t:'multi',v:b.k,v2:'forward',bg:b.bg,dark:b.dark,html:arrowSvg(0)},'colour'));
+  const tint=t=>`background:${t.bg};color:${t.dark?INK:'#fff'}`;
+  if(m==='mixed')return put({cls:'quad',html:`<u style="${tint(b)}">${esc(b.col.slice(0,1))}</u><u>${arrowSvg(90)}</u><u>7</u><u>E</u>`});
+  const n=seqLen(c);return put({cls:'ban',html:isArr(c)?['right','forward','left','back','right'].slice(0,n).map(d=>`<u>${arrowSvg(D[d].rot)}</u>`).join(''):[...Array(n)].map((_,i)=>`<u style="${tint(L[i%L.length])}">${i+1}</u>`).join('')})}
+
+/* ---------- acting it out. Each court plays one drill at a time; starting another, or stop(), ends the one before. ---------- */
+const playing=new Map(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const stopActing=court=>{playing.delete(court);court.home()};
+async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me={},live=()=>playing.get(court)===me&&court.cv.clientWidth>0;playing.set(court,me);
+  card.dataset.base=card.dataset.base||card.className;court.home();card.style.visibility='hidden';
+  const c=prepare(c0),P=courtPlaces(c),go=p=>p&&court.run(p[0],p[1]);let last='';
+  await wait(calm()?0:delay);
+  for(let k=0;k<times;k++){if(!live())return;
+    const rule=c.mode==='multi'?(k%2?'arrow':'colour'):null,as=kinds&&kinds[k%kinds.length];
+    if(c.mode==='sequence'){const L=[];for(let i=0;i<seqLen(c);i++){const q=sampleCue(c,last);last=q.key;L.push(q)}
+      for(const q of L){if(!live())return;putCard(card,cardHtml(c,q));await wait(650)}
+      if(!live())return;putCard(card,cardHtml(c,{text:'GO',bg:''}));for(const q of L){if(!live())return;go(cueTarget(P,c,q));await wait(560)}}
+    else{const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);await wait(p?640:1100)}
+    if(!live())return;court.home();await wait(640)}}
+/* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
+function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;
+  court.size();court.lay(P,drop);court.far.to(k);court.scale.to(Math.min(1,.86/(x*k),court.h/330));court.measure=measure;
+  clearTimeout(court.soon);stopActing(court);card.dataset.base=card.dataset.base||card.className;card.style.visibility='hidden';
+  court.soon=setTimeout(()=>{court.measure=false;actOut(court,card,c,{...opt,delay:measure?0:delay})},measure?1100:0)}
+const unstage=court=>{clearTimeout(court.soon);stopActing(court)};

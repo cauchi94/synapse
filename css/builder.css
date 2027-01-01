@@ -1,6 +1,0 @@
-.bdots{display:flex;gap:7px}.bdots i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}.bdots i.on{background:var(--ink)}
-.berr{display:flex;align-items:center;gap:12px;margin:-24px 0 36px}.berr svg{width:24px;height:24px;flex:none}
-input.bad{box-shadow:inset 0 0 0 2px var(--ink)}
-#sesbody .nrow{min-height:73px}
-.sets{display:block;min-height:32px;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}
-.sesrow .icbtn svg{width:22px;height:22px}.sesrow .icbtn:disabled{visibility:hidden}.sesrow .icbtn:last-child{margin-right:-10px}

@@ -1,26 +1,24 @@
-/* ---------- Guide: visual cards built from the app's own mocks ---------- */
-const GDR=[['Reaction','React to what you see.',[[{mode:'colour'},'Colour: go to its cone','Phone filled with a colour'],[{mode:'arrow'},'Arrow: move that way','Phone showing an arrow']],''],
-  ['Decision','Work out where, then go.',[[{mode:'number',numrule:'parity',test:true},'7 is odd: go left','Phone showing the number 7, split left and right'],[{mode:'letter',letrule:'vowel',test:true},'Vowel: go left','Phone showing a letter, split left and right']],
-    '<p><b>Rules (odd/even, vowel/consonant, low/high)</b>: the call doesn\u2019t tell you where to go; you work it out first. Trains deciding, not just reacting.</p><p><b>Four cones</b>: two yes/no facts combine into one of four cones, always a square: front/back × left/right.</p><p><b>Maths</b>: a sum is shown; the answer\u2019s odd/even decides the side.</p>'],
-  ['Inhibition','Hold back, or go against your first instinct.',[[{mode:'colour',nogo:true},'HOLD: don\u2019t move','Phone with stripes and the word HOLD'],[{mode:'colour',stroop:true},'Go to the ink, not the word','Phone with a colour word printed in another colour'],[{mode:'arrow',opp:'0.25'},'Hollow: go the other way','Phone with a hollow arrow']],
-    '<p><b>Opposite</b>: a hollow arrow (or an outlined cue, or a colour frame instead of a full colour) means go the other way, with a low beep; the rule shows before each set.</p><p><b>No-go (striped HOLD)</b>: stay in stance, don\u2019t move. Trains not biting, as with a feint.</p><p><b>Misleading words</b>: the word names one colour but is printed in another; go to the ink.</p>'],
-  ['Memory','Hold a plan while you move.',[[{mode:'sequence',seqlen:'2'},'Do them in order after GO','Phone showing two colour names, then GO']],
-    '<p><b>Memory</b>: 2–5 colours, or 2–5 arrows, flash one after another, then GO: do them in order.</p>'],
-  ['Vision','Pick things up at the edge.',[[{mode:'colour',periph:true},'Eyes on the dot, cue at the edge','Phone with a centre dot and a small colour flash in a corner']],
-    '<p><b>Peripheral</b>: keep your eyes on the centre dot; the cue flashes briefly at the edge: a colour in its own cone\u2019s corner, an arrow at the edge it points to.</p>'],
-  ['Combined','Several cue types in one drill.',[[{mode:'multi'},'COLOUR: go to the colour','Phone with an arrow on a colour and the word COLOUR'],[{mode:'mixed'},'Each cue keeps its rule','Phone with four mixed cues']],
-    '<p><b>Follow the rule</b>: an arrow on a coloured screen; the word at the top says which counts, and it can switch.</p><p><b>Mixed cues</b>: colours, arrows, numbers and letters, each with its own rule.</p>']];
-function gMock(c,cap,alt){const f=document.createElement('figure'),p=document.createElement('div');p.setAttribute('role','img');p.setAttribute('aria-label',alt);
-  previewCue({...BASE,...c},p);if(c.periph)p.insertAdjacentHTML('beforeend','<i class="pdot"></i>');f.appendChild(p);
-  const fc=document.createElement('figcaption');fc.textContent=cap;f.appendChild(fc);return f}
-function renderGuide(){
-  putCourt($('gmapA'),{...BASE,mode:'colour',layout:'sq4'});putCourt($('gmapL'),{...BASE,mode:'colour',layout:'row4',shape:'line'});
-  const d=$('gdrills');d.innerHTML=GDR.map(([n,l,,more],i)=>`<div class="gcard"><h3>${n}</h3><p>${l}</p><div class="gvis" id="gm${i}"></div>${more?`<details><summary>More</summary>${more}</details>`:''}</div>`).join('');
-  GDR.forEach(([, ,ms],i)=>ms.forEach(([c,cap,alt])=>$('gm'+i).appendChild(gMock(c,cap,alt))));
-  const w=$('gways');w.innerHTML='';w.appendChild(gMock({mode:'colour'},'Cones: run to the cone','Phone showing a colour, the way it looks in a cones drill'));
-  w.appendChild(gMock({mode:'number',numrule:'parity',test:true},'Tap test: tap that side','Phone split into halves for a tap test'));
-  $('gladder').innerHTML=LEVELS.map((l,i)=>`<i class="${i+1<db.level?'done':i+1===db.level?'cur':''}" style="height:${18+i*9}%"></i>`).join('');
-  $('gladder').setAttribute('aria-label',`Level ladder: you are on level ${db.level} of 10`);
-  $('ladder').innerHTML=LEVELS.map((l,i)=>`<tr><td>${i+1}</td><td>${l.name}</td><td>${l.adds}</td></tr>`).join('');
-  $('glevel').textContent=`You are on level ${db.level}. Two sharp sessions in a row move you up.`}
-const openGuide=()=>{renderGuide();showPage('guide')};$('guback').onclick=()=>hidePage('guide');
+/* ---------- how it works: each idea acted out on the court, one at a time ---------- */
+const GUIDE=[
+  ['You stand in the middle','Lay the cones around you. Prop the phone up where you can see it.',{}],
+  ['A colour: run to its cone','Touch the cone with your foot, then back to the middle.',{}],
+  ['An arrow: go that way','No cones needed.',{mode:'arrow'}],
+  ['A number or a letter has a rule','Here odd goes left and even goes right.',{mode:'number'}],
+  ['Hollow: go the other way','A cue drawn as an outline means the opposite.',{mode:'arrow'},['opp']],
+  ['HOLD: stay still','It trains you not to jump at everything.',{},['plain','hold']],
+  ['The word can lie','Go to the colour of the ink, not the word.',{stroop:true}],
+  ['At the edge: eyes on the dot','The cue flashes at the side for a moment.',{periph:true}],
+  ['A row of cues: remember the order','Wait for GO, then run them all.',{mode:'sequence',seqkind:'colour'}],
+  ['Follow the rule','The word on top says what counts: the colour or the arrow.',{mode:'multi'}],
+  ['Tap tests','Tap where you would run. Your phone adds a little delay, so compare with your own times.',{test:true}],
+  ['Ten levels','After a drill, say how many you got wrong. Two sharp sessions in a row open the next level.',{mode:'mixed'}],
+  ['Sharpness, 0 to 100','How right and how fast your tap tests are. One bad day barely moves it, and a day off never does.',{test:true}]];
+const gCourt=new Court($('gcourt'),{maxw:380,cy:.6});let gAt=0;
+function guideTo(i){gAt=i;const[t,l,x,kinds]=GUIDE[i],c={...BASE,...x};$('gtitle').textContent=t;$('gline').textContent=l;$('gcount').textContent=`${i+1} of ${GUIDE.length}`;$('gnext').textContent=i===GUIDE.length-1?'Done':'Next';
+  if(!x.stroop&&isColLay(c)&&db.cones.length>=4)c.layout='sq4';stage(gCourt,$('gcard'),c,{kinds,drop:!i,times:5})}
+function openGuide(){gCourt.clear();showPage('guide');guideTo(0)}
+const closeGuide=()=>{unstage(gCourt);hidePage('guide')};
+$('guback').onclick=()=>gAt?guideTo(gAt-1):closeGuide();$('gnext').onclick=()=>gAt<GUIDE.length-1?guideTo(gAt+1):closeGuide();
+{let x0=null;const g=$('gstage');g.style.touchAction='pan-y';g.onpointerdown=e=>{x0=e.clientX;grip(g,e)};
+  g.onpointermove=e=>{if(x0!=null){gCourt.yaw.jump((x0-e.clientX)/210);gCourt.wake()}};
+  g.onpointerup=g.onpointercancel=e=>{if(x0==null)return;const dx=e.clientX-x0,n=gAt+(dx<-60?1:dx>60?-1:0);x0=null;gCourt.yaw.to(0);gCourt.wake();if(e.type==='pointerup'&&n!==gAt&&GUIDE[n])guideTo(n)}}
