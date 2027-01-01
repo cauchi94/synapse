@@ -261,6 +261,45 @@ test.describe('running', () => {
   });
 });
 
+test.describe('progress', () => {
+  const DAY = 864e5, run = (ago, avg, acc = 1) => ({t: Date.now() - ago * DAY, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg, best: avg - 60, acc, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[avg, 1, 0]]});
+  const steady = page => page.evaluate(() => steady('t-react'));
+
+  test('Sharpness: a day off changes nothing, a bad day only a little', async ({page}) => {
+    const good = [9, 8, 7, 6, 5, 4, 3].map(d => run(d, 400));
+    await open(page, {db: {onboarded: true, hist: good}});
+    const before = await steady(page), bad = await page.evaluate(r => { db.hist.push(r); return score(r); }, run(0, 900, .5));
+    expect(before).toBe(await page.evaluate(() => score(db.hist[0])));
+    const after = await steady(page);
+    expect(after).toBeLessThan(before);
+    expect(before - after).toBeLessThanOrEqual(Math.ceil((before - bad) / 5));
+    // a run stopped before its first set ended, and another test, leave it alone
+    await page.evaluate(r => db.hist.push({...r, done: 0}, {...r, key: 't-other'}), run(0, 900, 0));
+    expect(await steady(page)).toBe(after);
+  });
+
+  test('the chart shades your usual range, and the page still fits', async ({page}) => {
+    await open(page, {db: {onboarded: true, hist: [40, 30, 20, 9, 6, 3, 1].map((d, i) => run(d, 480 - 12 * i))}});
+    await tab(page, 'progress');
+    await expect(page.locator('#prog')).toContainText(/Sharpness \d+, up \d+ in 30 days/);
+    await expect(page.locator('#trend .usual')).toHaveCount(1);
+    await expect(page.locator('#trend p')).toHaveText(/your usual range, \d+–\d+ ms/);
+    expect(await page.locator('html').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    await page.click('#phist');
+    await expect(page.locator('#week .wk')).toHaveAttribute('aria-label', /Last 5 weeks: trained on \d+ days/);
+    await expect(page.locator('#histbody')).toContainText('Since your first run');
+  });
+
+  test('a fast run with many wrong taps does not block "your fastest yet"', async ({page}) => {
+    await open(page, {db: {onboarded: true, hist: [run(3, 250, .3), run(2, 450)]}});
+    const pb = await page.evaluate(() => {
+      const t = TESTS[0]; drill = {...testDrill(t), id: 't-react'}; cfg = {...drill.run, test: true, sets: 1}; setsDone = 1; early = 0; ses = null;
+      trials = [{rt: 400, ok: true, hold: false, z: 'FL', hex: ''}]; finish(true); return db.hist.at(-1).pb;
+    });
+    expect(pb).toBe(true);
+  });
+});
+
 test.describe('offline', () => {
   const ready = async page => { await page.goto(site.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); };
   // A new version of the app: changed js/main.js, and an index.html that names it.
