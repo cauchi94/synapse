@@ -17,6 +17,7 @@ const hexRgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255
 let theme={};
 const courts=[];
 function readTheme(){const d=document.createElement('i'),g=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+  d.style.setProperty('transition','none','important');/* with reduced motion everything fades for 10 ms, and the colour read would be the one before */
   document.body.append(d);
   for(const k of['bg','ink','line','acc','onacc']){d.style.color=`var(--${k})`;g.fillStyle=getComputedStyle(d).color;g.fillRect(0,0,1,1);theme[k]=[...g.getImageData(0,0,1,1).data].slice(0,3)}
   d.remove();theme.dark=theme.bg[0]<90;courts.forEach(c=>c.wake())}
@@ -33,8 +34,8 @@ class Court{
   /* centre: 'puck' (the Start button), 'ball' (you) or none; maxw = widest the court is drawn for; feet = a ring under every place */
   constructor(cv,o={}){Object.assign(this,{centre:'ball',maxw:380,feet:false},o);this.cv=cv;this.g=cv.getContext('2d');this.slots=[];
     this.pitch=new Spring(HOME_PITCH,90);this.yaw=new Spring(0,120);this.scale=new Spring(1,90);this.cy=new Spring(o.cy||.5,90);
-    this.far=new Spring(1,200,.7);this.puckR=new Spring(.33,120);this.puckH=new Spring(.13,500,.6);this.youX=new Spring(0,150,.9);this.youY=new Spring(0,150,.9);this.ring=new Spring(0,60);
-    this.springs=[this.pitch,this.yaw,this.scale,this.cy,this.far,this.puckR,this.puckH,this.youX,this.youY,this.ring];
+    this.far=new Spring(1,200,.7);this.puckR=new Spring(.33,120);this.puckH=new Spring(.13,500,.6);this.youX=new Spring(0,150,.9);this.youZ=new Spring(0,260,.7);this.youY=new Spring(0,150,.9);this.ring=new Spring(0,60);
+    this.springs=[this.pitch,this.yaw,this.scale,this.cy,this.far,this.puckR,this.puckH,this.youX,this.youY,this.youZ,this.ring];
     this.txt='';this.arc=null;this.arcEvery=0;this.measure=false;this.off=false;courts.push(this);
     new ResizeObserver(()=>this.size()).observe(cv);this.size()}
   size(){const d=Math.min(2.5,devicePixelRatio||1),w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return;
@@ -114,7 +115,7 @@ class Court{
         g.fillStyle=g.strokeStyle=`rgb(${col.map(q=>Math.min(255,q*m+shine)|0)})`;
         const A=R[b][i],B=R[b][i+1],C=R[b+1][i+1],E=R[b+1][i];g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.lineTo(C[0],C[1]);g.lineTo(E[0],E[1]);g.closePath();g.fill();g.stroke()}}
     if(theme.dark&&col.every(v=>v<70)){this.path(R[1]);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.stroke()}}/* a black cone on the dark page */
-  ball({X,Y}){const g=this.g;this.shadow(X,Y,.09,0);const p=this.flat(X,Y,.1),r=.1*p[2],D=theme.dark,b=g.createRadialGradient(p[0]-r*.35,p[1]-r*.45,r*.08,p[0],p[1],r);
+  ball({X,Y}){const g=this.g;this.shadow(X,Y,.09,0);const p=this.flat(X,Y,.1+Math.max(0,this.youZ.x)),r=.1*p[2],D=theme.dark,b=g.createRadialGradient(p[0]-r*.35,p[1]-r*.45,r*.08,p[0],p[1],r);
     b.addColorStop(0,D?'#fff':'#8a817a');b.addColorStop(.35,D?'#eee6df':'#3a322d');b.addColorStop(1,D?'#9a9089':'#120d0a');g.fillStyle=b;g.beginPath();g.arc(p[0],p[1],r,0,7);g.fill()}
   /* the Start button. In a countdown the same puck carries the number and a ring of the time left. */
   puck(){const g=this.g,r=this.puckR.x,h=Math.max(.01,this.puckH.x),A=this.off?theme.line.map(v=>theme.dark?v*1.1:v*.92):theme.acc,s0=this.flat(.06,-.05,0),Q=r*1.3*s0[2];
@@ -126,11 +127,14 @@ class Court{
     t.addColorStop(0,rgbCss(A.map(v=>Math.min(255,v*1.06+8))));t.addColorStop(1,rgbCss(A));g.fillStyle=rgbCss(A.map(v=>v+(255-v)*.3));g.fill();this.path(this.disc(0,0,r*.955,h));g.fillStyle=t;g.fill();
     g.save();g.translate(c[0],c[1]);g.scale(1,.35+.65*this.sp);g.fillStyle=g.strokeStyle=rgbCss(this.off?theme.ink:theme.onacc);g.lineCap=g.lineJoin='round';
     if(this.txt==='✓'){g.lineWidth=R*.13;g.beginPath();g.moveTo(-R*.34,R*.02);g.lineTo(-R*.08,R*.27);g.lineTo(R*.36,-R*.24);g.stroke()}
-    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>2?.78:1.15):R*.4}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
+    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>3?.64:this.txt.length>2?.78:1.15):R*.4}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
       g.fillText(this.txt,0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
     if(this.arc){g.lineWidth=R*.07;g.beginPath();g.arc(0,0,R*.86,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(this.arc(),0,1));g.stroke()}g.restore()}
   /* you run to a place and stop just short of its cone; home() is the middle */
   run(x,y){const k=this.far.x,l=Math.hypot(x,y),q=l?(l*k-.25)/l:0;this.youX.to(x*q);this.youY.to(y*q);this.wake()}
+  /* an exercise on the spot, and standing still where you are */
+  bob(){if(!calm()){this.youZ.v=5;this.wake()}}
+  stop(){this.youX.to(this.youX.x);this.youY.to(this.youY.x);this.wake()}
   home(){this.youX.to(0);this.youY.to(0);this.wake()}
   /* a cone that is tapped hops */
   hop(px,py){const c=this.slots.find(o=>o.at&&o.s.x>.5&&Math.hypot(o.at[0]-px,o.at[1]-py)<34);if(c&&!calm()){c.z.v=3.4;this.wake()}return!!c}

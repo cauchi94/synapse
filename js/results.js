@@ -13,11 +13,11 @@ const score=r=>r.avg==null||r.acc==null?null:Math.round(100*r.acc*(.5+.5*Math.mi
 function steady(key,to=Infinity){const days=new Map();
   db.hist.forEach(e=>{if(!e.test||e.key!==key||e.t>to||e.acc==null||!(e.done>=1))return;const d=new Date(e.t).toDateString();days.set(d,[...(days.get(d)||[]),score(e)??0])});
   let s=null,n=0;for(const a of days.values()){const v=a.reduce((x,y)=>x+y,0)/a.length;n++;s=s==null?v:s+(v-s)*Math.max(.2,1/n)}return s==null?null:Math.round(s)}
-function finish(stopped){halt();
+function finish(stopped){const took=Math.round((rnow()-runT0)/1000);halt();
   const rec={t:Date.now(),key:drill.id,name:drill.name,level:drill.level||null,test:!!cfg.test,sets:cfg.sets,done:setsDone};
   if(cfg.test){Object.assign(rec,stats(trials),{tr:trials.map(x=>[x.rt==null?-1:Math.round(x.rt),x.ok?1:0,x.hold?1:0,x.z,x.hex]),early});
     rec.score=score(rec);const prev=db.hist.filter(e=>e.test&&e.key===rec.key&&e.avg!=null&&e.acc>=.8);rec.pb=rec.avg!=null&&rec.acc>=.8&&rec.done>=1&&prev.length>0&&rec.avg<Math.min(...prev.map(e=>e.avg))}
-  else rec.calls=calls;
+  else if(cfg.mode==='timer')Object.assign(rec,{timer:true,secs:took});else rec.calls=calls;
   db.hist.push(rec);if(db.hist.length>400)db.hist=db.hist.slice(-400);persist();
   if(!ses){showSummary(rec);return}
   ses.recs.push(rec);if(stopped!==true&&ses.i<ses.items.length-1){const o=ses.items[++ses.i];start(o.d,o.c,true)}else showSesSummary()}
@@ -44,7 +44,8 @@ function repMap(tr){const R=180,C=195,P=tr.filter(x=>!x.hold&&x.z in ZANG),top=M
 const info=(l,v)=>`<div class="nrow"><span class="nl">${l}</span><span class="nv">${v}</span></div>`;
 const stoppedTx=rec=>rec.done<rec.sets?`Stopped after ${rec.done} of ${rec.sets} sets`:'';
 const more=h=>`<details><summary>More details${ICON('down')}</summary>${h}</details>`;
-function showSummary(rec){if(!rec.test){
+function showSummary(rec){if(rec.timer){openSummary(`<div><h1>${rec.done<rec.sets?'Stopped':'Done'}</h1><p class="hero" style="margin-top:20px" role="text" aria-label="${mmss(rec.secs)} minutes">${mmss(rec.secs)}<small>min</small></p><p style="margin-top:8px">${rec.done<rec.sets?`${rec.done} of ${rec.sets} sets`:`All ${rec.sets} sets`}</p></div>${endRow()}`,()=>start(drill,cfg));return}
+  if(!rec.test){
     openSummary(`<h1>Most misses in a set?</h1>${stoppedTx(rec)?`<p class="mute">${stoppedTx(rec)}</p>`:''}<div class="rate" id="worst">${MISS.map((v,i)=>`<button data-w="${i}">${v}</button>`).join('')}</div>${endRow(true)}`,()=>start(drill,cfg));
     /* one answer and you are done */
     $('worst').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;rate(rec,+b.dataset.w);$('sumdone').click()};return}
@@ -53,6 +54,6 @@ function showSummary(rec){if(!rec.test){
     ${go.length?repMap(tr):''}${more(`${info('Sharpness, this run',`${score(rec)??0} of 100`)}${sh!=null?info('Sharpness',`${sh} of 100`):''}${info('Fastest',rec.best!=null?rec.best+' ms':'None')}${t.lo!=null?info('Your usual range',`${t.lo}–${t.hi} ms`):''}${info('Wrong way',rec.wrong)}${info('Too slow',rec.miss)}${rec.holds?info('Moved on HOLD',`${rec.holdErr} of ${rec.holds}`):''}${rec.early?info('Too early',rec.early):''}`)}${endRow()}`,()=>start(drill,cfg));
   if(rec.avg!=null)rollTo($('summs').firstChild,rec.avg,999)}
 /* after a session: one row per drill; cone drills are rated here, all in one place */
-function showSesSummary(){const S=ses,cones=S.recs.some(x=>!x.test),nm=i=>shortName(S.items[i].d);
-  openSummary(`<h1>${cones?'Most misses in a set?':'Session done'}</h1>${S.recs.length<S.items.length||S.recs.some(x=>x.done<x.sets)?`<p class="mute">Stopped after ${S.recs.length} of ${S.items.length} drills</p>`:''}<div class="ses">${S.recs.map((x,i)=>`<div class="nrow">${nl(nm(i),`${x.done} of ${x.sets} sets`)}${x.test?`<span class="nv">${x.avg!=null?x.avg+' ms':'None right'}</span>`:`<span class="seg" data-r="${i}" role="group" aria-label="Most misses in ${esc(nm(i))}">${MISS.map((v,w)=>`<button class="key" data-w="${w}" aria-pressed="false">${v}</button>`).join('')}</span>`}</div>`).join('')}</div>${endRow()}`,()=>runSession(S.x));
+function showSesSummary(){const S=ses,cones=S.recs.some(x=>!x.test&&!x.timer),nm=i=>shortName(S.items[i].d);
+  openSummary(`<h1>${cones?'Most misses in a set?':'Session done'}</h1>${S.recs.length<S.items.length||S.recs.some(x=>x.done<x.sets)?`<p class="mute">Stopped after ${S.recs.length} of ${S.items.length} drills</p>`:''}<div class="ses">${S.recs.map((x,i)=>`<div class="nrow">${nl(nm(i),`${x.done} of ${x.sets} sets`)}${x.timer?`<span class="nv">${mmss(x.secs)} min</span>`:x.test?`<span class="nv">${x.avg!=null?x.avg+' ms':'None right'}</span>`:`<span class="seg" data-r="${i}" role="group" aria-label="Most misses in ${esc(nm(i))}">${MISS.map((v,w)=>`<button class="key" data-w="${w}" aria-pressed="false">${v}</button>`).join('')}</span>`}</div>`).join('')}</div>${endRow()}`,()=>runSession(S.x));
   $('sumbody').querySelectorAll('.seg').forEach(g=>{g.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;rate(S.recs[+g.dataset.r],+b.dataset.w);[...g.children].forEach(y=>y.setAttribute('aria-pressed',String(y===b)))}})}

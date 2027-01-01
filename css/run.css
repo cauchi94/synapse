@@ -14,7 +14,7 @@
 #tag{position:absolute;left:20px;right:20px;bottom:calc(50% + var(--d)/2 + 20px);font-size:40px;line-height:1.1;font-weight:500;text-wrap:balance}
 #fb,#rule,#skiphint{position:absolute;left:20px;right:20px;top:calc(50% + var(--d)/2 + 20px);font-size:24px;line-height:1.25}
 #skiphint{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));font-size:20px}
-#fb:empty,#sub:empty{display:none}#sub{position:absolute;left:20px;right:20px;top:calc(50% + var(--d)/2 + 8px);font-size:clamp(40px,13vw,64px);line-height:1;font-weight:800;text-transform:uppercase}
+#fb:empty,#sub:empty{display:none}#sub{position:absolute;left:20px;right:20px;top:calc(50% + var(--d)/2 + 8px);white-space:nowrap;font-size:min(clamp(40px,13vw,64px),calc((100vw - 40px)/var(--sl,1)));line-height:1;font-weight:800;text-transform:uppercase}
 /* countdown and rest: the court behind shows through, and the number stands on the button in its middle */
 #run.idle{background:none}#run.idle #ring{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#run.idle #secs{display:none}
 #run.idle #tag{bottom:auto;top:calc(max(20px,env(safe-area-inset-top)) + 72px);font-weight:700;letter-spacing:-.02em}#run.idle #rule{top:calc(max(20px,env(safe-area-inset-top)) + 122px);font-size:22px}
@@ -33,6 +33,13 @@
 #guides::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#guides::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}#guides .band{position:absolute}
 /* break between the drills of a session: what comes next, and the cones glide to where they go */
 #brktx{display:none}#run.brk #brktx{display:block;position:absolute;left:20px;right:20px;top:calc(max(20px,env(safe-area-inset-top)) + 124px);font-size:20px;line-height:1.3;text-wrap:balance}#run.brk #rule{display:none}
+/* an interval timer: the exercise above the clock, and more rest within reach */
+/* a second line under the cue: the ring makes room for it above the Pause button */
+#run:has(#sub:not(:empty)){--d:min(84vw,40dvh,480px)}#run:has(#sub:not(:empty)) #centre{transform:translateY(-5dvh)}
+#run.tm #secs{display:none}#run.tm #clock{font-size:calc(var(--d)*var(--cs,.58))}#tag small{display:block;font-size:24px;letter-spacing:0;font-weight:400;margin-top:6px}#run.tm #sub{text-transform:none;font-size:min(36px,10vw);font-weight:600}#clock small{display:block;font-size:.2em;letter-spacing:0;font-weight:600;text-transform:none;margin-top:.2em}
+#run.tm:not(.idle) #tag{font-weight:700;letter-spacing:-.02em}
+#run.tm #brktx{font-size:26px}
+#more15{position:absolute;z-index:3;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));width:132px;margin-left:-66px;min-height:60px;font-size:22px}
 /* paused */
 #paused{position:absolute;inset:0;z-index:4;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
 #pword{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.02em}#pword.num{font-weight:800}

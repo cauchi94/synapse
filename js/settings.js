@@ -26,6 +26,6 @@ $('go-backup').onclick=()=>setPage('backup');$('go-guide').onclick=()=>openGuide
 /* backup */
 let clearArm=false;
 $('bcopy').onclick=async()=>{const t=JSON.stringify(db);try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Copied'}catch(e){$('bpaste').value=t;$('bpaste').select();$('bmsg').textContent='This phone blocked the copy. Your backup is in the box: select and copy it.'}};
-$('brest').onclick=()=>{try{const d=JSON.parse($('bpaste').value);if(!d||!Array.isArray(d.hist)||!Array.isArray(d.saved))throw 0;db={...db,...d};fixSessions();fixDrafts();syncCustom();applyCones();$('bmsg').textContent=persist()?'Restored':NOSAVE;fillQuick();renderSettings();layShelf()}catch(e){$('bmsg').textContent='That is not a backup. Nothing changed.'}};
+$('brest').onclick=()=>{try{const d=JSON.parse($('bpaste').value);if(!d||!Array.isArray(d.hist)||!Array.isArray(d.saved))throw 0;db={...db,...d};fixSessions();fixDrafts();fixTimers();syncCustom();applyCones();$('bmsg').textContent=persist()?'Restored':NOSAVE;fillQuick();renderSettings();layShelf()}catch(e){$('bmsg').textContent='That is not a backup. Nothing changed.'}};
 $('bclear').onclick=()=>{if(!clearArm){clearArm=true;$('bclear').textContent='Tap again to delete all';setTimeout(()=>{clearArm=false;$('bclear').textContent='Clear history'},3000);return}
   db.hist=[];persist();clearArm=false;$('bclear').textContent='Clear history';$('bmsg').textContent='History deleted'};

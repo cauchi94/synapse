@@ -3,7 +3,7 @@ const big=new Court($('court'),{centre:'puck',maxw:430}),low=()=>innerHeight<720
 /* the drills a swipe away: your level, what you ran last, what you saved, then a few to try. The order only changes after a run. */
 const QUICK=6,SUGGEST=['l-arr','l-odd','l-nogo','l-memcol','l-per'];
 let quick=[];
-const keyDrill=k=>{const t=TESTS.find(x=>x.id===k);if(t)return testDrill(t);return itemDrill({kind:/^prog-/.test(k)?'prog':'lib',id:k})||itemDrill({kind:'saved',id:k})};
+const keyDrill=k=>{const t=TESTS.find(x=>x.id===k);if(t)return testDrill(t);return itemDrill({kind:/^prog-/.test(k)?'prog':/^i-/.test(k)?'timer':'lib',id:k})||itemDrill({kind:'saved',id:k})};
 const sameDrill=(a,b)=>a.kind===b.kind&&a.id===b.id;
 function fillQuick(){const L=[],add=d=>{if(d&&!d.cfg.test&&L.length<QUICK&&!L.some(x=>sameDrill(x,d)||shortName(x)===shortName(d)))L.push(d)},cur=curDrill();
   add(levelDrill(db.level));add(cur);for(let i=db.hist.length-1;i>=0&&L.length<QUICK-2;i--)if(!db.hist[i].test)add(keyDrill(db.hist[i].key));

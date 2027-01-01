@@ -1,6 +1,6 @@
 function runSession(x){const items=sesRuns(x);if(!items.length)return;ses={x,items,i:0,recs:[],t0:Date.now()};start(items[0].d,items[0].c,true)}
 /* break screen: what comes next. When the cones have to move, they glide to their new places on the court behind. */
-const setKey=o=>o.c.test||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
+const setKey=o=>o.c.test||o.c.mode==='timer'||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
 function breakInfo(){const o=ses.items[ses.i],k=setKey(o),prev=ses.items.slice(0,ses.i).map(setKey).filter(Boolean).pop();
   $('brktx').textContent=(ses.i&&k&&k!==prev?`Move your cones: ${fmtM(o.c.dist)} away. `:'')+(o.c.test?'On the phone: tap toward where you would go. ':'')+ruleLine(o.c)+'.';$('run').classList.add('brk')}
 let startNo=0;
@@ -10,12 +10,13 @@ async function start(d,c,inSes){const my=++startNo;if(!inSes)ses=null;const brk=
   try{if(ac&&ac.state==='closed')ac=null;ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=soundCut;
     await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){ac=null}
   if(my!==startNo)return;/* a second tap on Start took over */
-  running=true;keepAwake();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
+  running=true;runT0=rnow();keepAwake();const tm=cfg.mode==='timer';$('run').classList.toggle('tm',tm);if(tm)timerStart();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
   segInit();stopLabel();secTick();
-  cfg.ready=Math.min(+cfg.ready||0,readyCap());
+  cfg.ready=tm&&cfg.warm?0:Math.min(+cfg.ready||0,readyCap());
   if(ses){breakInfo();const m=`Drill ${ses.i+1} of ${ses.items.length}`;if(brk)say('Next: '+shortName(d).replace(/\s*\/\s*/g,' ').replace(/\+/g,'and'));
     countdown(brk?ses.x.brk:Math.max(3,cfg.ready),m,shortName(d),()=>runSet(1),brk?'rest':true);return}
   if(!cfg.ready&&oppRule(cfg)){$('run').classList.add('idle');courtCount('ready',1,rnow()+1000);big.txt='';idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
+  if(tm&&cfg.ready)say('First, '+timerNext('First',0).b.name);
   countdown(cfg.ready,`Set 1 of ${cfg.sets}`,'Get ready',()=>runSet(1),true)}
 function secTick(){if(!running)return;if(document.hidden)pauseRun();if(inSet&&setEnd)arc((setEnd-rnow())/cfg.work/1000);$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):'';later(secTick,200)}
 /* Pause. A tap-test set is timed to the millisecond, so it can only be stopped; its get ready and rest can be paused. */

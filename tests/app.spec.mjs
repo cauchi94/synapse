@@ -423,6 +423,153 @@ test.describe('running', () => {
   });
 });
 
+test.describe('on the move', () => {
+  const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+  const openDrill = async (page, name) => { await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: name}).click(); };
+
+  test('Move calls: each cue says a move that fits the way, never twice in a row', async ({page}) => {
+    await open(page);
+    const bad = await page.evaluate(() => {
+      const out = [], run = x => { const g = prepare({...BASE, moves: true, ...x}); let last = '', was = '';
+        for (let i = 0; i < 400; i++) { const q = makeCall(last, null, null, g); last = q.key; if (q.t === 'hold') { if (q.sub) out.push('hold moves'); continue; }
+          const [x1, y] = wayOf(q, g); if (!q.sub || q.sub === was) out.push(['same', q.sub]); was = q.sub;
+          if (q.sub === 'Backpedal' && y > -.3) out.push(['backpedal', q.key]); if (q.sub === 'Shuffle' && Math.abs(x1) < .3) out.push(['shuffle', q.key]);
+          if (!q.opp && !g.stroop && !/^[\w ]+, [\w ]+$/.test(q.speak)) out.push(q.speak); } };
+      run({mode: 'colour'}); run({mode: 'colour', opp: '0.5', nogo: true}); run({mode: 'colour', layout: 'row3', shape: 'line'}); run({mode: 'arrow', dirs: 8}); run({mode: 'arrow', opp: '0.5'}); run({mode: 'colour', stroop: true});
+      return out; });
+    expect(bad).toEqual([]);
+  });
+
+  test('Work, then react: the exercise first, then the cue, and the picked exercise is kept', async ({page}) => {
+    await quiet(page); await open(page, {clock: true});
+    await openDrill(page, 'Work, then react');
+    await page.click('#shopts [data-o="ex"]'); await page.click('#optlist [data-v="squat"]');
+    await page.click('#shstart'); await running(page); await page.clock.runFor(6000);
+    await expect(page.locator('#word')).toHaveText('Squats');
+    const seen = []; for (let i = 0; i < 60; i++) { await page.clock.runFor(500); const w = await page.evaluate(() => inSet ? document.getElementById('word').textContent : ''); if (w && w !== seen.at(-1)) seen.push(w); }
+    expect(seen.length).toBeGreaterThan(4);
+    seen.forEach((w, i) => expect(w === 'Squats').toBe(i % 2 === (seen[0] === 'Squats' ? 0 : 1)));
+    expect((await store(page)).setup['l-ex'].ex).toBe('squat');
+  });
+
+  test('Change of mind: a second cue on the way, always to another place', async ({page}) => {
+    await quiet(page); await open(page, {clock: true});
+    const same = await page.evaluate(() => { let n = 0; for (const x of [{}, {opp: '0.25'}, {layout: 'line2'}, {mode: 'arrow', opp: '0.5'}]) { const g = prepare({...BASE, flip: true, ...x}), P = courtPlaces(g);
+      for (let i = 0; i < 200; i++) { const q = makeCall('', null, null, g), q2 = flipCue(q, g); if (!q2 || String(cueTarget(P, g, q)) === String(cueTarget(P, g, q2))) n++; } } return n; });
+    expect(same).toBe(0);
+    await openDrill(page, 'Change of mind'); await page.click('#shstart'); await running(page);
+    let turns = 0, was = ''; for (let i = 0; i < 400 && turns < 2; i++) { await page.clock.runFor(200); const t = await page.evaluate(() => inSet ? document.getElementById('tag').textContent : ''); if (t === 'Change' && was !== t) turns++; was = t; }
+    expect(turns).toBe(2);
+  });
+
+  test('the builder saves the new rules; a move call and an edge cue exclude each other', async ({page}) => {
+    await open(page);
+    await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click('#bbody [data-v="arrow"]'); await page.click('#bnext');
+    await page.click('#sw-periph'); await page.click('#sw-moves'); await expect(page.locator('#sw-periph')).not.toBeChecked();
+    await page.click('#sw-flip'); await page.click('#bbody [data-o="ex"]'); await page.click('#optlist [data-v="mix"]');
+    await lastStep(page); await page.click('#bsave');
+    const {cfg: c} = (await store(page)).saved[0];
+    expect([c.moves, c.flip, c.ex, c.periph, c.work]).toEqual([true, true, 'mix', false, 40]);
+  });
+});
+
+test.describe('interval timer', () => {
+  const B = (name, x) => ({name, by: 'time', work: 20, reps: 5, pace: 0, sets: 1, rest: 10, ...x});
+  const T = {id: 'i-1', name: 'Mine', warm: 30, cool: 30, rounds: 2, brk: 60, blocks: [B('Burpees', {sets: 2}), B('Squats', {by: 'reps', pace: 2}), B('Lunges', {by: 'reps'})]};
+  const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+  const tag = page => page.evaluate(() => document.getElementById('tag').firstChild?.textContent || '');
+  const start = async page => { await yours(page); await page.click('#ivlist [data-iv]'); await page.click('#ivgo'); await running(page); };
+  const tapRun = page => page.evaluate(() => document.getElementById('run').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true})));
+
+  test('+ makes one: sets, reps and rest are kept, and it starts', async ({page}) => {
+    await open(page);
+    await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="timer"]'); await page.click('#ivback');
+    await expect(page.locator('#ivlist button')).toHaveCount(0); // looked, changed nothing
+    await page.click('#plus'); await page.click('#optlist [data-v="timer"]');
+    await page.click('#ivbody [data-b="0"]'); await page.click('#exq >> text=Squats'); await page.click('#exf [data-v="reps"]');
+    for (const [k, v] of [['sets', 4], ['reps', 12], ['rest', 90]]) await slide(page, `#exf [data-k="${k}"]`, v);
+    await page.click('#exdone'); await expect(page.locator('#ivbody [data-b="0"]')).toHaveText(/4×Squats12 reps, rest 1:30 min/);
+    await page.click('#ivadd'); await page.fill('#exname', 'Box jumps'); await page.click('#exdone'); await page.click('#ivbody [data-up="1"]');
+    await page.click('#ivmore'); await slide(page, '#ivxf [data-k="rounds"]', 3); await page.click('#ivxdone');
+    await page.reload(); await yours(page); await expect(page.locator('#ivlist button')).toContainText('3 rounds: Box jumps, Squats');
+    const [t] = (await store(page)).timers;
+    expect([t.rounds, t.blocks.map(b => [b.name, b.by, b.sets, b.reps, b.rest])]).toEqual([3, [['Box jumps', 'reps', 4, 12, 90], ['Squats', 'reps', 4, 12, 90]]]);
+    await page.click('#ivlist button'); await page.click('#ivgo'); await running(page); await page.evaluate(() => halt());
+    await expect(page.locator('#trmeta')).toContainText('Timer, 24 sets'); // and it is the drill on Home now
+    await yours(page); await page.click('#ivlist button'); await page.click('#ivdel'); await page.click('#ivdel');
+    expect((await store(page)).timers).toEqual([]); await tab(page, 'home'); await expect(page.locator('#trmeta')).toContainText('Level 1');
+  });
+
+  test('runs in order, at the right lengths, and ends with the time', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, timers: [T]}, clock: true});
+    await start(page);
+    const seen = []; let t = 0;
+    for (; t < 900 && !await page.locator('#summary').isVisible(); t++) {
+      const g = await tag(page); if (g !== seen.at(-1)?.[0]) seen.push([g, 0]); seen.at(-1)[1]++;
+      if (g === 'Lunges' && seen.at(-1)[1] === 5) { await tapRun(page); } // done after 5 s
+      await page.clock.runFor(1000);
+    }
+    const round = [['Burpees', 20], ['Rest', 10], ['Burpees', 20], ['Rest', 10], ['Squats', 10], ['Rest', 10], ['Lunges', 5]];
+    const want = [['Warm up', 30], ...round, ['Rest', 60], ...round, ['Cool down', 30]];
+    expect(seen.slice(0, want.length).map(x => x[0])).toEqual(want.map(x => x[0]));
+    want.forEach(([n, s], i) => expect(Math.abs(seen[i][1] - s), `${i} ${n} ${seen[i][1]}`).toBeLessThanOrEqual(1));
+    const [rec] = (await store(page)).hist;
+    expect([rec.timer, rec.done, rec.sets, rec.key]).toEqual([true, 8, 8, 'i-1']); expect(Math.abs(rec.secs - 290)).toBeLessThan(8);
+    await expect(page.locator('#summary')).toContainText('All 8 sets');
+    const said = await page.evaluate(() => window.said);
+    for (const w of ['Warm up', 'Rest. Next, Squats', '1', '5', 'Lunges, 5 reps', 'Cool down', 'Done']) expect(said).toContain(w);
+    await page.click('#sumdone'); await expect(page.locator('#wk')).toContainText('1 day this week');
+    await tab(page, 'progress'); await page.click('#prview [data-v="weeks"]'); await page.click('#phist'); await expect(page.locator('#histbody')).toContainText(/Mine.*4:\d\d min/);
+  });
+
+  test('pausing a set keeps its time, and a rest can be longer or skipped', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, timers: [{...T, warm: 0}]}, clock: true});
+    await start(page); await page.clock.runFor(12_000);
+    await page.click('#stop'); const left = +/(\d+) s left/.exec(await page.textContent('#pinfo'))[1];
+    await page.clock.runFor(60_000); await page.click('#presume'); await page.clock.runFor(3600);
+    expect(Math.abs(+await page.textContent('#clock') - left)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#more15')).toBeHidden();
+    for (let i = 0; i < 40 && await tag(page) !== 'Rest'; i++) await page.clock.runFor(1000);
+    const r = +await page.textContent('#clock'); await page.click('#more15'); expect(+await page.textContent('#clock')).toBe(r + 15);
+    await page.clock.runFor(12_000); expect(await tag(page)).toBe('Rest');
+    await tapRun(page); await page.clock.runFor(100); expect(await tag(page)).toBe('Burpees');
+    await expect(page.locator('#more15')).toBeHidden();
+  });
+
+  test('skipping the rest never ends a tap-when-done set with the same tap', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, timers: [{...T, warm: 0, rounds: 1, blocks: [B('Squats', {by: 'reps', sets: 3})]}]}, clock: true});
+    await start(page); await page.clock.runFor(8000); await tapRun(page); await page.clock.runFor(2000);
+    expect(await tag(page)).toBe('Rest');
+    await tapRun(page); await tapRun(page); await page.clock.runFor(300); await tapRun(page); await page.clock.runFor(300);
+    expect([await tag(page), await page.evaluate(() => setsDone)]).toEqual(['Squats', 1]);
+    await page.click('#stop'); await page.click('#presume'); await page.clock.runFor(6000); await tapRun(page); await page.clock.runFor(100); // still works after a pause
+    expect(await page.evaluate(() => setsDone)).toBe(2);
+  });
+
+  test('runs inside a session with a drill, and only the drill asks about misses', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, timers: [{...T, warm: 0, cool: 0, rounds: 1, blocks: [B('Plank', {sets: 2})]}]}, clock: true});
+    await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="session"]');
+    await page.locator('#pklist button', {hasText: 'Timers'}).click(); await page.locator('#pklist [data-i="0"]').click(); await page.click('#pkback');
+    await page.locator('#pklist [data-c]').first().click(); await page.locator('#pklist [data-i="0"]').click(); await page.click('#pkdone');
+    await page.locator('#sesbody [data-nm="0"]').click(); await expect(page.locator('#timer')).toBeVisible(); await page.click('#ivgo'); await expect(page.locator('#sess')).toBeVisible();
+    await page.click('#sesgo'); await running(page);
+    for (let i = 0; i < 40 && !await page.locator('#summary').isVisible(); i++) await page.clock.runFor(30_000);
+    await expect(page.locator('#summary .seg')).toHaveCount(1); await expect(page.locator('#summary')).toContainText(/Mine.*min/);
+    expect((await store(page)).hist.map(h => !!h.timer)).toEqual([true, false]);
+  });
+
+  test('a broken or odd saved timer is repaired, not a crash', async ({page}) => {
+    await open(page, {db: {onboarded: true, timers: [null, {id: 'i-2'}, {id: 'i-3', blocks: [{}, {name: 'X', by: 'reps', sets: 'a', reps: -4, rest: 1e9}]}], cur: {kind: 'timer', id: 'i-9'}}});
+    await expect(page.locator('#trstart')).toBeVisible();
+    await yours(page); await page.click('#ivlist button'); await expect(page.locator('#ivbody [data-b]')).toHaveCount(2);
+  });
+});
+
+test('with reduced motion the court still has its colours', async ({page}) => {
+  await open(page);
+  expect(await page.evaluate(() => { readTheme(); return [theme.acc, theme.ink].map(String); })).toEqual(['207,69,6', '31,24,20']);
+});
+
 test.describe('progress', () => {
   const DAY = 864e5, run = (ago, avg, acc = 1) => ({t: Date.now() - ago * DAY, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg, best: avg - 60, acc, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[avg, 1, 0]]});
   const steady = page => page.evaluate(() => steady('t-react'));

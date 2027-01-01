@@ -15,13 +15,13 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1512">
 <meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
 <link rel="stylesheet" href="css/base.css?v=876fbbd5">
-<link rel="stylesheet" href="css/shell.css?v=6aee8998">
-<link rel="stylesheet" href="css/cue.css?v=ba3b8c7b">
+<link rel="stylesheet" href="css/shell.css?v=8b543c7f">
+<link rel="stylesheet" href="css/cue.css?v=b8f9b0e6">
 <link rel="stylesheet" href="css/home.css?v=6df7b2e0">
-<link rel="stylesheet" href="css/drills.css?v=43cd26c7">
+<link rel="stylesheet" href="css/drills.css?v=2c84f395">
 <link rel="stylesheet" href="css/progress.css?v=efa82aba">
 <link rel="stylesheet" href="css/settings.css?v=2378e522">
-<link rel="stylesheet" href="css/run.css?v=3396bfca">
+<link rel="stylesheet" href="css/run.css?v=6aad295c">
 </head>
 <body>
 <!-- icons: Phosphor (MIT), see README -->
@@ -36,6 +36,7 @@
   <symbol id="i-voice" viewBox="0 0 256 256"><path d="M157.27,21.22a12,12,0,0,0-12.64,1.31L75.88,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V32A12,12,0,0,0,157.27,21.22ZM36,100H68v56H36Zm104,99.46L92,162.13V93.87l48-37.33ZM212,128a44,44,0,0,1-11,29.11,12,12,0,1,1-18-15.88,20,20,0,0,0,0-26.43,12,12,0,0,1,18-15.86A43.94,43.94,0,0,1,212,128Zm40,0a83.87,83.87,0,0,1-21.39,56,12,12,0,0,1-17.89-16,60,60,0,0,0,0-80,12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></symbol>
   <symbol id="i-beep" viewBox="0 0 256 256"><path d="M225.81,74.65A11.86,11.86,0,0,1,220.3,76a12,12,0,0,1-10.67-6.47,90.1,90.1,0,0,0-32-35.38,12,12,0,1,1,12.8-20.29,115.25,115.25,0,0,1,40.54,44.62A12,12,0,0,1,225.81,74.65ZM46.37,69.53a90.1,90.1,0,0,1,32-35.38A12,12,0,1,0,65.6,13.86,115.25,115.25,0,0,0,25.06,58.48a12,12,0,0,0,5.13,16.17A11.86,11.86,0,0,0,35.7,76,12,12,0,0,0,46.37,69.53Zm173.51,98.35A20,20,0,0,1,204,200H171.81a44,44,0,0,1-87.62,0H52a20,20,0,0,1-15.91-32.12c7.17-9.33,15.73-26.62,15.88-55.94A76,76,0,0,1,204,112C204.15,141.26,212.71,158.55,219.88,167.88ZM147.6,200H108.4a20,20,0,0,0,39.2,0Zm48.74-24c-8.16-13-16.19-33.57-16.34-63.94A52,52,0,1,0,76,112c-.15,30.42-8.18,51-16.34,64Z"/></symbol>
   <symbol id="i-vibrate" viewBox="0 0 256 256"><path d="M164,28H92A28,28,0,0,0,64,56V200a28,28,0,0,0,28,28h72a28,28,0,0,0,28-28V56A28,28,0,0,0,164,28Zm4,172a4,4,0,0,1-4,4H92a4,4,0,0,1-4-4V56a4,4,0,0,1,4-4h72a4,4,0,0,1,4,4Zm64-100v56a12,12,0,0,1-24,0V100a12,12,0,0,1,24,0ZM48,100v56a12,12,0,0,1-24,0V100a12,12,0,0,1,24,0Z"/></symbol>
+  <symbol id="i-barbell" viewBox="0 0 256 256"><path d="M244,116V88a20,20,0,0,0-20-20H208V64a20,20,0,0,0-20-20H164a20,20,0,0,0-20,20v52H112V64A20,20,0,0,0,92,44H68A20,20,0,0,0,48,64v4H32A20,20,0,0,0,12,88v28a12,12,0,0,0,0,24v28a20,20,0,0,0,20,20H48v4a20,20,0,0,0,20,20H92a20,20,0,0,0,20-20V140h32v52a20,20,0,0,0,20,20h24a20,20,0,0,0,20-20v-4h16a20,20,0,0,0,20-20V140a12,12,0,0,0,0-24ZM36,164V92H48v72Zm52,24H72V68H88Zm96,0H168V68h16Zm36-24H208V92h12Z"/></symbol>
   <symbol id="i-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></symbol>
   <symbol id="i-again" viewBox="0 0 256 256"><path d="M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
@@ -79,7 +80,7 @@
     <header class="top" id="drhead"><div class="words" id="drview" role="group" aria-label="Show"><button data-v="levels">Levels</button><button data-v="all">All</button><button data-v="yours">Yours</button></div><button class="icbtn" id="qopen" aria-label="Search"><svg class="ph" aria-hidden="true"><use href="#i-search"/></svg></button><button class="icbtn" id="plus" aria-label="New"><svg class="ph" aria-hidden="true"><use href="#i-plus"/></svg></button></header>
     <div class="top" id="qbox" hidden><input id="q" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search" aria-label="Search drills and levels"><button class="icbtn" id="qclose" aria-label="Close search"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div id="lib"></div>
-    <div id="yours" hidden><div id="savedlist"></div><div id="seslist"></div></div>
+    <div id="yours" hidden><div id="savedlist"></div><div id="ivlist"></div><div id="seslist"></div></div>
   </section>
 
   <!-- PROGRESS: how fast, which side, how often -->
@@ -143,6 +144,14 @@
   <div id="pklist"></div>
 </div>
 
+<!-- an interval timer, one of its exercises, and its rounds and warm-up -->
+<div class="full" id="timer" role="dialog" aria-label="Interval timer">
+  <header class="top"><button class="icbtn back" id="ivback" aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><input type="text" id="ivname" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Timer name"><button class="icbtn" id="ivdel" aria-label="Delete timer"><svg class="ph" aria-hidden="true"><use href="#i-bin"/></svg></button></header>
+  <div id="ivbody"></div><div class="foot"><button class="go" id="ivgo">Start</button></div>
+</div>
+<div class="sheetbg" id="exbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ext"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="ext">Exercise</h2><button class="icbtn" id="exclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><input type="text" id="exname" maxlength="24" autocomplete="off" enterkeyhint="done" aria-label="Name, as the voice says it"><div id="exq" role="group" aria-label="Common exercises"></div><div id="exf"></div><div class="foot"><button class="go" id="exdone">Done</button></div></div></div>
+<div class="sheetbg" id="ivxbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ivxt"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="ivxt">Rounds</h2><button class="icbtn" id="ivxclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div id="ivxf"></div><div class="foot"><button class="go" id="ivxdone">Done</button></div></div></div>
+
 <!-- this phone has no voice -->
 <div class="full" id="novoice" role="dialog" aria-label="No voice">
   <header class="top"><button class="icbtn back" id="nvback" aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><h1>No voice</h1></header>
@@ -198,34 +207,36 @@
   <div id="centre"><div id="tag"></div><div id="rule" hidden></div><div id="brktx"></div><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="48"/><circle id="rarc" cx="50" cy="50" r="48" pathLength="1" transform="rotate(-90 50 50)"/></svg><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="sub"></div><div id="skiphint" hidden>Tap to skip</div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
+  <button class="key" id="more15" hidden>+15 s</button>
   <button id="stop" aria-label="Pause"></button>
   <div id="paused" hidden><div id="pword">Paused</div><button id="presume" aria-label="Resume"></button><div id="pinfo"></div><button class="key" id="pend">End</button></div>
 </div>
 
 <script src="js/base.js?v=461faeaa"></script>
 <script src="js/controls.js?v=c75a3662"></script>
-<script src="js/drill-data.js?v=2cdff3c0"></script>
+<script src="js/drill-data.js?v=f2540c11"></script>
 <script src="js/store.js?v=14655b6a"></script>
 <script src="js/cones.js?v=e6d32102"></script>
-<script src="js/describe.js?v=27e50953"></script>
-<script src="js/setup-map.js?v=05833b06"></script>
-<script src="js/run.js?v=8fa144b0"></script>
+<script src="js/describe.js?v=c6670846"></script>
+<script src="js/setup-map.js?v=35fedd9a"></script>
+<script src="js/run.js?v=7f841e4b"></script>
 <script src="js/tap-test.js?v=3e449bae"></script>
-<script src="js/court.js?v=dd254117"></script>
-<script src="js/acting.js?v=e9fb1d8f"></script>
+<script src="js/court.js?v=39d3ef5e"></script>
+<script src="js/acting.js?v=dada9610"></script>
 <script src="js/drills.js?v=78ced496"></script>
-<script src="js/home.js?v=92ec9b70"></script>
-<script src="js/drill-list.js?v=0e8535c7"></script>
-<script src="js/sessions.js?v=7bfdf190"></script>
-<script src="js/tabs.js?v=eff94d8d"></script>
-<script src="js/drill-setup.js?v=08d26f9b"></script>
+<script src="js/home.js?v=3ed0ca5d"></script>
+<script src="js/drill-list.js?v=45fc4bad"></script>
+<script src="js/sessions.js?v=f1e8e158"></script>
+<script src="js/timer.js?v=5321b17f"></script>
+<script src="js/tabs.js?v=786786eb"></script>
+<script src="js/drill-setup.js?v=b655536d"></script>
 <script src="js/guide.js?v=53a615bc"></script>
-<script src="js/builder.js?v=4c9f7c78"></script>
-<script src="js/run-control.js?v=0db29176"></script>
-<script src="js/results.js?v=45c9572d"></script>
+<script src="js/builder.js?v=32712a7c"></script>
+<script src="js/run-control.js?v=29bee83f"></script>
+<script src="js/results.js?v=6d367063"></script>
 <script src="js/charts.js?v=1b494b74"></script>
-<script src="js/progress.js?v=40877582"></script>
-<script src="js/settings.js?v=29905618"></script>
+<script src="js/progress.js?v=c325d27d"></script>
+<script src="js/settings.js?v=ccb83e1f"></script>
 <script src="js/cone-settings.js?v=b0fff595"></script>
 <script src="js/main.js?v=468afd62"></script>
 </body>

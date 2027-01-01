@@ -12,7 +12,7 @@ function matchCost(Q,text){const W=words(text);return Q.reduce((sum,q)=>{if(W.so
 function searchRows(q){const Q=words(q);if(!Q.length)return'';
   const all=[...LEVELS.map((L,i)=>[matchCost(Q,`level ${i+1} ${L.name}`),()=>lvRow(i+1)]),
     ...LIB.flatMap((G,g)=>G.items.map((it,i)=>[matchCost(Q,`${it.name} ${G.g} ${MODES[{...BASE,...it.s}.mode]} ${it.alias||''}`),()=>dRow(g,i)])),
-    ...db.saved.map((s,i)=>[matchCost(Q,s.name),()=>sRow(i)])].filter(x=>x[0]<Infinity).sort((a,b)=>a[0]-b[0]);
+    ...db.saved.map((s,i)=>[matchCost(Q,s.name),()=>sRow(i)]),...db.timers.map(t=>[matchCost(Q,`${t.name} timer ${t.blocks.map(b=>b.name).join(' ')}`),()=>timerRow(t,'Timer')])].filter(x=>x[0]<Infinity).sort((a,b)=>a[0]-b[0]);
   return all.filter(x=>x[0]===0||all[0][0]>0).map(x=>x[1]()).join('')}
 const lvRow=n=>row(`data-l="${n}"`,poster(levelDrill(n).cfg)+nl(LEVELS[n-1].name),`<span class="nv">Level ${n}</span>`);
 const dRow=(g,i)=>row(`data-g="${g}" data-i="${i}"`,poster({...BASE,...LIB[g].items[i].s})+nl(LIB[g].items[i].name),`<span class="nv">${esc(LIB[g].g)}</span>`);
@@ -28,7 +28,7 @@ function renderDrills(){const q=$('q').value.trim(),s=!$('qbox').hidden;$('drhea
   else $('lib').innerHTML=LIB.map((G,g)=>`<h2>${G.g}</h2><div class="grid">${G.items.map((it,i)=>posterBtn(`data-g="${g}" data-i="${i}"`,{...BASE,...it.s},it.name)).join('')}</div>`).join('')}
 function showDrills(v){dView=v;closeSearch();tab('drills')}
 $('drview').onclick=e=>{const b=e.target.closest('[data-v]');if(b){dView=b.dataset.v;renderDrills();scrollTo(0,0)}};
-$('lib').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+$('lib').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.iv)return openTimer(db.timers.find(t=>t.id===d.iv));
   openSheet(d.l?levelDrill(+d.l):d.s?savedDrill(db.saved[d.s]):libDrill(LIB[d.g].items[d.i],LIB[d.g]),'list')};
 function closeSearch(){$('q').value='';$('qbox').hidden=true}
 $('qopen').onclick=()=>{$('qbox').hidden=false;renderDrills();scrollTo(0,0);$('q').focus()};

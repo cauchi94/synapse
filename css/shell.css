@@ -18,7 +18,7 @@ body[data-tab=home] #court,body.away #court{display:block}
 
 .full{position:fixed;inset:0;z-index:6;display:none;background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(var(--side),calc(50vw - var(--w)/2)) calc(20px + env(safe-area-inset-bottom));outline:0}
 .full.show{display:flex;flex-direction:column;animation:page .22s var(--out)}@keyframes page{from{opacity:0;transform:translateY(10px)}}
-.full>*{flex:none}#settings{z-index:8}#guide,#history{z-index:9}#builder,#pick,#novoice,#summary{z-index:10}#onb{z-index:40}#sess{z-index:7}
+.full>*{flex:none}#settings{z-index:8}#guide,#history{z-index:9}#builder,#pick,#novoice,#summary{z-index:10}#onb{z-index:40}#sess{z-index:7}#timer{z-index:9}
 .foot{position:sticky;bottom:0;margin-top:auto;padding-top:20px;background:var(--bg);display:grid;gap:8px}
 
 .sheetbg{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;background:rgba(0,0,0,0);transition:background .24s,visibility 0s .24s}

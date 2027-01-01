@@ -1,7 +1,7 @@
 /* ---------- a drill shows itself: a card gives a cue, and the ball (you) runs it on the court ---------- */
 const ZONE_AT={L:[-1,0],R:[1,0],F:[0,1],B:[0,-1],FL:[-.7071,.7071],FR:[.7071,.7071],BL:[-.7071,-.7071],BR:[.7071,-.7071]};
 /* the places of a drill for the court: cones in their colours, directions as arrows with a word where the arrow alone is not enough */
-function courtPlaces(c){const G=setupGeo(c),line=!!(LAYOUTS[G.G]&&LAYOUTS[G.G].line),n=G.pts.length;
+function courtPlaces(c){if(c.mode==='timer')return[];const G=setupGeo(c),line=!!(LAYOUTS[G.G]&&LAYOUTS[G.G].line),n=G.pts.length;
   return G.pts.map(({u,t,mark},i)=>{const x=line?(i-(n-1)/2)*Math.min(.5,1.9/(n-1)):u[0],y=line?.8:u[1];
     return mark?{x,y,arrow:true,label:mark in DIR_WORDS?'':mark}:{x,y,rgb:t?hexRgb(t.bg):null,key:t&&t.k}})}
 const DIR_WORDS=Object.fromEntries(D8.map(k=>[D[k].say,1]));
@@ -24,23 +24,29 @@ function cardHtml(c,q,rule){if(q.t==='hold')return{cls:'str',html:'<b>HOLD</b>'}
   if(c.periph){const at=q.t==='arrow'?rad(D[q.v].rot+0):q.t==='colour'?(p=>p||[.7,.7])(EDGE_AT[SLOT.findIndex(k=>T[k].bg===q.bg)]):[.7,.7];
     return{cls:'w',html:`<i class="dot"></i><span class="edge" style="left:${50+at[0]*36}%;top:${50-at[1]*36}%;${q.bg?`background:${q.bg};color:${ink}`:''}">${q.bg?'':q.html||`<span style="font-size:24cqmin">${esc(q.text)}</span>`}</span>`}}
   if(rule)body=`<small>${RL[rule].toUpperCase()}</small>`+body;
+  if(q.sub)body=`<span class="up">${body}</span><b class="sb" style="font-size:min(${Math.min(19,86/(q.sub.length*.72)).toFixed(1)}cqw,26cqh)">${esc(q.sub)}</b>`;
   return frame?{cls:'w',style:`box-shadow:inset 0 0 0 8cqw ${q.bg}`,html:body}:{cls:q.bg?'':'w',style:q.bg?`background:${q.bg};color:${ink}`:'',html:body}}
 const EDGE_AT=[[-.75,.75],[.75,.75],[-.75,-.75],[.75,-.75]];
 const putCard=(el,k)=>{el.className=el.dataset.base+' cue '+k.cls;el.style.cssText=k.style||'';el.innerHTML=k.html};
 /* the picture of a drill in a list: the cue that tells it apart from the others */
 function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'?coneList(LAYOUTS[layoutOf(c)].n):SLOT.map(k=>T[k]),a=L[0],b=L[1]||a;
   const put=k=>`<span class="cue ${k.cls}"${k.style?` style="${k.style}"`:''} aria-hidden="true">${k.html}</span>`,col=t=>({t:'colour',v:t.k,bg:t.bg,dark:t.dark,text:t.col}),text=(t,v)=>({t:'number',text:t,bg:'',opp:+c.opp>0});
+  const tint=t=>`background:${t.bg};color:${t.dark?INK:'#fff'}`;
+  if(m==='timer')return put({cls:'w',html:ICON('timer')});
+  if(hasEx(c))return put({cls:'ban',html:`<u>${ICON('barbell')}</u><u style="${tint(b)}"></u>`});
+  if(hasFlip(c)&&m==='colour')return put({cls:'ban',html:`<u style="${tint(b)}"></u><u>${arrowSvg(90)}</u><u style="${tint(a)}"></u>`});
+  if(hasFlip(c))return put({cls:'ban',html:`<u>${arrowSvg(270)}</u><u>${arrowSvg(0)}</u>`});
   if(c.nogo&&['colour','arrow','mixed'].includes(m))return put(cardHtml(c,HOLD_CUE));
-  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0}));
-  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90)}));
+  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:hasMoves(c)?'Shuffle':''}));
+  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:hasMoves(c)?'Shuffle':''}));
   if(m==='number')return put(cardHtml(c,text({parity:'7',size:'9',both:'42',cones:'3'}[c.numrule])));
   if(m==='letter')return put(cardHtml(c,text({vowel:'E',half:'N',both:'O'}[c.letrule])));
   if(m==='maths')return put(cardHtml(c,text('3+4')));
   if(m==='multi')return put(cardHtml(c,{t:'multi',v:b.k,v2:'forward',bg:b.bg,dark:b.dark,html:arrowSvg(0)},'colour'));
-  const tint=t=>`background:${t.bg};color:${t.dark?INK:'#fff'}`;
   if(m==='mixed')return put({cls:'quad',html:`<u style="${tint(b)}">${esc(b.col.slice(0,1))}</u><u>${arrowSvg(90)}</u><u>7</u><u>E</u>`});
   const n=seqLen(c);return put({cls:'ban',html:isArr(c)?['right','forward','left','back','right'].slice(0,n).map(d=>`<u>${arrowSvg(D[d].rot)}</u>`).join(''):[...Array(n)].map((_,i)=>`<u style="${tint(L[i%L.length])}">${i+1}</u>`).join('')})}
 
+const exName=(c,k=0)=>EX[c.ex==='mix'?['burpee','squat','knees'][k%3]:c.ex][1].split(' ').pop();
 /* ---------- acting it out. Each court plays one drill at a time; starting another, or stop(), ends the one before. ---------- */
 const playing=new Map(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const stopActing=court=>{playing.delete(court);court.home()};
@@ -53,7 +59,12 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
     if(c.mode==='sequence'){const L=[];for(let i=0;i<seqLen(c);i++){const q=sampleCue(c,last);last=q.key;L.push(q)}
       for(const q of L){if(!live())return;putCard(card,cardHtml(c,q));await wait(650)}
       if(!live())return;putCard(card,cardHtml(c,{text:'GO',bg:''}));for(const q of L){if(!live())return;go(cueTarget(P,c,q));await wait(560)}}
-    else{const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);await wait(p?640:1100)}
+    else{
+      if(hasEx(c)){putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(exName(c,k))}">${esc(exName(c,k))}</span>`});for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
+      const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);
+      /* half way there the cue changes, every other time, as in a run */
+      const q2=p&&k%2===0&&hasFlip(c)&&flipCue(q,c);if(q2){await wait(300);if(!live())return;last=q2.key;putCard(card,cardHtml(c,q2));await wait(160);if(!live())return;const p2=cueTarget(P,c,q2);p2?go(p2):court.stop()}
+      await wait(p?640:1100)}
     if(!live())return;court.home();await wait(640)}}
 /* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
 function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;

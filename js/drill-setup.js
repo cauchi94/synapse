@@ -7,7 +7,7 @@ function applySetup(d){
     if(st&&st.layout&&![2,4,8].includes(+st.dirs)){st.dirs=st.layout==='star8'?8:st.layout==='line2'&&d.cfg.cones==='2'?2:4;delete st.layout;delete st.shape;persist()}
     if(st&&[2,4,8].includes(+st.dirs)){d.cfg.dirs=+st.dirs;d.cfg.cones=+st.dirs===2?'2':'4'}}
   else if(!ownCfg(d)){const st=db.setup[d.id]||{};if(LAYOUTS[st.layout]){d.cfg.layout=st.layout;d.cfg.cones=conesFor(st.layout)}if(st.shape==='line')d.cfg.shape='line'}
-  if(!ownCfg(d)&&!d.cfg.test){const st=db.setup[d.id]||{};for(const k of['sets','work','rest'])if(+st[k]>0)d.cfg[k]=+st[k]}}
+  if(!ownCfg(d)&&!d.cfg.test){const st=db.setup[d.id]||{};for(const k of['sets','work','rest'])if(+st[k]>0)d.cfg[k]=+st[k];if(hasEx(d.cfg)&&EX[st.ex])d.cfg.ex=st.ex}}
 /* a drill as it will run: on cones or as a tap test */
 function runCfg(cfg0,test){const c=seqWork({...cfg0,test});if(test&&!cfg0.test){c.sets=Math.min(c.sets,3);c.reps=12;c.rest=Math.min(c.rest,30);c.ready=3}return c}
 const asTest=d=>(!!d.cfg.test||db.runAs==='test')&&canTest(d.cfg);
@@ -17,7 +17,7 @@ function ready(d,test=asTest(d)){d.cones0=d.cones0||d.cfg.cones;if(d.two0==null)
 function go(d){ready(d);if(needCones(d.run)>db.cones.length)return openSheet(d,'list');setCur(d);if(document.body.dataset.tab!=='home')tab('home');launch(()=>start(d,d.run))}
 const suCourt=new Court($('sucourt'),{maxw:360,cy:.57});
 /* from: 'home', 'list', or a session's item (Taps or Cones is then kept for that item) */
-function openSheet(d,from,item){sh=d;shFrom=from;shItem=item||null;shTest=item?!!item.test&&canTest(d.cfg):asTest(d);delArm=false;suCourt.clear();showPage('setup');renderSheet(true)}
+function openSheet(d,from,item){if(d.kind==='timer')return openTimer({...d.cfg,id:d.id,name:d.name},from);sh=d;shFrom=from;shItem=item||null;shTest=item?!!item.test&&canTest(d.cfg):asTest(d);delArm=false;suCourt.clear();showPage('setup');renderSheet(true)}
 const farOf=m=>(m-DMIN)/(DMAX-DMIN);
 function playSheet(drop,measure){const c=sh.run;stage(suCourt,$('sucard'),c,{drop,far:isArr(c)||c.test?null:farOf(c.dist),measure:measure&&!isArr(c)&&!c.test})}
 const setsTx=c=>`${c.sets} set${c.sets>1?'s':''} of ${c.test?c.reps+' taps':c.work+' s'}, rest ${c.rest} s`;
@@ -31,6 +31,7 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   const L=[];if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
   L.push(courtOpts(c,sh.two0));
   if(canTest(sh.cfg)&&!sh.cfg.test)L.push(keys('runas','Answer by',shTest?'test':'cones',[['cones',ICON('run'),'Running to cones'],['test',ICON('tap'),'Tapping the screen']]));
+  if(hasEx(c))L.push(optHtml([exOpt(c)]));
   if(!c.test&&!shItem)L.push(`<button class="nrow" id="shtime"><span class="nl">${esc(setsTx(c))}</span>${CHEV}</button>`);
   const focus=document.activeElement&&$('shopts').contains(document.activeElement)?document.activeElement.dataset:null;
   $('shopts').innerHTML=L.join('');
@@ -61,7 +62,10 @@ const SHEET_SET={dist:v=>setDist(v),count:v=>setCount(v),seq:v=>setSeq(v),shape:
   runas:v=>{shTest=v==='test';if(shItem)shItem.test=shTest;else db.runAs=shTest?'test':'cones';persist();redrawSheet()}};
 $('shopts').addEventListener('input',e=>{const k=e.target.dataset.k;if(!SHEET_SET[k])return;const v=slid(e.target,k==='dist'?fmtM:undefined);liveSheet=true;SHEET_SET[k](v);liveSheet=false});
 $('shopts').addEventListener('change',e=>{if(e.target.dataset.k&&e.target.dataset.k!=='dist')redrawSheet()});
-$('shopts').onclick=e=>{if(e.target.closest('#shtime'))return openTime();const b=e.target.closest('button[data-k]');if(b)SHEET_SET[b.dataset.k](b.dataset.v)};
+/* which exercise comes before the cue */
+const exOpt=c=>({k:'ex',title:'Exercise',cur:c.ex,opts:Object.entries(EX).map(([k,[n]])=>[k,n])});
+function setEx(v){sh.cfg.ex=v;if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s)s.cfg.ex=v}else if(!ownCfg(sh))db.setup[sh.id]={...(db.setup[sh.id]||{}),ex:v};persist();redrawSheet()}
+$('shopts').onclick=e=>{if(e.target.closest('#shtime'))return openTime();const o=e.target.closest('[data-o]');if(o)return openOpt(o,exOpt(sh.cfg),(k,v)=>setEx(v));const b=e.target.closest('button[data-k]');if(b)SHEET_SET[b.dataset.k](b.dataset.v)};
 /* distance, in half metres */
 function setDist(v){v=clampD(v);
   if(ownCfg(sh)){sh.cfg.dist=v;const s=sh.kind==='saved'&&db.saved.find(x=>x.id===sh.id);if(s)s.cfg.dist=v}

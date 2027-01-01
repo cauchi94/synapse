@@ -27,9 +27,10 @@ function setupGeo(c){const m=c.mode,n=needCones(c);
 function defDist(c){if(c.periph)return 4;if(c.mode==='sequence')return 3;const G=setupGeo(c).G;
   if(G==='line2'||G==='stack2')return 2;if(needCones(c)===4&&['number','letter','mixed'].includes(c.mode))return 2.5;return 3}
 /* saved and built drills keep cfg.dist; levels, library drills and tests keep db.setup[id].dist */
-const ownCfg=d=>d.kind==='saved'||d.kind==='built';
+const ownCfg=d=>d.kind==='saved'||d.kind==='built'||d.kind==='timer';
 function distOf(d,c){const v=ownCfg(d)?+d.cfg.dist:+((db.setup[d.id]||{}).dist);return v>0?clampD(v):defDist(c)}
-const totalSec=g=>g.test?(+g.ready+g.sets*g.reps*2.4+(g.sets-1)*g.rest):(+g.ready+g.sets*g.work+(g.sets-1)*g.rest);
-const canTest=g=>g.mode!=='sequence';
+const totalSec=g=>g.mode==='timer'?timerSec(g):g.test?(+g.ready+g.sets*g.reps*2.4+(g.sets-1)*g.rest):(+g.ready+g.sets*g.work+(g.sets-1)*g.rest);
+/* a tap on the phone cannot shuffle, do a burpee or turn back half way */
+const canTest=g=>g.mode!=='sequence'&&g.mode!=='timer'&&!hasMoves(g)&&!hasFlip(g)&&!hasEx(g);
 /* short time for links and rows: whole minutes */
 const mins=s=>Math.max(1,Math.round(s/60))+' min';

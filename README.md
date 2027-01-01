@@ -6,6 +6,7 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 
 - **Home and the court:** `home` (your drill, Start, the move-up question), `court` (draws the 3D court, cones and the Start button on a canvas), `acting` (a drill showing itself: a card gives a cue, the ball runs it)
 - **Drills, builder, cones and setup:** `drill-data`, `drills`, `describe`, `drill-list`, `drill-setup` (a drill's page, with sets and rest), `setup-map` (where cones stand), `builder`, `cones`, `cone-settings`, `sessions`
+- **Interval timer:** `timer` (its page, and how it runs: a timer is a drill of kind `timer`, so Home, sessions and the pause screen treat it like any other)
 - **Running a drill:** `run`, `run-control`
 - **Tap tests and Progress:** `tap-test`, `results`, `charts`, `progress`
 - **Shared:** `base` (helpers, pages and sheets), `controls` (sliders, toggles, picture keys), `store` (saved data), `tabs`, `settings`, `guide`, and `main` (first run and start-up)
@@ -16,7 +17,9 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 - A cue never animates. Everything touched moves on a spring, and reduced motion is respected.
 - A cue can carry a second line: give it `sub`, such as `{text:'BLUE', sub:'Shuffle'}`.
 - A new kind of cue needs an entry in `MODES`, a line in `ruleLine`, a case in `makeCall` and `answer`, and a picture in `poster`. The drill list and the builder then show it.
-- A standalone timer would go next to Drill and Session in the + menu.
+- Three extras sit on top of a cue and can be combined: `moves` (how to get there), `flip` (a second cue on the way) and `ex` (an exercise until the cue). `hasMoves`, `hasFlip` and `hasEx` in `drill-data` say where each makes sense. None of them can be a tap test.
+- Timers are in `db.timers`: `{id, name, warm, cool, rounds, brk, blocks: [{name, by, work, reps, pace, sets, rest}]}`, times in seconds. `timerSteps` turns one into the list of sets and rests that is run. In history a timer has `timer: true` and `secs`.
+- In a timer a set fills the screen in ink and a rest is on the court, so the two look different from across the room.
 
 After changing a file in `js/` or `css/`, run `npm run stamp`. It updates the `?v=` stamps in `index.html`, so phones get the new files together with the new page.
 

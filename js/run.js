@@ -42,41 +42,55 @@ const arc=f=>{$('rarc').style.strokeDasharray=`${Math.max(0,Math.min(1,f)).toFix
 const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.hidden=t==='';c.classList.toggle('res',!!res)};
 function idle(meta,tag,clock){paint();clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
 /* countdown; the get-ready one (skip=true) ends early on a tap anywhere */
-let cdSkip=null;
+let cdSkip=null,cdMore=null;/* cdMore: 15 s more, in a timer's rests */
 /* the Opposite rule, shown once before each set (get ready, rest), never per call.
    In a countdown the page is see-through: the number stands on the big button of the court behind it. */
 const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Always go the other way':'Hollow means the other way'):'';
 function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
-function countdown(sec,meta,tag,done,skip){let s=sec,live=true;courtCount(skip==='rest'?'rest':'ready',sec,rnow()+sec*1000);const fin=()=>{if(!live)return;live=false;big.arc=null;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
+function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
+  cdMore=skip==='rest'&&cfg.mode==='timer'?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
+  const fin=()=>{if(!live)return;live=false;cdMore=null;$('more15').hidden=true;big.arc=null;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
-  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,s>0?s:'');big.txt=s>0?String(s):'';big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
+  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
   document.body.classList.remove('away');big.off=false;if(document.body.dataset.tab==='home')renderHome();else homeView()}
 /* the last screen of a run: a tick on the button */
 function doneView(meta){idle(meta,'Done','');$('run').classList.add('idle');courtCount('ready',1,rnow());big.arc=null;big.txt='✓'}
 const CORNERS=[['max(12%,110px)',null,'5%',null],['max(12%,110px)',null,null,'5%'],[null,'15%','5%',null],[null,'15%',null,'5%']];
+let flashT=null;/* hides the cue at the edge; a second cue starts it again */
 function show(c){clk('');clearCall();$('rule').hidden=true;$('fb').textContent='';const edge=cfg.periph,w=edge?$('chip'):$('word'),hold=c.t==='hold';
   if(edge){paint();$('fix').hidden=false;const si=SLOT.findIndex(k=>T[k].bg===c.bg),p=CORNERS[si>=0?si:Math.floor(Math.random()*4)];/* each colour shows in its own cone's corner */
     if(c.t==='arrow'&&D[c.v]){/* arrows show at the edge they point to */const r=D[c.v].rot*Math.PI/180;w.style.top=(50-32*Math.cos(r)).toFixed(1)+'%';w.style.left=(50+33*Math.sin(r)).toFixed(1)+'%';w.style.bottom='auto';w.style.right='auto';w.style.transform='translate(-50%,-50%)'}
     else{w.style.transform='';w.style.top=p[0]||'auto';w.style.bottom=p[1]||'auto';w.style.left=p[2]||'auto';w.style.right=p[3]||'auto'}
-    w.style.display='flex';const fm=flashMs();if(fm)later(()=>{w.style.display='none'},fm);
+    w.style.display='flex';const fm=flashMs();clearLater(flashT);flashT=fm?later(()=>{w.style.display='none'},fm):null;
     w.style.background=hold?'radial-gradient(circle,#1a1a1a 56%,transparent 57%),'+HOLD_BG:c.bg||'none';w.className=c.bg?(c.dark?'yel':''):'neu';if(c.blk)w.style.boxShadow='inset 0 0 0 6px #f2f3f5';
     w.style.fontSize=!c.html&&c.text.length>2?`min(clamp(44px,14vw,80px),calc(${((hold?1.06:1.2)/c.text.length).toFixed(3)} * min(26vw,26vh)))`:''}
   else{paint(c.bg,c.dark,c.blk);if(!c.html)fit(w,c.text,hold?.8:.84)}
   if(c.html)w.innerHTML=c.html;else w.textContent=c.text;
-  $('sub').textContent=c.sub||'';/* a second line under the cue: how to get there */
+  $('sub').textContent=c.sub||'';$('sub').style.setProperty('--sl',Math.max(1,(c.sub||'').length*.72));/* a second line under the cue: how to get there */
   if(c.ink){w.style.color=c.ink;if(c.lowc)w.classList.add('lowc')}
   /* an opposite call is hollow: outlined letters, a hollow arrow, or a frame in the cone's colour instead of a full screen */
   if(c.opp){const fill=c.t==='colour'&&!cfg.stroop&&c.bg;
     if(!c.html){w.classList.add('hollow');if(fill)w.style.setProperty('--hc','var(--ink)');else w.style.setProperty('--hc',c.ink||'var(--ri)')}
     if(edge){w.style.background='none';w.classList.remove('yel');w.classList.add('neu');w.style.boxShadow=fill?`inset 0 0 0 9px ${c.bg},inset 0 0 0 11px var(--ink)`:'inset 0 0 0 5px var(--ink)'}
     else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}}
+/* the exercise, one word to a line */
+function showEx(k){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=EX[k][0].split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),.84)}
 const pageBg=()=>matchMedia('(prefers-color-scheme: dark)').matches?'#1b1512':'#ffffff';
 const HOLD_CUE={key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
 /* a drill as it runs: gaps in order, and the cone count its layout asks for */
 function prepare(c){c=seqWork({...c});if(c.gmax<c.gmin)c.gmax=c.gmin;if(isArr(c))c.cones=dirsOf(c)===2?'2':'4';if(layoutAllowed(c))c.cones=conesFor(layoutOf(c));return c}
-function makeCall(lastKey,rule,forceKind,own){const g=own||cfg,
+/* how to get there: only what the way allows. Backpedal needs a place behind you, shuffle one to the side. Never the same move twice in a row. */
+let lastMove='';
+function wayOf(q,g){let p;if(q.t==='arrow')p=rad(D[q.v].rot);else{const at=setupGeo(g).pts.find(x=>x.t&&x.t.k===q.v);p=at?at.u:[1,0]}return q.opp?[-p[0],-p[1]]:p}
+function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
+  lastMove=pick(Object.keys(MOVES).filter(k=>k!==lastMove&&(k!=='back'||y<-.3)&&(k!=='shuffle'||Math.abs(x)>.3)));const[t,s]=MOVES[lastMove];
+  return{...q,sub:t,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
+const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
+/* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
+function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}
+function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
     two=g.cones==='2',oppOn=Math.random()<+g.opp,runLay=layoutOf(g);
   if(!forceKind&&g.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return HOLD_CUE;
   if(g.mode==='multi'&&!forceKind){const MT=two?T2:T;let k,d;do{k=pick(Object.keys(MT));d=pick(two?['left','right']:D4)}while(k+d===lastKey);
@@ -97,9 +111,11 @@ function makeCall(lastKey,rule,forceKind,own){const g=own||cfg,
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
 const RL={colour:'Colour',arrow:'Arrow'};
 function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;arc(0);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
-  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else if(ses&&ses.i<ses.items.length-1){doneView(`Drill ${ses.i+1} of ${ses.items.length} done`);later(finish,1000)}
+  if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else lastDone()}
+/* after the last set of a drill or timer */
+function lastDone(){$('run').classList.remove('brk');if(ses&&ses.i<ses.items.length-1){doneView(`Drill ${ses.i+1} of ${ses.items.length} done`);later(finish,1000)}
   else{doneView('All sets done');say('Done');later(finish,1200)}}
-function runSet(n){$('run').classList.remove('brk','idle');big.arc=null;inSet=n;segOn(n);arc(1);stopLabel();if(cfg.test)return runTestSet(n);
+function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.remove('brk','idle');big.arc=null;inSet=n;segOn(n);arc(1);stopLabel();if(cfg.test)return runTestSet(n);
   const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
@@ -110,10 +126,19 @@ function runSet(n){$('run').classList.remove('brk','idle');big.arc=null;inSet=n;
       later(seq,len*1000+len*1700+gap())};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
+  /* Work, then react: the exercise fills the gap, then the cue stays up while you run there and back */
+  const ex=hasEx(cfg),back=2000+400*cfg.dist;let did='';
+  const work=()=>{if(!running)return;if(end-rnow()<=0)return endSet(n);
+    did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showEx(did);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
+    later(call,Math.min(gap(),Math.max(300,end-rnow())))};
+  const flip=q=>{if(!running)return;const c=flipCue(q,cfg);if(!c)return;last=c.key;show(c);$('tag').textContent='Change';beep(560,.1);later(()=>beep(c.t==='hold'?300:1040,.14),110);say(c.speak)};
   const call=()=>{if(!running)return;const left=Math.ceil((end-rnow())/1000);if(left<=0)return endSet(n);
     let sw=false;if(multi&&cfg.rulemode==='call'&&last&&Math.random()<.3){rule=rule==='colour'?'arrow':'colour';sw=true}
     const c=makeCall(last,rule);last=c.key;calls++;show(c);$('meta').textContent=meta;
     $('tag').textContent=multi?((sw?'SWITCH: ':'')+RL[rule].toUpperCase()):'';
-    if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
-    later(call,Math.min(gap(),Math.max(300,end-rnow())))};
-  resumeCue=call;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(call,1400)}else later(call,400)}
+    if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp){beep(240,.18);if(c.sub)say(c.speak)}else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
+    /* the second cue comes when you are about half way there */
+    const turn=600+90*cfg.dist+Math.random()*300,two=hasFlip(cfg)&&c.t!=='hold'&&Math.random()<.5&&end-rnow()>turn+1500;if(two)later(()=>flip(c),turn);
+    later(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
+  const first=ex?work:call;
+  resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(first,1400)}else later(first,400)}

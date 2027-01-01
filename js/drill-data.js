@@ -53,7 +53,13 @@ function needCones(g){const m=g.mode;if(g.test)return 0;
 const SEQT={2:{work:15,rest:60,gmin:1.2,gmax:1.8},3:{work:20,rest:45,gmin:1.0,gmax:1.5},4:{work:28,rest:45,gmin:1.2,gmax:1.8},5:{work:35,rest:50,gmin:1.2,gmax:1.8}};
 const seqLen=g=>Math.min(5,Math.max(2,Math.round(+g.seqlen||2)));
 const seqWork=g=>g.mode==='sequence'&&!g.test?{...g,seqlen:String(seqLen(g)),work:Math.max(+g.work||0,seqLen(g)>=4?SEQT[seqLen(g)].work:0)}:g;
-const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,test:false,reps:10};
+const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,moves:false,flip:false,ex:'',test:false,reps:10};
+/* three extras on top of a cue, each only where it makes sense:
+   moves = the call adds how to get there; flip = half the time a second cue sends you elsewhere on the way; ex = an exercise until the cue comes */
+const MOVES={sprint:['Sprint','sprint'],shuffle:['Shuffle','shuffle'],back:['Backpedal','backpedal'],hop:['Hop','hop'],floor:['Touch floor','touch the floor']};
+const EX={burpee:['Burpees','Burpee'],squat:['Squats','Squat'],knees:['High knees','High knees'],mix:['Mixed','']};
+const EXT={sets:5,work:40,rest:60,gmin:5,gmax:9};/* with an exercise, the gap is the exercise: it needs longer sets */
+const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph,hasFlip=g=>!!g.flip&&goTo(g),hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence';
 const LEVELS=[
  {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
  {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
@@ -69,6 +75,10 @@ const LIB=[
  {g:'Reaction',why:'See it, go.',items:[
   {id:'l-col',name:'Colours',alias:'two colours 2 colours two cones 2 cones',s:{mode:'colour'}},
   {id:'l-arr',name:'Arrows',s:{mode:'arrow',gmin:2.0,gmax:3.0}}]},
+ {g:'On the move',why:'Decide on your feet, when you are already moving or tired.',items:[
+  {id:'l-move',name:'Move calls',alias:'shuffle sprint backpedal hop touch the floor footwork',s:{mode:'colour',moves:true,work:20,gmin:3,gmax:4}},
+  {id:'l-ex',name:'Work, then react',alias:'burpees squats high knees tired fatigue conditioning',s:{mode:'colour',ex:'burpee',...EXT}},
+  {id:'l-flip',name:'Change of mind',alias:'switch second cue change direction',s:{mode:'colour',flip:true,work:20,gmin:3,gmax:4}}]},
  {g:'Decision',why:'Work out where before you move.',items:[
   {id:'l-odd',name:'Odd / even',s:{mode:'number',numrule:'parity',numrange:'20',work:20,rest:50}},
   {id:'l-hilo',name:'High / low',s:{mode:'number',numrule:'size',numrange:'20',work:20,rest:50}},
