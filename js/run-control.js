@@ -4,40 +4,51 @@ const setKey=o=>o.c.test||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColL
 const tapSay=c=>c.test?'On the phone: tap toward where you would go. ':'';
 function breakInfo(){const o=ses.items[ses.i],k=setKey(o),prev=ses.items.slice(0,ses.i).map(setKey).filter(Boolean).pop();
   const map=ses.i&&k&&k!==prev;$('brkmap').innerHTML=map?'<div class="court"></div>':'';if(map)putCourt($('brkmap').firstChild,o.c,YOU,true);$('brktx').textContent=(map?`Move your cones: ${fmtM(o.c.dist)} away. `:'')+tapSay(o.c)+(o.c.test?describe(o.c).replace(SUB.colour,'').trim():describe(o.c));$('run').classList.add('brk')}
-async function start(d,c,inSes){if(!inSes)ses=null;const brk=ses&&ses.i>0;drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
+let startNo=0;
+async function start(d,c,inSes){const my=++startNo;if(!inSes)ses=null;const brk=ses&&ses.i>0;drill=d;cfg={...c};if(cfg.gmax<cfg.gmin)cfg.gmax=cfg.gmin;cfg=seqWork(cfg);if(isArr(cfg))cfg.cones=dirsOf(cfg)===2?'2':'4';runLay=layoutOf(cfg);if(layoutAllowed(cfg))cfg.cones=conesFor(runLay);setsDone=0;calls=0;trials=[];early=0;phase='';
   if(brk){segInit();stopLabel();idle('','','');$('run').classList.add('show')}/* stay on the run screen between drills */
-  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){ac=null}
-  if(!brk)say(' ');try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}
-  running=true;$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
+  if(!brk)say(' ');/* iPhone allows the voice only if it first speaks inside the tap itself, so this comes before any await */
+  try{if(ac&&ac.state==='closed')ac=null;ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=soundCut;
+    await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){ac=null}
+  if(my!==startNo)return;/* a second tap on Start took over */
+  running=true;keepAwake();$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
   segInit();stopLabel();secTick();
   cfg.ready=Math.min(+cfg.ready||0,readyCap());
   if(ses){breakInfo();const m=`Drill ${ses.i+1} of ${ses.items.length}`;if(brk)say('Next: '+shortName(d).replace(/\s*\/\s*/g,' ').replace(/\+/g,'and'));
     countdown(brk?ses.x.brk:Math.max(3,cfg.ready),m,shortName(d),()=>runSet(1),brk?'rest':true);return}
   if(!cfg.ready&&oppRule(cfg)){idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
   countdown(cfg.ready,`Set 1 of ${cfg.sets}`,'Get ready',()=>runSet(1),true)}
-function secTick(){if(!running)return;if(inSet&&setEnd)arc((setEnd-rnow())/cfg.work/1000);$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):'';later(secTick,200)}
+function secTick(){if(!running)return;if(document.hidden)pauseRun();if(inSet&&setEnd)arc((setEnd-rnow())/cfg.work/1000);$('secs').textContent=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):'';later(secTick,200)}
 /* Pause. A tap-test set is timed to the millisecond, so it can only be stopped; its get ready and rest can be paused. */
 const canPause=()=>running&&!paused&&!(cfg.test&&inSet);
-const RUN_I={pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',stop:'<path d="M6 6h12v12H6z"/>',play:'<path d="M8 4.5v15L20 12z"/>'};
+/* play and pause are the same two shapes, four corners each, so one can turn into the other */
+const TWO={pause:[[7,5],[10.5,5],[10.5,19],[7,19],[13.5,5],[17,5],[17,19],[13.5,19]],play:[[8,4.5],[14,8.25],[14,15.75],[8,19.5],[14,8.25],[20,12],[20,12],[14,15.75]]};
+const twoD=(a,b,k)=>{const p=a.map((q,i)=>q.map((v,j)=>+(v+(b[i][j]-v)*k).toFixed(2)).join(' '));return`M${p.slice(0,4).join('L')}zM${p.slice(4).join('L')}z`};
+const RUN_I={pause:`<path d="${twoD(TWO.pause,TWO.pause,1)}"/>`,stop:'<path d="M6 6h12v12H6z"/>',play:`<path d="${twoD(TWO.play,TWO.play,1)}"/>`};
 const runIcon=(b,i,label)=>{b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${RUN_I[i]}</svg>`;b.setAttribute('aria-label',label)};
+function turnIcon(b,from,to,label){runIcon(b,to,label);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const p=b.querySelector('path'),t0=performance.now(),step=()=>{if(!p.isConnected)return;const k=Math.min(1,(performance.now()-t0)/200);p.setAttribute('d',twoD(TWO[from],TWO[to],1-(1-k)**3));if(k<1)requestAnimationFrame(step)};step()}
 function stopLabel(){if(cfg.test&&inSet)runIcon($('stop'),'stop','Stop');else runIcon($('stop'),'pause','Pause')}
 const endRun=()=>{if(setsDone>0||trials.length>=3)finish(true);else if(ses&&ses.recs.length){halt();showSesSummary()}else halt()};
-function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';runIcon($('presume'),'play','Resume');
+function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';turnIcon($('presume'),'pause','play','Resume');
   const s=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):0;$('pinfo').textContent=inSet?`Set ${inSet} of ${cfg.sets}${s?`, ${s} s left`:''}`:''}
-function pauseRun(){if(!canPause())return;pauseAt=Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
+function pauseRun(at){if(!canPause())return;pauseAt=at||Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
   try{speechSynthesis.cancel()}catch(e){}pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
 function goOn(){cinT=0;skew+=Date.now()-pauseAt;paused=false;$('paused').hidden=true;$('run').classList.remove('paused');
   if(inSet&&resumeCue){/* mid-set: drop the half-shown cue and start with a fresh one */timers=[];clearCall();paint();$('fix').hidden=true;$('tag').textContent='';
     beep(990,.25);secTick();later(resumeCue,400)}
   else timers.forEach(arm)}
 function resumeRun(){if(!paused)return;if(cinT){pausedView();return}
-  try{ac&&ac.resume()}catch(e){}keepAwake();
+  wakeAudio();keepAwake();
   if(!(inSet&&resumeCue)){goOn();return}/* get ready and rest carry on at once */
-  let s=3;$('pinfo').textContent='Back to the middle';runIcon($('presume'),'pause','Pause');$('pword').className='num';
+  let s=3;$('pinfo').textContent='Back to the middle';turnIcon($('presume'),'play','pause','Pause');$('pword').className='num';
   const t=()=>{if(s<=0){goOn();return}$('pword').textContent=s;beep(660,.12);s--;cinT=setTimeout(t,1000)};t()}
-async function keepAwake(){if(wake&&!wake.released)return;try{const w=await navigator.wakeLock?.request('screen');if(running)wake=w||null;else w?.release()}catch(e){}}
+async function keepAwake(){if(wake&&!wake.released)return;try{const w=await navigator.wakeLock?.request('screen');if(running&&!(wake&&!wake.released))wake=w||null;else w?.release()}catch(e){}}
 $('stop').onclick=()=>{if(canPause())pauseRun();else if(running)endRun()};
 $('pend').onclick=endRun;$('presume').onclick=resumeRun;
+/* a call can take the sound while the page stays on screen: pause, unless the sound is back within a second. Our own voice never counts. */
+function soundCut(){const look=()=>{if(!ac||ac.state!=='interrupted'||!canPause())return;if(window.speechSynthesis?.speaking)setTimeout(look,500);else pauseRun()};
+  if(ac&&ac.state==='interrupted')setTimeout(look,1000)}
 /* a phone call or a locked screen pauses the drill instead of losing it */
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cinT)pausedView();else pauseRun()}else if(running&&!paused)keepAwake()});
 /* offline: only on the app's own site, where a service worker can run */

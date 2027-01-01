@@ -1,23 +1,28 @@
 /* ---------- run engine ---------- */
 let runLay='sq4',setEnd=0,ac=null,timers=[],running=false,wake=null,cfg=null,drill=null,setsDone=0,calls=0,trials=[],early=0;
-function beep(f,d){if(db.beep===false||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+/* iPhone: resume() can wait for ever while a call holds the sound, so nothing may depend on it finishing */
+const wakeAudio=()=>{try{const p=ac&&ac.resume();if(p)p.catch(()=>{});return p}catch(e){}};
+/* a beep while the sound is off is dropped, not saved up to sound late */
+function beep(f,d){if(db.beep===false||!ac)return;if(ac.state!=='running'){wakeAudio();return}try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function buzz(p){if(db.vib===false||!p||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
 /* voice: his pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
 function enVoices(){try{return('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^en([-_]|$)/i.test(v.lang))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db.voiceName&&vs.find(v=>v.name===db.voiceName);if(mine)return mine;
-  const sc=v=>(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
+  /* iPhones also list joke and robot voices: only when there is nothing else */
+  const sc=v=>(/^(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i.test(v.name)?-9:0)+(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 /* no voice on this phone: asked once before a drill, never in the middle of one */
 let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>!('speechSynthesis' in window)||voiceErr;
 function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('novoice')}else fn()}
 $('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
-function speak(t){if(!t||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
-  u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};speechSynthesis.speak(u)}catch(e){}}
+function speak(t){if(!t||!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
+  u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
 /* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
 let paused=false,pauseAt=0,skew=0,inSet=0,resumeCue=null,cinT=0;
 const rnow=()=>(paused?pauseAt:Date.now())-skew;
-const arm=e=>{e.id=setTimeout(()=>{timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
+/* a timer more than 2 s late means the phone froze the page (locked, or a call): pause at the moment it froze */
+const arm=e=>{e.id=setTimeout(()=>{if(rnow()-e.due>2000&&canPause()){pauseRun(Math.min(...timers.map(x=>x.due))+skew);return}timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
 const later=(fn,ms)=>{const e={fn,due:rnow()+ms,id:0};timers.push(e);if(!paused)arm(e);return e};
 const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
 /* the screen's colour and its ink; no colour = the page's own (white, or near black in the dark) */
