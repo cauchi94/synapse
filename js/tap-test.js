@@ -40,7 +40,12 @@ function resolve(tap){if(phase!=='cue')return;phase='fb';clearLater(cueT);const{
   paint();clearCall();$('word').textContent='';const hasRt=rt!=null&&c.t!=='hold';clk(hasRt?Math.round(rt)+' ms':'',hasRt);
   $('fb').textContent=(ok?'✓ ':'✗ ')+msg;$('fb').className=ok?'good':'bad';beep(ok?880:220,.08);buzz(ok?(tap?40:0):[60,60,60]);
   rep++;arc(1-rep/cfg.reps);later(nextCue,700)}
-$('run').addEventListener('pointerdown',e=>{if(!cdSkip||!running||paused||e.target.closest('button'))return;e.preventDefault();e.stopImmediatePropagation();cdSkip()});
+/* Skipping starts the set, and the Pause button then moves under the finger. So the rest of that tap, and a hurried second one, do nothing. */
+let skipAt=0,downEl=null,downAt=0;const justSkipped=()=>Date.now()-skipAt<600;
+$('run').addEventListener('pointerdown',e=>{downEl=e.target;downAt=Date.now()},true);
+/* a click on the button counts only if its touch began there; keys and screen readers send no touch */
+const strayClick=b=>justSkipped()||(downEl&&Date.now()-downAt<1000&&!b.contains(downEl));
+$('run').addEventListener('pointerdown',e=>{if(!running||paused)return;const again=justSkipped();if(!again&&(!cdSkip||e.target.closest('button')))return;e.preventDefault();e.stopImmediatePropagation();if(!again){skipAt=Date.now();cdSkip()}});
 $('run').addEventListener('pointerdown',e=>{if(e.target.closest('button')||paused||!running||!cfg||!cfg.test)return;e.preventDefault();const now=performance.now();
   if(phase==='cue')resolve({x:e.clientX,y:e.clientY,t:now});
   else if(phase==='wait'){clearLater(waitT);early++;phase='fb';$('fb').textContent='✗ Too early';$('fb').className='bad';beep(220,.08);buzz([60,60,60]);later(nextCue,900)}});

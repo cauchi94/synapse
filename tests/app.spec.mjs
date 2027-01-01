@@ -207,6 +207,24 @@ test.describe('running', () => {
     expect(rec.done).toBe(rec.sets);
   });
 
+  // The Pause button moves to where "Tap to skip" was as the countdown ends, so a real touch is needed to catch it landing there.
+  for (const kind of ['cone drill', 'tap test']) test(`Tap to skip ends only the countdown: ${kind}`, async ({page}) => {
+    await open(page, {clock: true});
+    if (kind === 'tap test') { await tab(page, 'progress'); await page.click('#ptest'); await page.locator('#tests [data-t]').first().click(); }
+    else await page.click('#trstart');
+    await running(page); await page.clock.runFor(1200);
+    await expect(page.locator('#skiphint')).toBeVisible();
+    const b = await page.locator('#skiphint').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); // the second is a hurried double tap
+    await running(page);
+    await expect(page.locator('#paused')).toBeHidden();
+    expect(await page.evaluate(() => inSet)).toBe(1);
+    await page.clock.runFor(1500);
+    await page.touchscreen.tap(x, y); // later on, the same spot is the real button
+    if (kind === 'tap test') await expect(page.locator('#run')).not.toHaveClass(/show/);
+    else await expect(page.locator('#paused')).toBeVisible();
+  });
+
   test('play turns into pause while the drill counts back in', async ({page}) => {
     await open(page, {clock: true});
     await page.click('#trstart'); await running(page);

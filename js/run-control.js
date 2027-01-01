@@ -44,7 +44,7 @@ function resumeRun(){if(!paused)return;if(cinT){pausedView();return}
   let s=3;$('pinfo').textContent='Back to the middle';turnIcon($('presume'),'play','pause','Pause');$('pword').className='num';
   const t=()=>{if(s<=0){goOn();return}$('pword').textContent=s;beep(660,.12);s--;cinT=setTimeout(t,1000)};t()}
 async function keepAwake(){if(wake&&!wake.released)return;try{const w=await navigator.wakeLock?.request('screen');if(running&&!(wake&&!wake.released))wake=w||null;else w?.release()}catch(e){}}
-$('stop').onclick=()=>{if(canPause())pauseRun();else if(running)endRun()};
+$('stop').onclick=()=>{if(strayClick($('stop')))return;if(canPause())pauseRun();else if(running)endRun()};
 $('pend').onclick=endRun;$('presume').onclick=resumeRun;
 /* a call can take the sound while the page stays on screen: pause, unless the sound is back within a second. Our own voice never counts. */
 function soundCut(){const look=()=>{if(!ac||ac.state!=='interrupted'||!canPause())return;if(window.speechSynthesis?.speaking)setTimeout(look,500);else pauseRun()};
