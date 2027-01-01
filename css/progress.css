@@ -1,23 +1,21 @@
-.hero{font-size:28px;font-weight:500;line-height:1.15;margin:0}
-#tab-progress .top{min-height:44px;margin-bottom:4px}#tab-progress .tpick span{font-size:17px}
-#tab-progress .hero+p{margin-top:12px}
-.chart{position:relative;margin:24px 0 36px}.chart svg{display:block;width:100%;height:auto;overflow:visible}
-.chart text{font:13px var(--font);fill:var(--mute)}.chart p{margin:12px 0 0}.chart .usual{fill:var(--line);opacity:.5}.chart .gl{stroke:var(--line);stroke-width:2}
-.tip{position:absolute;display:none;z-index:2;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));padding:6px 10px;background:var(--ink);color:var(--bg);font-size:13px;white-space:nowrap}
-#prog .rows{margin-top:36px}
-.radar{display:block;width:calc(100% + 2*var(--side));margin:12px calc(-1*var(--side)) 20px;max-height:52dvh}.radar text{font:13px var(--font);fill:var(--ink)}
-.again{display:flex;align-items:center;justify-content:space-between;margin-top:36px}.again .rbtn{width:56px;height:56px;border-radius:28px}
-.done{width:84px;height:84px;border-radius:42px;display:grid;place-items:center;background:var(--acc);color:var(--onacc)}.done svg{width:36px;height:36px}
-#worst{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-top:20px}
-#worst button{height:clamp(110px,20dvh,174px);font-size:28px;font-weight:500;border:0 solid var(--line)}
-#worst button:nth-child(odd){border-right-width:1px}#worst button:nth-child(-n+2){border-bottom-width:1px}#worst .on{background:var(--ink);color:var(--bg)}
-#sumbody{padding-top:16px}#sumbody h1+p{margin:12px 0 0}
-.seg{display:flex;gap:4px}.seg button{width:44px;height:44px;border-radius:22px}.seg .on{background:var(--ink);color:var(--bg)}
-.check{margin-top:24px}#lvhint .check{margin:0 0 12px}#lvhint .row{margin:0}.check p{margin:4px 0 12px}
-details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px}details[open]{padding-bottom:12px}
-summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
-summary::after{content:'';width:9px;height:9px;margin-right:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}details[open] summary::after{transform:rotate(-135deg)}
-.wk{display:grid;grid-template-columns:64px repeat(7,1fr);gap:6px 0;place-items:center;margin:0 0 36px;font-size:13px;color:var(--mute)}.wk span{justify-self:start;white-space:nowrap}.wk b{font-weight:400}.wk b.now{color:var(--ink);font-weight:700}
-.wk i{width:24px;height:24px;display:grid;place-items:center}.wk i::before{content:'';width:4px;height:4px;border-radius:2px;background:var(--mute)}
-.wk .on{background:var(--ink)}.wk .on::before,.wk .next::before{display:none}.wk i.now:not(.on){box-shadow:inset 0 0 0 2px var(--ink)}
-#histbody h2{font-size:20px;margin:36px 0 12px}#histbody h2:first-child{margin-top:0}#histbody .nv{max-width:50%}
+/* Progress: speed, sides, weeks. And the results after a run. */
+#prog{flex:1;min-height:0;display:flex;flex-direction:column}#prog>*{flex:none}
+.hero{font-size:72px;line-height:1;font-weight:700;letter-spacing:-.035em}.hero small{font-size:28px;letter-spacing:0;margin-left:8px;font-weight:600}.hero.t{font-size:38px;line-height:1.2;letter-spacing:-.025em}
+#prog .hero{margin-top:12px}#prog .hero+p{margin-top:8px}
+#pkey{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mute);align-self:flex-start}#pkey .ph{width:16px;height:16px}
+#trend{flex:1 1 0!important;min-height:150px;display:flex;flex-direction:column;margin:8px 0 16px}#trend svg{flex:1;min-height:0;width:100%;display:block;touch-action:pan-y;cursor:crosshair;overflow:visible}#trend p{flex:none;margin-top:8px}
+.chart text{font:14px var(--font);fill:var(--mute)}.chart .usual{fill:var(--soft)}.chart .gl{stroke:var(--line);stroke-width:1.5}
+#side{display:block;flex:1 1 0!important;min-height:200px;width:calc(100% + 2*var(--side));margin:0 calc(-1*var(--side))}
+#five{display:flex;flex:1 1 0!important;min-height:0;align-items:flex-end;justify-content:space-between;gap:6px;margin:0 0 20px}#five button{flex:1;display:grid;justify-items:center;gap:8px;font-size:14px;color:var(--mute)}#five b{font-size:20px;font-weight:600;color:var(--ink)}#five .stk{transition:opacity .2s;max-width:100%}#five.pick [aria-pressed=false] .stk{opacity:.35}
+#prog .empty{text-align:center}#prog .empty .stk{margin:0 auto}
+#histbody h2{font-size:20px;margin:36px 0 8px}#histbody h2:first-child{margin-top:8px}
+/* results */
+#summary{overflow:auto}#sumbody{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:20px 14px}.rate button{height:clamp(110px,19dvh,170px);border-radius:18px;background:var(--soft);box-shadow:0 6px 0 var(--edge);font-size:64px;font-weight:600;line-height:1;transition:transform .09s ease-out,box-shadow .09s}.rate button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.end{display:flex;justify-content:space-between;align-items:center;gap:14px}.end .key,.end .go{width:72px;min-height:60px;padding:0}.end .go{width:136px}.end .key.w{width:auto;padding:0 26px}
+.radar{display:block;width:min(calc(100% + 2*var(--side)),46dvh);margin:0 auto;overflow:visible}.radar text{font:14px var(--font);fill:var(--mute);stroke:var(--bg);stroke-width:8px;paint-order:stroke}
+.radar .rep{animation:fly .55s cubic-bezier(.3,1.35,.5,1) both}@keyframes fly{from{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+details summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--mute);list-style:none}summary::-webkit-details-marker{display:none}summary .ph{width:16px;height:16px;transition:rotate .2s}details[open] summary .ph{rotate:180deg}
+#sumbody details .nrow{min-height:44px}#sumbody h1+p{margin-top:-10px}
+.ses .nrow{min-height:76px;flex-wrap:wrap}.seg{display:flex;gap:8px}.seg .key{width:46px;min-height:44px;padding:0;border-radius:12px;margin:0 0 5px}
+@media(max-height:720px){.hero{font-size:56px}.hero.t{font-size:32px}#sumbody{gap:12px}}

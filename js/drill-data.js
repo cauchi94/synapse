@@ -39,7 +39,6 @@ const layoutOptions=g=>g.mode==='arrow'?ARROW_LAYS:Object.keys(LAYOUTS);
    Two-target drills (cones '2') default to 2. A drill keeps an explicit cfg.layout he picked; without one it follows the default. */
 const layoutAuto=g=>{const n=g.cones==='2'?2:g.mode==='arrow'?(db.cones.length>=8?8:4):Math.min(8,Math.max(2,db.cones.length));return keyFor(n,g.mode!=='arrow'&&g.shape==='line'?'line':'around')};
 /* counts the control offers: colour drills only counts that fit the owned cones; arrows use zones, so 2, 4 and 8 */
-const countChoices=g=>g.mode==='arrow'?[2,4,8]:[2,3,4,5,6,7,8].filter(n=>n<=db.cones.length);
 const layoutOf=g=>isArr(g)?DIRLAY[dirsOf(g)]:layoutAllowed(g)?(g.layout&&layoutOptions(g).includes(g.layout)?g.layout:layoutAuto(g)):(g.cones==='2'?'line2':'sq4');
 /* how many owned cones a drill needs on the ground (tap tests need none; arrows and side/front-back rules use zones, not cones) */
 function needCones(g){const m=g.mode;if(g.test)return 0;
@@ -76,7 +75,7 @@ const LIB=[
   {id:'l-vow',name:'Vowels',s:{mode:'letter',letrule:'vowel',work:20,rest:50}},
   {id:'l-n4',name:'Four cones',alias:'odd/even high/low four cones 4 cones quadrants',s:{mode:'number',numrule:'both',numrange:'99',work:20,rest:50,gmin:2.4,gmax:3.2}},
   {id:'l-math',name:'Maths',s:{mode:'maths',work:20,rest:45,gmin:2.6,gmax:3.4}}]},
- {g:'Inhibition',why:'Hold back, or override your first instinct.',items:[
+ {g:'Self-control',why:'Hold back, or override your first instinct.',items:[
   {id:'l-nogo',name:'Hold',s:{mode:'colour',nogo:true}},
   {id:'l-stroop',name:'Misleading words',alias:'stroop',s:{mode:'colour',stroop:true,work:20,rest:45,gmin:1.8,gmax:2.6}},
   {id:'l-opp',name:'Opposite',s:{mode:'arrow',opp:'0.5',gmin:1.8,gmax:2.6}}]},
@@ -93,13 +92,4 @@ const TESTS=[
  {id:'t-react',name:'Reaction',line:'Tap the colour you see',s:{mode:'colour',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-decide',name:'Decision',line:'Odd left, even right',s:{mode:'number',numrule:'parity',numrange:'20',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-hold',name:'Hold',line:'Tap fast, but never on HOLD',s:{mode:'colour',nogo:true,test:true,sets:2,reps:12,rest:20,ready:3}}];
-const MODES={colour:['Colours','A colour: go to that cone.'],arrow:['Arrows','Up, down, left or right.'],number:['Numbers','Random numbers with a rule.'],letter:['Letters','Random letters with a rule.'],
- maths:['Maths','A sum: odd answer left, even right.'],sequence:['Sequence','2–5 colours or arrows, then GO in order.'],mixed:['Mixed cues','Colours, numbers, arrows, letters.'],multi:['Follow the rule','Arrow on a colour; a rule says which counts.']};
-/* the small mark at the end of a drill's row: what its cue looks like */
-function glyph(c){c={...BASE,...c};const m=c.mode==='sequence'?seqKind(c):c.mode;
-  if(c.nogo&&m==='colour')return'HOLD';if(c.stroop)return esc(T.red.col);
-  if(m==='colour')return`<span class="cdots">${SLOT.map(k=>`<i style="background:${T[k].bg}"></i>`).join('')}</span>`;
-  if(m==='arrow')return`<span class="garr">${(+c.opp?arrowSvgH:arrowSvg)(90)}</span>`;
-  if(m==='number')return{parity:'1 | 2',size:'9 / 1',both:'3 8 1 6',cones:'1 2 3 4'}[c.numrule];
-  if(m==='letter')return{vowel:'A | B',half:'N / A',both:'A B O T'}[c.letrule];
-  return{maths:'3 + 4',mixed:'7 E'}[m]||`<span class="garr">${arrowSvg(0)}</span>`}
+const MODES={colour:'Colours',arrow:'Arrows',number:'Numbers',letter:'Letters',maths:'Maths',sequence:'Sequence',mixed:'Mixed cues',multi:'Follow the rule'};
