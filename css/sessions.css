@@ -1,0 +1,17 @@
+.sesrow{display:grid;grid-template-columns:40px minmax(0,1fr) 40px 40px;gap:4px 10px;align-items:center;min-height:68px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sesrow .nm{display:block;width:100%;padding:2px 0;border:0;background:none;color:var(--ink);text-align:left;font:500 15.5px/1.3 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sesrow .ln{display:flex;align-items:center;gap:8px;font:400 12.5px var(--mono);color:var(--mute);white-space:nowrap}
+.sesrow .ochip{min-height:30px;padding:0 10px 0 12px;font-size:12.5px}
+.sesrow .icbtn{width:40px;height:40px;background:none}.sesrow .icbtn:disabled{opacity:.2}
+.sesrow .icbtn+.icbtn{justify-self:end;margin-right:-8px}.sesrow .icbtn:not(:last-child){margin-right:-18px;justify-self:end}
+#sesdel{width:44px;height:44px}#seslist .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sesname{width:100%;margin:0}
+.sesadd{justify-content:flex-start}.sesadd .plus{width:40px;height:40px;border-radius:var(--r);background:var(--card2);display:grid;place-items:center}.sesadd svg{width:20px;height:20px}
+#sesfoot{position:sticky;bottom:0}#sess,#pick{background:var(--bg)}
+#sess.show,#pick.show{display:flex;flex-direction:column}#sess .wrap,#pick .wrap{flex:1;width:100%;padding-top:12px;padding-bottom:16px}
+.pkn{min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;font:400 24px/1 var(--mono);color:var(--ink)}.pkn.on{font:500 14px var(--mono);background:var(--ink);color:var(--onink)}
+#pklist .lvrow{grid-template-columns:40px minmax(0,1fr) auto;min-height:56px}#pklist.tight .lvrow{min-height:50px}#pklist .lvrow:disabled{opacity:.4}
+#pklist .lvrow b{font-weight:500;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:64px;padding:8px 14px;border-bottom:1px solid var(--line)}.srate:last-child{border-bottom:0}
+.srate b{display:block;font-weight:500;font-size:15px;line-height:1.3}.srate .m{font:400 12.5px var(--mono);color:var(--mute)}.srate .res{text-align:right;font:500 15px/1.4 var(--mono)}
+.srate .seg{margin:0}.srate .seg button{min-width:38px;min-height:38px;font-size:14px;padding:0 6px}
