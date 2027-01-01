@@ -1,11 +1,16 @@
-/* ---------- Saved: his drills, then his sessions. The play button starts one, the name opens it. ---------- */
+/* ---------- Saved: unfinished drills, saved drills, then sessions. The play button starts one, the name opens it. ---------- */
 const savedRow=(attr,play,name,sub)=>`<div class="nrow two"><button class="nmb" ${attr}>${nl(name,sub)}</button><button class="playb" ${play} aria-label="Start ${esc(name)}">${PLAYI}</button></div>`;
-function renderSaved(){const s=db.saved,x=db.sessions,none=!s.length&&!x.length;
+const BIN='M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13';
+const draftRow=(x,i)=>{const n=draftName(x);return`<div class="nrow two"><button class="nmb" data-dr="${i}">${nl(n,x.edit?'Changes not saved':'Not finished')}</button><button class="icbtn" data-dx="${i}" aria-label="Delete unfinished ${esc(n)}">${SVGI(BIN)}</button></div>`};
+function renderSaved(){fixDrafts();const s=db.saved,x=db.sessions,u=db.drafts,none=!s.length&&!x.length&&!u.length;
   $('savedlist').innerHTML=none?`<div class="empty"><svg class="emptyart" viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"><circle cx="42" cy="42" r="40"/><circle cx="42" cy="42" r="17"/></svg><p>Nothing saved yet</p></div><button class="go" id="bfirst">Build a drill</button>`
-    :s.length?`<div class="rows">${s.map((d,i)=>{const t=ready(savedDrill(d));return savedRow(`data-s="${i}"`,`data-ps="${i}"`,d.name,mins(totalSec(t.run)))}).join('')}</div>`:'';
-  $('seslist').innerHTML=x.length?`<div class="rows${s.length?' after':''}">${x.map((y,i)=>{const R=sesRuns(y);return savedRow(`data-ss="${i}"`,`data-pss="${i}"`,y.name,`${R.length} drill${R.length===1?'':'s'}, ${sesMin(y,R)}`)}).join('')}</div>`:''}
+    :s.length||u.length?`<div class="rows">${u.map(draftRow).join('')}${s.map((d,i)=>{const t=ready(savedDrill(d));return savedRow(`data-s="${i}"`,`data-ps="${i}"`,d.name,mins(totalSec(t.run)))}).join('')}</div>`:'';
+  $('seslist').innerHTML=x.length?`<div class="rows${s.length||u.length?' after':''}">${x.map((y,i)=>{const R=sesRuns(y);return savedRow(`data-ss="${i}"`,`data-pss="${i}"`,y.name,`${R.length} drill${R.length===1?'':'s'}, ${sesMin(y,R)}`)}).join('')}</div>`:''}
 $('savedlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.id==='bfirst')openBuilder({...BASE},'My drill',null);else if(d.ps!=null)go(ready(savedDrill(db.saved[d.ps])));else openSheet(savedDrill(db.saved[d.s]),'saved')};
+  if(b.id==='bfirst')openBuilder({...BASE},'My drill',null);else if(d.dr!=null)openDraft(db.drafts[d.dr]);
+  else if(d.dx!=null){if(b.classList.contains('arm')){db.drafts.splice(d.dx,1);persist();renderSaved();return}
+    const l=b.getAttribute('aria-label');b.classList.add('arm');b.setAttribute('aria-label','Tap again to delete');setTimeout(()=>{b.classList.remove('arm');b.setAttribute('aria-label',l)},3000)}
+  else if(d.ps!=null)go(ready(savedDrill(db.saved[d.ps])));else openSheet(savedDrill(db.saved[d.s]),'saved')};
 $('seslist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.ss!=null)return openSes(db.sessions[d.ss]);const x=db.sessions[d.pss],R=sesRuns(x);if(!R.length||R.some(o=>needCones(o.c)>db.cones.length))openSes(x);else launch(()=>runSession(x))};
 $('plus').onclick=()=>openOpt($('plus'),{k:'new',title:'New',cur:'',opts:[['drill','Drill'],['session','Session','Several drills in one go']]},(k,v)=>v==='drill'?openBuilder({...BASE},'My drill',null):newSession());
