@@ -207,6 +207,66 @@ test.describe('running', () => {
     expect(rec.done).toBe(rec.sets);
   });
 
+  test('play turns into pause while the drill counts back in', async ({page}) => {
+    await open(page, {clock: true});
+    await page.click('#trstart'); await running(page);
+    await page.clock.runFor(12_000);
+    await page.click('#stop'); await page.clock.runFor(1000);
+    await page.evaluate(() => { // every shape the icon takes, from here on
+      window.shapes = [document.querySelector('#presume path').getAttribute('d')];
+      new MutationObserver(l => l.forEach(m => m.type === 'attributes' && m.attributeName === 'd' && shapes.push(m.target.getAttribute('d')))).observe(document.getElementById('presume'), {subtree: true, attributes: true});
+    });
+    await page.click('#presume');
+    await expect(page.locator('#presume')).toHaveAttribute('aria-label', 'Pause');
+    await page.clock.runFor(500);
+    expect(await page.evaluate(() => new Set(shapes).size)).toBeGreaterThan(3);
+    expect(await page.evaluate(() => shapes.at(-1) === twoD(TWO.pause, TWO.pause, 1))).toBe(true);
+  });
+
+  test('the voice is asked for inside the tap, and a drill starts even if the sound never wakes', async ({page}) => {
+    await page.addInitScript(() => {
+      window.said = []; speechSynthesis.speak = u => said.push(u.text);
+      AudioContext.prototype.resume = () => new Promise(() => {});
+    });
+    await open(page, {clock: true});
+    expect(await page.evaluate(() => { document.getElementById('trstart').click(); return said.length; })).toBe(1);
+    await page.clock.runFor(500); await running(page);
+    await page.clock.runFor(12_000);
+    expect(await page.evaluate(() => said.length)).toBeGreaterThan(2);
+  });
+
+  test('two quick taps on Start run one drill', async ({page}) => {
+    await open(page, {clock: true});
+    await page.evaluate(() => { const b = document.getElementById('trstart'); b.click(); b.click(); });
+    await running(page);
+    await page.clock.runFor(20 * 60_000);
+    await expect(page.locator('#summary')).toBeVisible();
+    expect((await store(page)).hist).toHaveLength(1);
+  });
+
+  test('a frozen phone pauses the drill where it froze', async ({page}) => {
+    await open(page, {clock: true});
+    await page.click('#trstart'); await running(page);
+    await page.clock.runFor(12_000);
+    const left = +await page.locator('#secs').textContent();
+    await page.clock.fastForward(10 * 60_000);
+    await expect(page.locator('#paused')).toBeVisible();
+    const now = +/(\d+) s left/.exec(await page.locator('#pinfo').textContent())[1];
+    expect(Math.abs(now - left)).toBeLessThanOrEqual(1);
+  });
+
+  test('a call that takes the sound pauses the drill, a short cut does not', async ({page}) => {
+    await page.addInitScript(() => { speechSynthesis.speak = () => {}; });
+    await open(page, {clock: true});
+    await page.click('#trstart'); await running(page);
+    await page.clock.runFor(12_000);
+    const sound = s => page.evaluate(v => { Object.defineProperty(ac, 'state', {value: v, configurable: true}); ac.onstatechange(); }, s);
+    await sound('interrupted'); await page.clock.runFor(500); await sound('running'); await page.clock.runFor(2000);
+    await expect(page.locator('#paused')).toBeHidden();
+    await sound('interrupted'); await page.clock.runFor(1500);
+    await expect(page.locator('#paused')).toBeVisible();
+  });
+
   test('a tap test scores right answers and shows in Progress', async ({page}) => {
     await open(page, {clock: true});
     await tab(page, 'progress');
