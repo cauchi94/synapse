@@ -9,10 +9,15 @@ function typical(rec){const v=db.hist.filter(e=>e.test&&e.key===rec.key&&e.t<rec
   lo=Math.round(lo);hi=Math.round(hi);return{n,lo,hi,pos:rec.avg==null?null:rec.avg<lo?-1:rec.avg>hi?1:0}}
 const keyOf=d=>d.kind==='prog'?d.id:d.id;
 const score=r=>r.avg==null||r.acc==null?null:Math.round(100*r.acc*(.5+.5*Math.min(1,Math.max(0,(900-r.avg)/600))));
+/* Steady Sharpness: one value per day trained on this test (the mean of that day's runs), each day moving the score by a fifth of the gap.
+   The first five days are a plain average. Days without a test change nothing, and runs stopped before the first set ended are left out. */
+function steady(key,to=Infinity){const days=new Map();
+  db.hist.forEach(e=>{if(!e.test||e.key!==key||e.t>to||e.acc==null||!(e.done>=1))return;const d=new Date(e.t).toDateString();days.set(d,[...(days.get(d)||[]),score(e)??0])});
+  let s=null,n=0;for(const a of days.values()){const v=a.reduce((x,y)=>x+y,0)/a.length;n++;s=s==null?v:s+(v-s)*Math.max(.2,1/n)}return s==null?null:Math.round(s)}
 function finish(stopped){halt();
   const rec={t:Date.now(),key:keyOf(drill),name:drill.name,level:drill.level||null,test:!!cfg.test,sets:cfg.sets,done:setsDone};
   if(cfg.test){Object.assign(rec,stats(trials),{tr:trials.map(x=>[x.rt==null?-1:Math.round(x.rt),x.ok?1:0,x.hold?1:0,x.z,x.hex]),early});
-    rec.score=score(rec);const prev=db.hist.filter(e=>e.test&&e.key===rec.key&&e.avg!=null);rec.pb=rec.avg!=null&&rec.acc>=.8&&rec.done>=1&&prev.length>0&&rec.avg<Math.min(...prev.map(e=>e.avg))}
+    rec.score=score(rec);const prev=db.hist.filter(e=>e.test&&e.key===rec.key&&e.avg!=null&&e.acc>=.8);rec.pb=rec.avg!=null&&rec.acc>=.8&&rec.done>=1&&prev.length>0&&rec.avg<Math.min(...prev.map(e=>e.avg))}
   else rec.calls=calls;
   db.hist.push(rec);if(db.hist.length>400)db.hist=db.hist.slice(-400);persist();
   if(!ses){showSummary(rec);return}
@@ -44,10 +49,10 @@ function showSummary(rec){if(!rec.test){openSummary(`<h1>Most misses in a set?</
     $('worst').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;rate(rec,+b.dataset.w);[...$('worst').children].forEach(x=>x.classList.toggle('on',x===b));
       /* one answer and you are done, unless there is a level to decide on */
       if(askLevel(rec.level)){$('sumadv').scrollIntoView({block:'nearest'})}else $('sumdone').click()};return}
-  const tr=unpack(rec),go=tr.filter(x=>!x.hold),right=tr.filter(x=>x.ok).length,pv=db.hist.filter(e=>e.test&&e.key===rec.key&&e.t<rec.t&&e.avg!=null).pop(),d=pv&&rec.avg!=null?rec.avg-pv.avg:null,t=typical(rec);
+  const tr=unpack(rec),go=tr.filter(x=>!x.hold),right=tr.filter(x=>x.ok).length,pv=db.hist.filter(e=>e.test&&e.key===rec.key&&e.t<rec.t&&e.avg!=null).pop(),d=pv&&rec.avg!=null?rec.avg-pv.avg:null,t=typical(rec),sh=steady(rec.key);
   openSummary(`<p class="hero">${rec.avg!=null?rec.avg+' ms':'No right answers'}</p><p style="margin-top:12px">${right} of ${tr.length} right${rec.pb?', your fastest yet':d?`, ${Math.abs(d)} ms ${d<0?'faster':'slower'} than last time`:''}</p>${stoppedTx(rec)?`<p class="mute small">${stoppedTx(rec)}</p>`:''}
     ${go.length?repMap(tr):''}<div id="sumadv"></div>${endRow}
-    <details><summary>More</summary><div class="rows">${info('Sharpness',`${score(rec)??0} of 100`)}${info('Fastest',rec.best!=null?rec.best+' ms':'None')}${t.lo!=null?info('Your usual range',`${t.lo}–${t.hi} ms`):''}${info('Wrong way',rec.wrong)}${info('Too slow',rec.miss)}${rec.holds?info('Moved on HOLD',`${rec.holdErr} of ${rec.holds}`):''}${rec.early?info('Too early',rec.early):''}</div></details>`,()=>start(drill,cfg));
+    <details><summary>More</summary><div class="rows">${info('Sharpness, this run',`${score(rec)??0} of 100`)}${sh!=null?info('Sharpness',`${sh} of 100`):''}${info('Fastest',rec.best!=null?rec.best+' ms':'None')}${t.lo!=null?info('Your usual range',`${t.lo}–${t.hi} ms`):''}${info('Wrong way',rec.wrong)}${info('Too slow',rec.miss)}${rec.holds?info('Moved on HOLD',`${rec.holdErr} of ${rec.holds}`):''}${rec.early?info('Too early',rec.early):''}</div></details>`,()=>start(drill,cfg));
   askLevel(rec.level)}
 /* after a session: one row per drill; cone drills are rated here, all in one place */
 function showSesSummary(){const S=ses,lv=db.level,cones=S.recs.some(x=>!x.test),nm=i=>shortName(S.items[i].d);
