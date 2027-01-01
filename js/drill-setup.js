@@ -40,7 +40,7 @@ $('shacts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)r
   if(a==='save'){db.saved.push({id:'u-'+Date.now(),name:shortName(sh),cfg:{...sh.run}});if(!persist()){db.saved.pop();return}b.classList.add('on');b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');b.disabled=true}
   if(a==='custom'||a==='edit'){const o={d:sh,from:shFrom,item:shItem};hidePage('setup');openBuilder(sh.run,a==='edit'?sh.name:shortName(sh)+' (mine)',a==='edit'?sh.id:null,o)}
   if(a==='del'){if(!delArm){delArm=true;b.classList.add('arm');b.setAttribute('aria-label','Tap again to delete');setTimeout(()=>{delArm=false;if(b.isConnected){b.classList.remove('arm');b.setAttribute('aria-label','Delete drill')}},3000);return}
-    db.saved=db.saved.filter(x=>x.id!==sh.id);persist();closeSheet()}};
+    db.saved=db.saved.filter(x=>x.id!==sh.id);db.drafts=db.drafts.filter(x=>x.edit!==sh.id);persist();closeSheet()}};
 /* how it works: one example cue in its real colours, and what to do */
 $('howback').onclick=()=>hidePage('how');
 const openHow=()=>{const t=previewCue(sh.run,$('shphone'));$('shphone').classList.add('big');$('shsee').textContent=t.see;$('shdo').textContent=t.act;showPage('how')};

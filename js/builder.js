@@ -3,8 +3,18 @@ const STEPS=['Pick a cue','Extra rules?','Cones or taps?','','Name it'];
 let bd=null,bstep=0,bEdit=null,bFail=false,bOpts=[];
 /* where it was opened from: null = Saved's +, or {d,from,item} = a drill's page; back on step 1 returns there */
 let bOrigin=null;
-function closeBuilder(){hidePage('builder');const o=bOrigin;bOrigin=null;if(o)openSheet(o.d,o.from,o.item)}
-function openBuilder(cfg,name,editId,origin){bOrigin=origin||null;bd={...BASE,...cfg,name};if(!bd.layout||!LAYOUTS[bd.layout])bd.layout='';bd.shape=bd.layout?shapeOfKey(bd.layout):bd.shape==='line'?'line':'around';bEdit=editId;bstep=0;bFail=false;renderB();showPage('builder')}
+function closeBuilder(){if(keepDraft())persist();hidePage('builder');const o=bOrigin;bOrigin=null;if(o)openSheet(o.d,o.from,o.item);else renderSaved()}
+/* an unfinished drill is kept at every change, so closing the builder or the app loses nothing. Nothing changed = nothing kept. */
+let bBase=null,bDraft=null;
+function keepDraft(){const ch={},was=JSON.stringify(db.drafts);for(const k in bd)if(bd[k]!==bBase[k])ch[k]=bd[k];
+  const on=Object.keys(ch).length>0,i=db.drafts.findIndex(x=>x.id===bDraft.id);Object.assign(bDraft,{edit:bEdit,base:bBase,ch,step:bstep});
+  if(!on){if(i>=0)db.drafts.splice(i,1)}else if(i<0)db.drafts.push(bDraft);else db.drafts[i]=bDraft;
+  if(JSON.stringify(db.drafts)!==was)persist(true);return on}
+const draftName=x=>({...x.base,...x.ch}.name||'').trim()||'My drill';
+/* from Saved: on top of the saved drill as it is now, if it still exists */
+function openDraft(x){const s=x.edit&&db.saved.find(y=>y.id===x.edit);openBuilder(s?ready(savedDrill(s)).run:x.base,s?s.name:x.base.name,x.edit,null,x)}
+/* a drill's page carries on with its own unfinished changes */
+function openBuilder(cfg,name,editId,origin,draft){bOrigin=origin||null;fixDrafts();const src=origin?origin.d.kind+':'+origin.d.id:null,x=draft||(src&&db.drafts.find(y=>y.src===src));bd={...BASE,...cfg,name};if(!bd.layout||!LAYOUTS[bd.layout])bd.layout='';bd.shape=bd.layout?shapeOfKey(bd.layout):bd.shape==='line'?'line':'around';bEdit=editId;bBase={...bd};bDraft=x?{...x}:{id:'d-'+Date.now(),src};if(x)Object.assign(bd,x.ch);bstep=x?Math.min(4,Math.max(0,+x.step||0)):0;bFail=false;renderB();showPage('builder')}
 /* steppers: [min, max, step, unit] */
 const NUMS={sets:[1,20,1,''],work:[5,120,5,' s'],reps:[4,40,2,''],rest:[5,300,5,' s'],gmin:[.5,10,.5,' s'],gmax:[.5,10,.5,' s']};
 const nrow=(k,label)=>{const[mn,mx,,u]=NUMS[k],v=+bd[k];return`<div class="nrow st"><span class="nl">${label}</span><span class="stp"><button class="rbtn" data-st="${k}" data-d="-1" aria-label="${label}: less"${v<=mn?' disabled':''}>${SVGI('M6 12h12')}</button><output id="bn-${k}">${v}${u}</output><button class="rbtn" data-st="${k}" data-d="1" aria-label="${label}: more"${v>=mx?' disabled':''}>${SVGI('M12 6v12M6 12h12')}</button></span></div>`};
@@ -39,10 +49,10 @@ function renderB(){const m=bd.mode,c=clean(bd),last=bstep===4;let h='';
   if(bstep===3)h=`<div class="rows">${nrow('sets','Sets')}${bd.test?nrow('reps','Taps'):nrow('work','Work')}${nrow('rest','Rest')}</div>`;
   if(last){const need=needCones(c);h=`<label class="f">Name<input type="text" id="bname" data-k="name" value="${esc(bd.name)}" maxlength="60" autocomplete="off"${bFail?' class="bad"':''}></label>${bFail?`<p class="berr" role="alert">${SVGI('M12 4 2.8 20h18.4zM12 10v4.5M12 17.2v.1')}<span>${NOSAVE}</span></p>`:''}
     <div class="rows"><div class="nrow"><span class="nl">${esc(ruleWords(c))}</span></div><div class="nrow"><span class="nl">${c.test?'Tap the screen':isArr(c)?`${dirsOf(c)} directions`:need?`${need} cones`:'No cones'}</span><span class="nv">${mins(totalSec(c))}</span></div></div>${need>db.cones.length?`<p class="need">You have ${db.cones.length} cones.</p>`:''}`}
-  $('bbody').innerHTML=h;$('bnext').hidden=last;$('bsave').hidden=!last;$('bsave').textContent=bFail?'Try again':'Save'}
-$('bsave').onclick=()=>{const c=clean(bd),name=(bd.name||'').trim()||'My drill',was=db.saved;delete c.name;
-  db.saved=bEdit?was.map(x=>x.id===bEdit?{...x,name,cfg:c}:x):[...was,{id:'u-'+Date.now(),name,cfg:c}];
-  if(!persist(true)){db.saved=was;bFail=true;renderB();return}
+  $('bbody').innerHTML=h;$('bnext').hidden=last;$('bsave').hidden=!last;$('bsave').textContent=bFail?'Try again':'Save';keepDraft()}
+$('bsave').onclick=()=>{const c=clean(bd),name=(bd.name||'').trim()||'My drill',was=db.saved,drafts=db.drafts;delete c.name;
+  db.saved=was.some(x=>x.id===bEdit)?was.map(x=>x.id===bEdit?{...x,name,cfg:c}:x):[...was,{id:bEdit||'u-'+Date.now(),name,cfg:c}];db.drafts=drafts.filter(x=>x.id!==bDraft.id);
+  if(!persist(true)){db.saved=was;db.drafts=drafts;bFail=true;renderB();return}
   bOrigin=null;hidePage('builder');tab('saved')};
 function clean(b){const c={...b};['sets','work','rest','ready','reps'].forEach(k=>c[k]=Math.max(k==='ready'?0:1,Math.round(+c[k]||0)));
   c.gmin=Math.max(.5,+c.gmin||1);c.gmax=Math.max(c.gmin,+c.gmax||c.gmin);if(!canTest(c))c.test=false;
@@ -61,6 +71,6 @@ $('bbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.o){const o=bOpts.find(x=>x.k===d.o);if(o)openOpt(b,o,(k,v)=>{
     if(k==='count'){bd.layout=v?keyFor(+v,bd.shape||'around'):'';bd.cones=v==='2'?'2':'4'}
     else if(k==='dirs'){bd.dirs=+v;bd.cones=+v===2?'2':'4'}else if(k==='seq')bd.seqlen=v;else bd[k]=v;renderB();bFocus(`[data-o="${k}"]`)})}});
-$('bbody').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;bd[k]=el.type==='checkbox'?el.checked:el.value;if(el.type==='checkbox'){renderB();bFocus('#'+el.id)}});
+$('bbody').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;bd[k]=el.type==='checkbox'?el.checked:el.value;if(el.type==='checkbox'){renderB();bFocus('#'+el.id)}else keepDraft()});
 $('bnext').onclick=()=>{bstep++;renderB();$('builder').scrollTop=0};
 $('bclose').onclick=()=>{if(bstep){bstep--;bFail=false;renderB();$('builder').scrollTop=0}else closeBuilder()};
