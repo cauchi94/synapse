@@ -29,6 +29,10 @@ function showName(n){if(typeof n!=='string')return n;const l=/^Level (\d+): /.ex
 /* db.sessions = [{id,name,brk,items:[{kind,id,name,test,sets,cfg?}]}]: items point at their drill, so later changes to the drill follow; cfg is a fallback copy of a saved drill */
 function fixSessions(){db.sessions=(Array.isArray(db.sessions)?db.sessions:[]).filter(x=>isObj(x)&&x.id&&Array.isArray(x.items)).map(x=>({...x,name:String(x.name||'Session'),brk:Math.min(300,Math.max(5,+x.brk||60)),items:x.items.filter(isObj).slice(0,6)})).filter(x=>x.items.length)}
 fixSessions();
+/* db.drafts = [{id,src,edit,base,ch,step}]: drills left unfinished in the builder. ch = the changes, on top of base (the drill it started from);
+   src = the drill's page it was opened from ('lib:l-col'), edit = the saved drill it changes */
+function fixDrafts(){db.drafts=(Array.isArray(db.drafts)?db.drafts:[]).filter(x=>isObj(x)&&x.id&&isObj(x.base)&&isObj(x.ch)&&MODES[{...x.base,...x.ch}.mode])}
+fixDrafts();
 if(db.groupV!==2){db.group=Math.max(0,(+db.group||0)-1);db.groupV=2}
 /* saving can fail when the phone's storage is full: say so, and keep what is on screen */
 const NOSAVE='Not saved. This phone’s storage is full.';

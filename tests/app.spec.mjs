@@ -74,6 +74,16 @@ test.describe('screens', () => {
     expect((await store(page)).level).toBe(3);
   });
 
+  test('search forgives typos, and puts real matches first', async ({page}) => {
+    await open(page);
+    await page.click('#trname'); await page.click('#qopen');
+    const names = async q => { await page.fill('#q', q); return page.locator('#lib .nrow .nl').allTextContents(); };
+    for (const [typed, found] of [['arows', 'Arrows'], ['colors', 'Colours'], ['vowles', 'Vowels'], ['mispleading', 'Misleading words'], ['odd even', 'Odd / even'], ['4 cones', 'Four cones'], ['stroop', 'Misleading words']])
+      expect(await names(typed), typed).toContain(found);
+    expect(await names('maths')).toEqual(['Maths, with HOLD', 'Maths']); // typed right: no near misses
+    for (const q of ['zzzz', 'level 33', '/']) expect(await names(q), q).toEqual([]);
+  });
+
   test('nothing scrolls on the one-job screens at 375 x 812', async ({page}) => {
     await open(page);
     const fits = async id => expect(await page.locator(id).evaluate(e => e.scrollHeight - e.clientHeight), id).toBeLessThanOrEqual(0);
@@ -106,6 +116,44 @@ test.describe('screens', () => {
     await tab(page, 'saved'); await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
     await tab(page, 'progress'); await expect(page.locator('#prog')).toContainText('450 ms');
     await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Vowels, with opposites');
+  });
+
+  test('an unfinished drill is kept when the builder or the app closes', async ({page}) => {
+    await open(page);
+    const row = page.locator('#savedlist [data-dr]'), build = async () => { await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); };
+    await tab(page, 'saved');
+    await build(); await page.click('#bclose'); // looked, changed nothing
+    await expect(row).toHaveCount(0);
+    await build(); await page.click('#bbody [data-v="letter"]'); await page.click('#bclose');
+    await expect(row).toHaveText(/My drill.*Not finished/);
+    await row.click(); await expect(page.locator('#bbody [data-v="letter"]')).toHaveAttribute('aria-checked', 'true');
+    while (await page.locator('#bnext').isVisible()) await page.click('#bnext');
+    await page.fill('#bname', 'Half done');
+    await page.reload(); await tab(page, 'saved'); // the phone closed the app on the last step
+    await row.click(); await expect(page.locator('#bname')).toHaveValue('Half done');
+    await page.click('#bsave');
+    await expect(row).toHaveCount(0);
+    expect((await store(page)).saved.map(s => [s.name, s.cfg.mode])).toEqual([['Half done', 'letter']]);
+    expect((await store(page)).drafts).toEqual([]);
+  });
+
+  test('unfinished changes to a saved drill wait on its page, and can be deleted', async ({page}) => {
+    await open(page, {db: {onboarded: true, saved: [{id: 'u-1', name: 'Mine', cfg: {mode: 'colour'}}]}});
+    const row = page.locator('#savedlist [data-dr]'), edit = page.locator('#shacts [data-a="edit"]');
+    await tab(page, 'saved'); await page.click('#savedlist [data-s]');
+    await edit.click(); await page.click('#bbody [data-v="maths"]'); await page.click('#bclose');
+    await page.click('#suup'); // the drill itself changes meanwhile: 3.5 m
+    await edit.click(); await expect(page.locator('#bbody [data-v="maths"]')).toHaveAttribute('aria-checked', 'true');
+    await page.click('#bclose'); await page.click('#suback');
+    await expect(row).toHaveText(/Mine.*Changes not saved/);
+    expect((await store(page)).saved[0].cfg.mode).toBe('colour');
+    await page.click('#savedlist [data-dx]'); await expect(row).toHaveCount(1); await page.click('#savedlist [data-dx]');
+    await expect(row).toHaveCount(0);
+    await page.click('#savedlist [data-s]'); await edit.click(); await page.click('#bbody [data-v="maths"]'); await page.click('#bclose'); await page.click('#suback');
+    await row.click(); while (await page.locator('#bnext').isVisible()) await page.click('#bnext');
+    await page.click('#bsave');
+    const {saved, drafts} = await store(page);
+    expect([saved.length, saved[0].cfg.mode, saved[0].cfg.dist, drafts.length]).toEqual([1, 'maths', 3.5, 0]);
   });
 
   test('a cone added in Settings is kept after a reload', async ({page}) => {
