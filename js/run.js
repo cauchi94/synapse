@@ -45,7 +45,7 @@ function idle(meta,tag,clock){paint();clearCall();$('fix').hidden=true;$('meta')
 let cdSkip=null,cdMore=null;/* cdMore: 15 s more, in a timer's rests */
 /* the Opposite rule, shown once before each set (get ready, rest), never per call.
    In a countdown the page is see-through: the number stands on the big button of the court behind it. */
-const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Always go the other way':'Hollow means the other way'):'';
+const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?g.mode==='limbs'?'Always use the other hand and foot':'Always go the other way':g.mode==='limbs'?'Outlined means the other hand and foot':'Hollow means the other way'):'';
 function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
 function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
   cdMore=skip==='rest'&&cfg.mode==='timer'?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
@@ -75,8 +75,8 @@ function show(c){clk('');clearCall();$('rule').hidden=true;$('fb').textContent='
     if(!c.html){w.classList.add('hollow');if(fill)w.style.setProperty('--hc','var(--ink)');else w.style.setProperty('--hc',c.ink||'var(--ri)')}
     if(edge){w.style.background='none';w.classList.remove('yel');w.classList.add('neu');w.style.boxShadow=fill?`inset 0 0 0 9px ${c.bg},inset 0 0 0 11px var(--ink)`:'inset 0 0 0 5px var(--ink)'}
     else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}}
-/* the exercise, one word to a line */
-function showEx(k){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=EX[k][0].split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),.84)}
+/* an exercise or an instruction, one word to a line */
+function showWords(t,box=.84){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=t.split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),box)}
 const pageBg=()=>matchMedia('(prefers-color-scheme: dark)').matches?'#1b1512':'#ffffff';
 const HOLD_CUE={key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
 /* a drill as it runs: gaps in order, and the cone count its layout asks for */
@@ -90,6 +90,9 @@ function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
 /* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
 function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}
+/* Two back: h = the cues so far. One in five repeats the cue from two ago, so going to the colour you see is wrong most of the time. Too few cones for that: any but the last. */
+function backCue(h,g){const last=h[h.length-1],two=h[h.length-2],want=two&&LAYOUTS[layoutOf(g)].n>3?Math.random()<.2:null;
+  let q,i=0;do{q=makeCue(last?last.key:'',null,null,g)}while(want!=null&&(q.key===two.key)!==want&&++i<200);return q}
 function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
     two=g.cones==='2',oppOn=Math.random()<+g.opp,runLay=layoutOf(g);
   if(!forceKind&&g.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return HOLD_CUE;
@@ -99,6 +102,8 @@ function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
   const opp=forceKind?false:oppOn,pre='';/* speech never says "Opposite": the rule shows before the set, and an opposite call is drawn hollow */
   if(kind==='maths'){let a,b;do{a=1+Math.floor(Math.random()*9);b=1+Math.floor(Math.random()*9)}while(`m${a}+${b}`===lastKey);
     return{key:`m${a}+${b}`,t:'maths',v:a+b,bg:'',text:`${a} + ${b}`,speak:`${pre}${a} plus ${b}`,opp}}
+  if(kind==='limbs'){let h,f;do{h=pick(['L','R']);f=pick(['L','R'])}while(h+f===lastKey);const S={L:'left',R:'right'},t=`${S[h]} hand, ${S[f]} foot`;
+    return{key:h+f,t:'limbs',v:h+f,bg:'',html:limbSvg(h,f,opp),sub:t,speak:t,opp}}
   if(kind==='letter'){const V='AEIOU',C='BCDFGHJKLMNPQRSTVWXYZ';let L;do{L=pick((Math.random()<(g.letrule==='half'?5/26:.5)?V:C).split(''))}while('l'+L===lastKey);
     return{key:'l'+L,t:'letter',v:L,bg:'',text:L,speak:pre+L,opp}}
   if(kind==='number'&&g.numrule!=='cones'){const max=+g.numrange;let n;do{n=1+Math.floor(Math.random()*max)}while('n'+n===lastKey);
@@ -125,11 +130,23 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
       later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go')},len*1000);
       later(seq,len*1000+len*1700+gap())};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
+  if(cfg.mode==='nback'){let h=[];
+    const next=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);if(h.length&&left<1500)return later(next,left);
+      const c=backCue(h,cfg),watch=h.length<2;h.push(c);if(!watch)calls++;show(c);$('meta').textContent=meta;$('tag').textContent=watch?'Remember':'Two back';beep(watch?660:880,.09);say(c.speak);
+      later(next,Math.min(watch?2000:gap(),Math.max(300,left)))};
+    /* after a pause nobody remembers the last two: start again with two to watch */
+    resumeCue=()=>{h=[];next()};beep(990,.25);later(resumeCue,400);return}
+  /* First step: SET and a random wait, the cue and a burst, a walk back. No rep starts that the set cannot finish. */
+  if(hasBurst(cfg)){const walk=3000+1000*cfg.dist,run=2000;
+    const set=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);showWords('Set');$('meta').textContent=meta;beep(520,.12);say('Set');later(burst,Math.min(gap(),Math.max(600,left-run-200)))},
+      burst=()=>{if(!running)return;const c=makeCall(last);last=c.key;calls++;show(c);if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:990,.15);say(c.speak)}later(c.key==='hold'?set:back,run)},
+      back=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);showWords('Walk back',.7);say('Walk back');later(set,left<walk+cfg.gmin*1000+run+600?left:walk)};
+    resumeCue=set;beep(990,.25);later(set,400);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
   /* Work, then react: the exercise fills the gap, then the cue stays up while you run there and back */
   const ex=hasEx(cfg),back=2000+400*cfg.dist;let did='';
   const work=()=>{if(!running)return;if(end-rnow()<=0)return endSet(n);
-    did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showEx(did);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
+    did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showWords(EX[did][0]);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
     later(call,Math.min(gap(),Math.max(300,end-rnow())))};
   const flip=q=>{if(!running)return;const c=flipCue(q,cfg);if(!c)return;last=c.key;show(c);$('tag').textContent='Change';beep(560,.1);later(()=>beep(c.t==='hold'?300:1040,.14),110);say(c.speak)};
   const call=()=>{if(!running)return;const left=Math.ceil((end-rnow())/1000);if(left<=0)return endSet(n);

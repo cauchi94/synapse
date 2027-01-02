@@ -24,19 +24,22 @@ function cardHtml(c,q,rule){if(q.t==='hold')return{cls:'str',html:'<b>HOLD</b>'}
   if(c.periph){const at=q.t==='arrow'?rad(D[q.v].rot+0):q.t==='colour'?(p=>p||[.7,.7])(EDGE_AT[SLOT.findIndex(k=>T[k].bg===q.bg)]):[.7,.7];
     return{cls:'w',html:`<i class="dot"></i><span class="edge" style="left:${50+at[0]*36}%;top:${50-at[1]*36}%;${q.bg?`background:${q.bg};color:${ink}`:''}">${q.bg?'':q.html||`<span style="font-size:24cqmin">${esc(q.text)}</span>`}</span>`}}
   if(rule)body=`<small>${RL[rule].toUpperCase()}</small>`+body;
-  if(q.sub)body=`<span class="up">${body}</span><b class="sb" style="font-size:min(${Math.min(19,86/(q.sub.length*.72)).toFixed(1)}cqw,26cqh)">${esc(q.sub)}</b>`;
+  if(q.sub&&q.t!=='limbs')body=`<span class="up">${body}</span><b class="sb" style="font-size:min(${Math.min(19,86/(q.sub.length*.72)).toFixed(1)}cqw,26cqh)">${esc(q.sub)}</b>`;
   return frame?{cls:'w',style:`box-shadow:inset 0 0 0 8cqw ${q.bg}`,html:body}:{cls:q.bg?'':'w',style:q.bg?`background:${q.bg};color:${ink}`:'',html:body}}
 const EDGE_AT=[[-.75,.75],[.75,.75],[-.75,-.75],[.75,-.75]];
 const putCard=(el,k)=>{el.className=el.dataset.base+' cue '+k.cls;el.style.cssText=k.style||'';el.innerHTML=k.html};
 /* the picture of a drill in a list: the cue that tells it apart from the others */
-function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'?coneList(LAYOUTS[layoutOf(c)].n):SLOT.map(k=>T[k]),a=L[0],b=L[1]||a;
+function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'||m==='nback'?coneList(LAYOUTS[layoutOf(c)].n):SLOT.map(k=>T[k]),a=L[0],b=L[1]||a;
   const put=k=>`<span class="cue ${k.cls}"${k.style?` style="${k.style}"`:''} aria-hidden="true">${k.html}</span>`,col=t=>({t:'colour',v:t.k,bg:t.bg,dark:t.dark,text:t.col}),text=(t,v)=>({t:'number',text:t,bg:'',opp:+c.opp>0});
   const tint=t=>`background:${t.bg};color:${t.dark?INK:'#fff'}`;
   if(m==='timer')return put({cls:'w',html:ICON('timer')});
+  if(hasBurst(c))return put({cls:'ban',html:`<u style="font-size:min(20cqw,40cqh)">Set</u><u${m==='colour'?` style="${tint(b)}"`:''}>${m==='colour'?'':arrowSvg(90)}</u>`});
   if(hasEx(c))return put({cls:'ban',html:`<u>${ICON('barbell')}</u><u style="${tint(b)}"></u>`});
   if(hasFlip(c)&&m==='colour')return put({cls:'ban',html:`<u style="${tint(b)}"></u><u>${arrowSvg(90)}</u><u style="${tint(a)}"></u>`});
   if(hasFlip(c))return put({cls:'ban',html:`<u>${arrowSvg(270)}</u><u>${arrowSvg(0)}</u>`});
   if(c.nogo&&['colour','arrow','mixed'].includes(m))return put(cardHtml(c,HOLD_CUE));
+  if(m==='limbs')return put(cardHtml(c,{t:'limbs',html:limbSvg('L','R',+c.opp>0),bg:''}));
+  if(m==='nback')return put(cardHtml(c,{...col(b),text:'−2'}));
   if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:hasMoves(c)?'Shuffle':''}));
   if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:hasMoves(c)?'Shuffle':''}));
   if(m==='number')return put(cardHtml(c,text({parity:'7',size:'9',both:'42',cones:'3'}[c.numrule])));
@@ -52,16 +55,19 @@ const playing=new Map(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const stopActing=court=>{playing.delete(court);court.home()};
 async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me={},live=()=>playing.get(court)===me&&court.cv.clientWidth>0;playing.set(court,me);
   card.dataset.base=card.dataset.base||card.className;court.home();card.style.visibility='hidden';
-  const c=prepare(c0),P=courtPlaces(c),go=p=>p&&court.run(p[0],p[1]);let last='';
+  const c=prepare(c0),P=courtPlaces(c),go=p=>p&&court.run(p[0],p[1]),words=t=>putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(t)}">${t}</span>`});let last='';const seen=[];if(c.mode==='nback')times=6;
   await wait(calm()?0:delay);
   for(let k=0;k<times;k++){if(!live())return;
     const rule=c.mode==='multi'?(k%2?'arrow':'colour'):null,as=kinds&&kinds[k%kinds.length];
     if(c.mode==='sequence'){const L=[];for(let i=0;i<seqLen(c);i++){const q=sampleCue(c,last);last=q.key;L.push(q)}
       for(const q of L){if(!live())return;putCard(card,cardHtml(c,q));await wait(650)}
       if(!live())return;putCard(card,cardHtml(c,{text:'GO',bg:''}));for(const q of L){if(!live())return;go(cueTarget(P,c,q));await wait(560)}}
+    /* Two back: nobody moves for the first two cues; after that, to the cone from two cues ago */
+    else if(c.mode==='nback'){const q=backCue(seen,c);seen.push(q);putCard(card,cardHtml(c,q));await wait(900);if(!live())return;if(seen.length<3)continue;go(cueTarget(P,c,seen[seen.length-3]));await wait(700)}
+    else if(hasBurst(c)){words('Set');await wait(500+Math.random()*1300);if(!live())return;const q=sampleCue(c,last,null,as);last=q.key;putCard(card,cardHtml(c,q));await wait(200);if(!live())return;go(cueTarget(P,c,q));await wait(900);if(!live())return;words('Back')}
     else{
       if(hasEx(c)){putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(exName(c,k))}">${esc(exName(c,k))}</span>`});for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
-      const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);
+      const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);if(q.t==='limbs')court.bob();
       /* half way there the cue changes, every other time, as in a run */
       const q2=p&&k%2===0&&hasFlip(c)&&flipCue(q,c);if(q2){await wait(300);if(!live())return;last=q2.key;putCard(card,cardHtml(c,q2));await wait(160);if(!live())return;const p2=cueTarget(P,c,q2);p2?go(p2):court.stop()}
       await wait(p?640:1100)}

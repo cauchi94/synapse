@@ -1,6 +1,6 @@
 function runSession(x){const items=sesRuns(x);if(!items.length)return;ses={x,items,i:0,recs:[],t0:Date.now()};start(items[0].d,items[0].c,true)}
 /* break screen: what comes next. When the cones have to move, they glide to their new places on the court behind. */
-const setKey=o=>o.c.test||o.c.mode==='timer'||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
+const setKey=o=>o.c.test||o.c.mode==='timer'||noCones(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
 function breakInfo(){const o=ses.items[ses.i],k=setKey(o),prev=ses.items.slice(0,ses.i).map(setKey).filter(Boolean).pop();
   $('brktx').textContent=(ses.i&&k&&k!==prev?`Move your cones: ${fmtM(o.c.dist)} away. `:'')+(o.c.test?'On the phone: tap toward where you would go. ':'')+ruleLine(o.c)+'.';$('run').classList.add('brk')}
 let startNo=0;

@@ -19,7 +19,7 @@ const suCourt=new Court($('sucourt'),{maxw:360,cy:.57});
 /* from: 'home', 'list', or a session's item (Taps or Cones is then kept for that item) */
 function openSheet(d,from,item){if(d.kind==='timer')return openTimer({...d.cfg,id:d.id,name:d.name},from);sh=d;shFrom=from;shItem=item||null;shTest=item?!!item.test&&canTest(d.cfg):asTest(d);delArm=false;suCourt.clear();showPage('setup');renderSheet(true)}
 const farOf=m=>(m-DMIN)/(DMAX-DMIN);
-function playSheet(drop,measure){const c=sh.run;stage(suCourt,$('sucard'),c,{drop,far:isArr(c)||c.test?null:farOf(c.dist),measure:measure&&!isArr(c)&&!c.test})}
+function playSheet(drop,measure){const c=sh.run;stage(suCourt,$('sucard'),c,{drop,far:noCones(c)||c.test?null:farOf(c.dist),measure:measure&&!noCones(c)&&!c.test})}
 const setsTx=c=>`${c.sets} set${c.sets>1?'s':''} of ${c.test?c.reps+' taps':c.work+' s'}, rest ${c.rest} s`;
 /* live = a slider is moving: only the words and the court follow, so the handle stays under the finger */
 function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c),have=db.cones.length,bad=need>have;
@@ -28,7 +28,7 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   /* a saved choice that now needs more cones than owned: colour layouts get a one-tap fix back to the default */
   if(bad){const A=layoutAllowed(c)&&c.mode==='colour'?layoutAuto(c):'';$('shneed').innerHTML=`Needs ${need} cones, you have ${have}. `+(A&&LAYOUTS[A].n<=have?`<button data-fix>Use ${LAYOUTS[A].n}</button>`:'<button data-cones>Add cones</button>')}
   $('shstart').disabled=bad;if(live)return;
-  const L=[];if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
+  const L=[];if(!c.test&&!noCones(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
   L.push(courtOpts(c,sh.two0));
   if(canTest(sh.cfg)&&!sh.cfg.test)L.push(keys('runas','Answer by',shTest?'test':'cones',[['cones',ICON('run'),'Running to cones'],['test',ICON('tap'),'Tapping the screen']]));
   if(hasEx(c))L.push(optHtml([exOpt(c)]));
@@ -41,7 +41,7 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   $('shstart').textContent=shFrom==='ses'?'Done':'Start';$('shmine').hidden=!(sh.kind==='prog'&&sh.level!==db.level&&shFrom!=='ses')}
 /* how many cones, in what shape, which directions, how many cues in a row. Shared with the builder. */
 function courtOpts(c,two0){let h='';
-  if(layoutAllowed(c)&&db.cones.length>2)h+=slider('count','Cones',LAYOUTS[layoutOf(c)].n,[2,Math.max(db.cones.length,LAYOUTS[layoutOf(c)].n)]);
+  if(layoutAllowed(c)&&db.cones.length>2)h+=slider('count','Cones',LAYOUTS[layoutOf(c)].n,[minCones(c),Math.max(db.cones.length,LAYOUTS[layoutOf(c)].n)]);
   if(layoutAllowed(c)){const n=Math.min(6,Math.max(3,LAYOUTS[layoutOf(c)].n)),dots=k=>dotPicture(UNIT[k].map(u=>({x:u[0],y:u[1]})),40,26);h+=keys('shape','Shape',shapeOfKey(layoutOf(c)),[['around',dots(AROUND[n]),'Around you'],['line',dots('row'+n),'In a line']])}
   if(isArr(c)){const dn=dirsOf(c);h+=keys('dirs','Directions',dn,(two0||dn===2?[2,4,8]:[4,8]).map(n=>[n,n]))}
   if(c.mode==='sequence')h+=slider('seq','Cues in a row',seqLen(c),[2,5]);

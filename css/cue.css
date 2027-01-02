@@ -1,6 +1,7 @@
 /* a cue drawn small: posters in lists, and the card that gives the cue while a drill acts itself out */
 .cue{container-type:size;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:var(--r2);font-weight:800;line-height:1;letter-spacing:-.01em;text-transform:uppercase;color:#1f1814;white-space:nowrap}
 .cue.w{background:light-dark(#f4f0ec,#e9e2da)}.cue svg{display:block;width:min(56cqw,74cqh);height:min(56cqw,74cqh)}
+.cue svg.limbs{width:min(84cqw,88cqh);height:min(84cqw,88cqh)}
 .cue small{position:absolute;top:7%;left:0;right:0;text-align:center;font-size:min(13cqw,16cqh)}.cue small+svg{margin-top:12cqh;width:min(48cqw,62cqh);height:min(48cqw,62cqh)}
 .cue.str{--w:light-dark(#fff,#e9e2da);background:repeating-linear-gradient(135deg,#1a1a1a 0 10%,var(--w) 10% 20%)}
 .cue.str b{display:grid;place-items:center;height:min(72cqw,78cqh);aspect-ratio:1;border-radius:50%;background:#1a1a1a;color:#fff;box-shadow:0 0 0 max(2px,3cqmin) var(--w);font-size:min(22cqw,25cqh)}

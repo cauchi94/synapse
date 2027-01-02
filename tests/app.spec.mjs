@@ -549,6 +549,83 @@ test.describe('on the move', () => {
   });
 });
 
+test.describe('first step, hands and feet, two back', () => {
+  const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+  const begin = async (page, name) => { await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: name}).click(); await page.click('#shstart'); await running(page); };
+  // what the running screen shows, each time it changes: [ms, word or picture, tag]
+  const watch = async (page, ms, step = 100) => { const out = []; for (let t = 0; t < ms; t += step) { await page.clock.runFor(step);
+    const x = await page.evaluate(() => inSet ? [setEnd - rnow(), document.getElementById('word').innerHTML.replace(/<\/?div>/g, ' ').trim(), document.getElementById('tag').textContent] : null);
+    if (x && x[1] && (!out.length || x[1] !== out.at(-1)[1])) out.push([t, x[1], x[2], x[0]]); } return out; };
+
+  test('First step: set, a random wait, one burst, a walk back, and never a rep cut short', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'First step');
+    expect(await page.evaluate(() => { const r = [hasBurst(cfg), cfg.mode]; halt(); const d = savedDrill({id: 'u', name: 'x', cfg: {...cfg, work: 120}}); start(d, ready(d).run); return r; })).toEqual([true, 'arrow']);
+    const S = await watch(page, 124_000), kind = w => w === 'Set' ? 's' : /Walk/.test(w) ? 'w' : 'c';
+    const order = S.map(x => kind(x[1])).join('');
+    expect(order).toMatch(/^(scw)+/); expect(order.replace(/scw/g, '')).toMatch(/^s?c?$/); // the last rep may still be running
+    const waits = S.map((x, i) => kind(x[1]) === 'c' ? x[0] - S[i - 1][0] : null).filter(Boolean);
+    expect(waits.length).toBeGreaterThan(5); expect(Math.min(...waits)).toBeGreaterThan(1300); expect(Math.max(...waits)).toBeLessThan(5300);
+    expect(new Set(waits.map(w => Math.round(w / 300))).size).toBeGreaterThan(2);
+    for (const x of S) if (kind(x[1]) === 'c') expect(x[3]).toBeGreaterThan(1900); // time left for the burst
+  });
+
+  test('First step: a HOLD is no burst, so there is no walk back after it', async ({page}) => {
+    await quiet(page); await open(page, {clock: true});
+    await page.evaluate(() => { const d = savedDrill({id: 'u', name: 'x', cfg: {mode: 'colour', burst: true, nogo: true, ...BURST, work: 120}}); start(d, ready(d).run); });
+    const S = await watch(page, 124_000), holds = S.map((x, i) => x[1] === 'HOLD' ? S[i + 1]?.[1] : null).filter(Boolean);
+    for (const w of holds) expect(w).toBe('Set');
+  });
+
+  test('Hands and feet: every pair comes up, never twice in a row, and the words match the picture', async ({page}) => {
+    await open(page);
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'limbs', opp: '0.5'}), seen = new Set(); let last = '', bad = [];
+      for (let i = 0; i < 300; i++) { const q = makeCall(last, null, null, g); if (q.key === last) bad.push('twice'); last = q.key; seen.add(q.sub);
+        const d = document.createElement('div'); d.innerHTML = q.html; const on = [...d.querySelectorAll('path')].map(p => !p.hasAttribute('opacity')), L = q.sub.startsWith('left hand'), F = q.sub.endsWith('left foot');
+        if (String(on) !== String([L, !L, F, !F])) bad.push(q.sub); if (!!d.querySelector('[stroke]') !== q.opp) bad.push('outline'); }
+      return [seen.size, bad, needCones(g), courtPlaces(g).length, canTest(g)]; });
+    expect(r).toEqual([4, [], 0, 0, false]);
+  });
+
+  test('Hands and feet fits above Pause, on small phones and on its side', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Hands and feet'); await page.clock.runFor(8000);
+    for (const size of [{width: 320, height: 568}, {width: 375, height: 812}, {width: 667, height: 375}]) { await page.setViewportSize(size);
+      const r = await page.evaluate(() => { const b = s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); return e.getBoundingClientRect(); }, p = (b('#ring'), b('#word svg')), x = b('#stop'), t = document.createRange(); b('#sub'); t.selectNodeContents(document.querySelector('#sub')); const w = t.getBoundingClientRect(); // the words, not their full-width box
+        return [p.bottom <= w.top + 1, w.bottom <= x.top || w.right <= x.left || x.right <= w.left, document.querySelector('#sub').scrollWidth <= document.querySelector('#sub').clientWidth, p.top >= 0]; });
+      expect(r, `${size.width}`).toEqual([true, true, true, true]); }
+  });
+
+  test('Two back: two to watch, then always the cone from two cues ago, and a pause starts over', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Two back');
+    const S = await watch(page, 20_000);
+    expect(S.slice(0, 4).map(x => x[2])).toEqual(['Remember', 'Remember', 'Two back', 'Two back']);
+    await page.click('#stop'); await page.click('#presume');
+    await expect.poll(async () => { await page.clock.runFor(200); return page.evaluate(() => paused); }).toBe(false);
+    await page.clock.runFor(500); expect(await page.textContent('#tag')).toBe('Remember');
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'nback'}), h = []; let same = 0, twice = 0; for (let i = 0; i < 2000; i++) { const q = backCue(h, g); if (h.at(-1)?.key === q.key) twice++; if (h.at(-2)?.key === q.key) same++; h.push(q); } return [same / 2000, twice]; });
+    expect(r[1]).toBe(0); expect(r[0]).toBeGreaterThan(.15); expect(r[0]).toBeLessThan(.25);
+  });
+
+  test('Two back needs three cones and says so', async ({page}) => {
+    await open(page, {db: {onboarded: true, cones: ['red', 'blue']}});
+    await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: 'Two back'}).click();
+    await expect(page.locator('#shneed')).toContainText('Needs 3 cones, you have 2'); await expect(page.locator('#shstart')).toBeDisabled();
+  });
+
+  test('the builder makes all three, and First step stands alone', async ({page}) => {
+    await open(page);
+    const make = async cue => { await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click(`#bbody [data-v="${cue}"]`); };
+    await make('colour'); await page.click('#bnext');
+    await page.click('#sw-flip'); await page.click('#bbody [data-o="ex"]'); await page.click('#optlist [data-v="squat"]');
+    await page.click('#sw-burst'); await expect(page.locator('#sw-burst')).toBeChecked(); await expect(page.locator('#sw-flip')).not.toBeChecked(); await expect(page.locator('#bbody [data-o="ex"]')).toContainText('Off');
+    await page.click('#sw-moves'); await expect(page.locator('#sw-burst')).not.toBeChecked(); await page.click('#sw-burst');
+    await lastStep(page); await expect(page.locator('#bbody')).toContainText('Longest wait'); await page.click('#bsave');
+    await make('limbs'); await expect(page.locator('#bstepname')).toHaveText('Extra rules?'); await expect(page.locator('#sw-periph')).toHaveCount(0); await lastStep(page); await page.click('#bsave');
+    await make('nback'); await lastStep(page); await page.click('#bsave');
+    const c = (await store(page)).saved.map(s => s.cfg);
+    expect([c[0].burst, c[0].moves, c[0].flip, c[0].ex, c[0].work, c[1].mode, c[2].mode, c[2].work]).toEqual([true, false, false, '', 45, 'limbs', 'nback', 30]);
+  });
+});
+
 test.describe('interval timer', () => {
   const B = (name, x) => ({name, by: 'time', work: 20, reps: 5, pace: 0, sets: 1, rest: 10, ...x});
   const T = {id: 'i-1', name: 'Mine', warm: 30, cool: 30, rounds: 2, brk: 60, blocks: [B('Burpees', {sets: 2}), B('Squats', {by: 'reps', pace: 2}), B('Lunges', {by: 'reps'})]};

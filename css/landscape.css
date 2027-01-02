@@ -7,7 +7,7 @@
 #trk button,#upt{font-size:var(--f4)}
 #run{--d:min(56vw,76dvh)}
 #run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
-#sub{font-size:min(48px,calc((100vw - 40px)/var(--sl,1)))}
+#sub{font-size:min(48px,calc((100vw - 260px)/var(--sl,1)))}/* clear of Pause in the corner */
 #stop{left:auto;right:var(--r);bottom:24px;transform:none}
 #tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:var(--f4);text-align:left}
 #run.idle #tag{top:96px;width:36vw;font-size:var(--f5)}

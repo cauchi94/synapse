@@ -17,7 +17,8 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 - A cue never animates. Everything touched moves on a spring, and reduced motion is respected.
 - A cue can carry a second line: give it `sub`, such as `{text:'BLUE', sub:'Shuffle'}`.
 - A new kind of cue needs an entry in `MODES`, a line in `ruleLine`, a case in `makeCall` and `answer`, and a picture in `poster`. The drill list and the builder then show it.
-- Three extras sit on top of a cue and can be combined: `moves` (how to get there), `flip` (a second cue on the way) and `ex` (an exercise until the cue). `hasMoves`, `hasFlip` and `hasEx` in `drill-data` say where each makes sense. None of them can be a tap test.
+- Three extras sit on top of a cue and can be combined: `moves` (how to get there), `flip` (a second cue on the way) and `ex` (an exercise until the cue). A fourth, `burst` (First step: a random wait, one burst, a walk back), sets its own pace, so it goes with none of the others. `hasMoves`, `hasFlip`, `hasEx` and `hasBurst` in `drill-data` say where each makes sense. None of them can be a tap test.
+- Hands and feet (`limbs`) has no cones and no distance, like arrows: `noCones`. Two back (`nback`) needs at least three cones, calls the cue from two ago one time in five, and starts over with two cues to watch after a pause.
 - Timers are in `db.timers`: `{id, name, warm, cool, rounds, brk, blocks: [{name, by, work, reps, pace, sets, rest}]}`, times in seconds. `timerSteps` turns one into the list of sets and rests that is run. In history a timer has `timer: true` and `secs`.
 - In a timer a set fills the screen in ink and a rest is on the court, so the two look different from across the room.
 
