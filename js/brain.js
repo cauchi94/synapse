@@ -62,19 +62,24 @@ const brain=new Brain($('brain'));
   cv.onpointerdown=e=>{brain.held=true;brain.vy=0;p={x:e.clientX,y:e.clientY,at:brain.yaw,t:e.timeStamp,lx:e.clientX};grip(cv,e)};
   cv.onpointermove=e=>{if(!p)return;brain.yaw=p.at+(e.clientX-p.x)/130;const h=e.timeStamp-p.t;if(h>0)brain.vy=clamp((e.clientX-p.lx)/130/(h/1000),-6,6);p.t=e.timeStamp;p.lx=e.clientX};
   cv.onpointerup=cv.onpointercancel=e=>{if(!p)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<8){brain.vy=0;const r=cv.getBoundingClientRect();brain.fire(e.clientX-r.left,e.clientY-r.top)}else if(e.timeStamp-p.t>60)brain.vy=0;p=null;brain.held=false}}
-/* the opening. First time: the brain waits for you. Once a day: the brain, lit as far as you have come, gathers into the S. Any other time: the S at once, as on the icon.
-   The S stands still, the signal jumps the gap, it stands whole, and then the strands run on into your path. A tap skips it. With reduced motion nothing moves:
-   the S takes the brain's place, and its gap closes. */
-let helloDone=null,helloT=[],helloOn=false;
-function hello(kind,then){const e=$('hello'),first=kind==='first',short=kind==='short';helloDone=then;helloT=[];helloOn=false;e.classList.remove('leave','gone');e.classList.toggle('first',first);showPage('hello');if(first)brain.yaw=-1.15;
+/* the opening. First time: the brain grows, turns into the S by itself, and the S waits for "Get started". Once a day: the brain, lit as far as you have come, gathers into the S.
+   Any other time: the S at once, as on the icon. The S stands still, the signal jumps the gap, it stands whole, and then the strands run on into your path. A tap skips it.
+   With reduced motion nothing moves: the S takes the brain's place, and its gap closes. */
+let helloDone=null,helloT=[],helloOn=false,helloLed=false;
+function hello(kind,then){const e=$('hello'),first=kind==='first',short=kind==='short';helloDone=then;helloT=[];helloOn=helloLed=false;e.classList.remove('leave','gone');e.classList.toggle('first',first);showPage('hello');if(first)brain.yaw=-1.15;
   brain.play({lit:first?1:Math.max(.06,(db.level-1+linkNow())/10),fast:first?1:2.4,sOnly:short});
-  if(first)return;if(short)helloGo(0,.35);else if(calm())helloT=[setTimeout(helloGo,900)];else brain.after(.8,()=>helloGo(1.3,.5))}
-/* m = how long the fibres take to gather, still = how long the S stands, before the signal and again after it */
-function helloGo(m,still){if(helloOn||!helloDone)return;helloOn=true;const home=db.onboarded,e=$('hello');
-  if(calm()){const s=brain.sOnly?500:900;brain.sOnly=true;brain.draw();helloT=[setTimeout(()=>{brain.j=[-1,1];brain.draw()},s),setTimeout(helloEnd,s*2)];return}
-  const j=m+still,x=j+.45+still;brain.gather([0,m||.01],[j,.45],home?[x,.75]:null);
-  if(home)brain.after(x,()=>{e.classList.add('clear');big.ready()});brain.after(x+(home?.55:.1),helloEnd);helloT=[setTimeout(helloEnd,15e3)]}
+  if(calm()){const s=short?0:first?1500:900;helloT=[setTimeout(helloForm,s)];if(!first)helloT.push(setTimeout(helloEnd,s+(short?1e3:1800)));return}
+  if(first){const go=()=>{if(brain.held)brain.after(.5,go);else helloForm(1.6,.6)};brain.after(2.1,go)}
+  else if(short)helloLead(helloForm(0,.35)+.35);else brain.after(.8,()=>helloLead(helloForm(1.3,.5)+.5))}
+/* the brain becomes the S. m = how long the fibres take to gather, still = how long the S stands before the signal. Gives back when the S is whole, in seconds from now */
+function helloForm(m,still){if(helloOn||!helloDone)return 0;helloOn=true;
+  if(calm()){const s=brain.sOnly?500:900;brain.sOnly=true;brain.draw();helloT.push(setTimeout(()=>{brain.j=[-1,1];brain.draw()},s));return 0}
+  brain.gather([0,m||.01],[m+still,.45]);return m+still+.45}
+/* the S leads on, s seconds from now: into the path on Home, or to the next page of the first run */
+function helloLead(s){if(helloLed||!helloDone)return;helloLed=true;const home=db.onboarded,e=$('hello');
+  if(home){brain.x=[brain.c+s,.75];brain.after(s,()=>{e.classList.add('clear');big.ready()})}brain.after(s+(home?.55:.1),helloEnd);helloT.push(setTimeout(helloEnd,15e3))}
 function helloEnd(){if(!helloDone)return;const f=helloDone,e=$('hello');helloDone=null;helloT.forEach(clearTimeout);e.classList.remove('clear');const end=()=>{brain.stop();hidePage('hello')};if(calm()){end();f();return}
   e.classList.add('leave');f();setTimeout(end,320)}
-$('hellogo').onclick=()=>{$('hello').classList.add('gone');helloGo(1.5,.5)};
+$('hellogo').onclick=()=>{$('hello').classList.add('gone');if(calm()){if(helloOn)return helloEnd();helloForm();helloT.push(setTimeout(helloEnd,1200));return}
+  helloLead(helloOn?Math.max(.15,brain.j[0]+brain.j[1]+.3-brain.c):helloForm(1.3,.5)+.4)};
 $('hello').addEventListener('click',()=>{if(!$('hello').classList.contains('first'))helloEnd()});

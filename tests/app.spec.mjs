@@ -382,6 +382,15 @@ test.describe('with motion on', () => {
     await expect(page.locator('#trmeta')).toContainText('Level 4');
   });
 
+  test('the first opening: the brain turns into the S by itself, then waits for Get started', async ({page}) => {
+    await open(page, {db: {}, clock: true});
+    await page.clock.runFor(1000); expect(await page.evaluate(() => brain.part(brain.m))).toBe(0);
+    for (let i = 0; i < 90; i++) await page.clock.runFor(100);
+    expect(await page.evaluate(() => [brain.part(brain.m), brain.part(brain.j)])).toEqual([1, 1]);
+    await expect(page.locator('#hellogo')).toBeVisible(); await page.click('#hellogo'); await page.clock.runFor(1500);
+    await expect(page.locator('#hello')).toBeHidden(); await expect(page.locator('#onb')).toBeVisible();
+  });
+
   test('the opening with reduced motion still shows the S', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'reduce'});
     await open(page, {db: {}, clock: true});
