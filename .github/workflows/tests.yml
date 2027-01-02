@@ -27,6 +27,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The app uses each phone's own font, and some tests measure text. GitHub's machine falls back to a much wider font,
+      # so give it Inter, the closest free match to the iPhone's.
+      - name: Use a font like the iPhone's
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
+            <match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="assign" binding="strong"><string>Inter</string></edit></match>
+          </fontconfig>
+          EOF
+          fc-match system-ui | tee /dev/stderr | grep -q Inter
       # Uses the Chrome that GitHub's machine already has, as playwright.config.mjs asks for.
       - run: npm test
       - uses: actions/upload-artifact@v7
