@@ -33,6 +33,8 @@ fixSessions();
    src = the drill's page it was opened from ('lib:l-col'), edit = the saved drill it changes */
 function fixDrafts(){db.drafts=(Array.isArray(db.drafts)?db.drafts:[]).filter(x=>isObj(x)&&x.id&&isObj(x.base)&&isObj(x.ch)&&MODES[{...x.base,...x.ch}.mode])}
 fixDrafts();
+/* the recorded voice took over from the phone's: an older pick of a phone voice is dropped once */
+if(db.voiceV!==2){delete db.voiceName;db.voiceV=2}
 if(db.groupV!==2){db.group=Math.max(0,(+db.group||0)-1);db.groupV=2}
 /* saving can fail when the phone's storage is full: say so, and keep what is on screen */
 const NOSAVE='Not saved. This phone’s storage is full.';

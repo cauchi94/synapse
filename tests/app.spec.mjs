@@ -7,7 +7,7 @@ let site;
 test.beforeAll(async () => { site = await serve(); });
 test.afterAll(() => site.close());
 
-// Opens the app with a clock the test moves by hand, and fails the test on any script error.
+// Opens the app with a clock the test moves by hand, without the recorded voice (so what is said goes to the phone's voice, which a test can listen to), and fails the test on any script error.
 const errors = [];
 test.beforeEach(async ({page}) => {
   errors.length = 0;
@@ -15,7 +15,11 @@ test.beforeEach(async ({page}) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-async function open(page, {db = {onboarded: true}, clock = false} = {}) {
+// The moves are marked as seen, or the first go at a drill would show them.
+const seen = Object.fromEntries(['sprint', 'shuffle', 'back', 'hop', 'touch', 'burpee', 'squat', 'knees', 'change', 'tap'].map(k => [k, 1]));
+async function open(page, {db = {onboarded: true}, clock = false, voice = false} = {}) {
+  if (!voice) await page.route('**/voice/*', r => r.abort());
+  db = db && {seen, ...db};
   await page.addInitScript(d => { if (d && !localStorage.reactionApp) localStorage.reactionApp = JSON.stringify(d); }, db);
   if (clock) await page.clock.install();
   await page.goto(site.url);
@@ -29,9 +33,9 @@ const leaveBuilder = async page => { while (await page.locator('#builder').isVis
 const running = page => expect(page.locator('#run')).toHaveClass(/show/);
 
 test.describe('files', () => {
-  test('every js and css file is in index.html with an up-to-date stamp', () => {
+  test('every js, css and voice file is in index.html with an up-to-date stamp', () => {
     const html = readIndex();
-    for (const dir of ['js', 'css']) for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) expect(html).toContain(`"${dir}/${f}?v=`);
+    for (const dir of ['js', 'css', 'voice']) for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) expect(html).toContain(`"${dir}/${f}?v=`);
     expect(html === stamped(html), 'run "npm run stamp"').toBe(true);
   });
 });
@@ -124,14 +128,16 @@ test.describe('screens', () => {
     for (const t of ['drills', 'progress', 'home']) { await tab(page, t); await expect(page.locator('#tab-' + t)).toBeVisible(); }
   });
 
-  test('every level and every drill opens its page, acts itself out, and starts', async ({page}) => {
-    await page.addInitScript(() => { speechSynthesis.speak = () => {}; }); // the test browser has no voice, and the app would ask about it
-    await open(page, {clock: true});
-    await tab(page, 'drills');
-    for (const [view, sel] of [['levels', '#lib [data-l]'], ['all', '#lib [data-i]']]) {
-      const n = await page.locator(sel).count();
+  // in five parts: each one plays many drills
+  for (const [view, sel, part] of [['levels', '#lib [data-l]', 0], ['all', '#lib [data-i]', 0], ['all', '#lib [data-i]', 1], ['all', '#lib [data-i]', 2], ['all', '#lib [data-i]', 3]])
+    test(`every level and every drill opens its page, acts itself out, and starts: ${view} ${part + 1}`, async ({page}) => {
+      test.slow(); // without a graphics chip, as on GitHub, each frame of the 3D person takes long
+      await page.addInitScript(() => { speechSynthesis.speak = () => {}; }); // the test browser has no voice, and the app would ask about it
+      await open(page, {clock: true});
+      await tab(page, 'drills'); await page.click(`#drview [data-v="${view}"]`);
+      const n = await page.locator(sel).count(), size = view === 'all' ? Math.ceil(n / 4) : n;
       expect(n).toBeGreaterThan(9);
-      for (let i = 0; i < n; i++) {
+      for (let i = part * size; i < Math.min(n, (part + 1) * size); i++) {
         await page.click(`#drview [data-v="${view}"]`);
         await page.locator(sel).nth(i).click();
         await expect(page.locator('#shname')).not.toBeEmpty(); await expect(page.locator('#shline')).not.toBeEmpty();
@@ -142,9 +148,7 @@ test.describe('screens', () => {
         await page.evaluate(() => halt());
         await tab(page, 'drills'); await page.click('#drview [data-v="all"]');
       }
-      await page.click('#drview [data-v="all"]');
-    }
-  });
+    });
 
   test('sets, work and rest change from a drill’s page, and the run uses them', async ({page}) => {
     await open(page, {db: {onboarded: true, saved: [{id: 'u-1', name: 'Mine', cfg: {mode: 'colour', sets: 6}}]}});
@@ -546,6 +550,51 @@ test.describe('on the move', () => {
     expect(turns).toBe(2);
   });
 
+  test('See the moves: the right moves for each drill, and back to the drill', async ({page}) => {
+    await quiet(page); await open(page, {clock: true});
+    for (const [name, moves] of [['Move calls', ['Sprint', 'Shuffle', 'Backpedal', 'Hop', 'Touch floor']], ['Work, then react', ['Burpees']], ['Change of mind', ['Change of mind']]]) {
+      await openDrill(page, name); await page.click('#shmoves');
+      await expect(page.locator('#mvlist .key')).toHaveText(moves.length > 1 ? moves : [moves[0]]);
+      for (const m of moves) { if (moves.length > 1) await page.click(`#mvlist .key:text-is("${m}")`); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvline')).not.toBeEmpty(); await page.clock.runFor(1500); }
+      expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await page.click('#mvdone'); await expect(page.locator('#mvbg')).toBeHidden(); await expect(page.locator('#shname')).toHaveText(name); await page.click('#suback');
+    }
+    await openDrill(page, 'Edge colours'); await expect(page.locator('#shmoves')).toHaveCount(0);
+  });
+
+  test('the first go at a drill shows its moves first, and only once', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, seen: {hop: 1}}, clock: true});
+    await openDrill(page, 'Move calls'); await page.click('#shstart');
+    for (const m of ['Sprint', 'Shuffle', 'Backpedal']) { expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvdone')).toHaveText('Next'); await page.click('#mvdone'); }
+    await expect(page.locator('#mvtitle')).toHaveText('Touch floor'); await expect(page.locator('#mvskip')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+    await expect(page.locator('#mvdone')).toHaveText('Start'); await page.click('#mvdone'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Move calls'); await page.click('#shstart'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Work, then react'); await page.click('#shstart');
+    await expect(page.locator('#mvtitle')).toHaveText('Burpees'); await page.click('#mvclose'); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  });
+
+  test('a foot on the floor never slides, and every move gets where it is going', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'}); await open(page);
+    const bad = await page.evaluate(() => { const out = [];
+      for (const k of ['sprint', 'shuffle', 'back', 'hop']) for (const [x, y] of [[.8, 0], [-.5, .6]]) { const m = new Man(.56), M = MOVE3D[k];
+        const a = Math.atan2(x, y); m.face = M.turn === 'go' ? a : M.turn === 'back' ? a + Math.PI : a - Math.PI / 2; if (k === 'shuffle' && Math.cos(m.face) < 0) m.face += Math.PI;
+        m.go(x, y, k); m.mix = 1; let was = null, far = 0;
+        const at = f => { const [s, g, z] = m.pose[f], c = Math.cos(m.face), n = Math.sin(m.face); return {x: m.x + (s * c + g * n) * m.tall, y: m.y + (-s * n + g * c) * m.tall, z}; };
+        for (let i = 0; i < 2000 && m.way; i++) { m.step(.005); if (!m.way) break; const now = {L: at('L'), R: at('R')};
+          if (was) for (const f of ['L', 'R']) if (was[f].z < 1e-6 && now[f].z < 1e-6) far = Math.max(far, Math.hypot(now[f].x - was[f].x, now[f].y - was[f].y)); was = now; }
+        if (far > .0015) out.push([k, 'slides', far]); if (Math.hypot(m.x - x, m.y - y) > 1e-6) out.push([k, 'not there']); }
+      return out; });
+    expect(bad).toEqual([]);
+  });
+
+  test('a phone that cannot draw the person shows the ball', async ({page}) => {
+    await page.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl' ? null : f.call(this, t, ...a); }; });
+    await quiet(page); await open(page, {clock: true}); await openDrill(page, 'Change of mind'); await page.clock.runFor(4000);
+    expect(await page.evaluate(() => !!suCourt.man)).toBe(false);
+    await expect(page.locator('#sucard > *')).not.toHaveCount(0);
+    await page.click('#shmoves'); await expect(page.locator('#mvstage')).toBeHidden(); await expect(page.locator('#mvline')).not.toBeEmpty();
+  });
+
   test('the builder saves the new rules; a move call and an edge cue exclude each other', async ({page}) => {
     await open(page);
     await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click('#bbody [data-v="arrow"]'); await page.click('#bnext');
@@ -554,6 +603,108 @@ test.describe('on the move', () => {
     await lastStep(page); await page.click('#bsave');
     const {cfg: c} = (await store(page)).saved[0];
     expect([c.moves, c.flip, c.ex, c.periph, c.work]).toEqual([true, true, 'mix', false, 40]);
+  });
+});
+
+test.describe('first step, hands and feet, two back', () => {
+  const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+  const begin = async (page, name) => { await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: name}).click(); await page.click('#shstart'); await running(page); };
+  // what the running screen shows, each time it changes: [ms, word or picture, tag]
+  const watch = async (page, ms, step = 100) => { const out = []; for (let t = 0; t < ms; t += step) { await page.clock.runFor(step);
+    const x = await page.evaluate(() => inSet ? [setEnd - rnow(), document.getElementById('word').innerHTML.replace(/<\/?div>/g, ' ').trim(), document.getElementById('tag').textContent] : null);
+    if (x && x[1] && (!out.length || x[1] !== out.at(-1)[1])) out.push([t, x[1], x[2], x[0]]); } return out; };
+
+  test('First step: cues keep coming after a random time, each one fresh, and never one without time to run', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'First step');
+    expect(await page.evaluate(() => { const r = [hasBurst(cfg), cfg.mode]; halt(); const d = savedDrill({id: 'u', name: 'x', cfg: {...cfg, work: 120}}); start(d, ready(d).run); return r; })).toEqual([true, 'arrow']);
+    const at = []; let was = '', blank = 0;
+    for (let t = 0; t < 124_000; t += 100) { await page.clock.runFor(100);
+      const [w, left] = await page.evaluate(() => [inSet ? document.getElementById('word').innerHTML : null, setEnd - rnow()]);
+      if (w === null) continue; if (!w) blank++; if (w && !was) at.push([t, left]); was = w; }
+    const gaps = at.slice(1).map((x, i) => x[0] - at[i][0]);
+    expect(gaps.length).toBeGreaterThan(18); expect(Math.min(...gaps)).toBeGreaterThan(2800); expect(Math.max(...gaps)).toBeLessThan(5800);
+    expect(new Set(gaps.map(w => Math.round(w / 300))).size).toBeGreaterThan(2); expect(blank).toBeGreaterThan(300);
+    for (const x of at) expect(x[1]).toBeGreaterThan(1800); // time left for the burst
+    expect((await page.evaluate(() => said)).filter(w => /set|walk/i.test(w))).toEqual([]);
+  });
+
+  // a slow voice: every call takes this long to say
+  const slow = (page, ms) => page.addInitScript(ms => { window.said = []; window.cut = []; let end = 0; speechSynthesis.speak = u => { if (u.text.trim()) { said.push(u.text); end = Date.now() + ms; } };
+    speechSynthesis.cancel = () => { if (Date.now() < end) cut.push(said.at(-1)); end = 0; };
+    Object.defineProperty(speechSynthesis, 'speaking', {get: () => Date.now() < end}); Object.defineProperty(speechSynthesis, 'pending', {get: () => false}); }, ms);
+  const fast = {work: 20, sets: 2, rest: 5, gmin: .5, gmax: .6};
+  for (const [name, cfg] of Object.entries({'hands and feet': {mode: 'limbs'}, 'move calls': {moves: true}, 'work, then react': {ex: 'mix', ...fast, gmax: .5}, 'remember three': {mode: 'sequence', seqlen: '3'}, 'two back': {mode: 'nback'}, 'first step': {mode: 'arrow', burst: true}, 'follow the rule': {mode: 'multi', rulemode: 'call'}}))
+    test(`the next call waits until the voice has finished: ${name}`, async ({page}) => {
+      await slow(page, 1900); await open(page, {clock: true});
+      await page.evaluate(c => { const d = savedDrill({id: 'u', name: 'x', cfg: {...BASE, ...c}}); start(d, ready(d).run); }, {...fast, ...cfg});
+      await page.clock.runFor(8000); await page.evaluate(() => { said.length = 0; cut.length = 0; }); await page.clock.runFor(18_000);
+      const [n, c] = await page.evaluate(() => [said.length, cut]); expect(c).toEqual([]); expect(n).toBeGreaterThan(name === 'follow the rule' ? 0 : 3);
+    });
+
+  test('a voice that never says it is done holds up one call, not all of them', async ({page}) => {
+    await slow(page, 1e9); await open(page, {clock: true});
+    await page.evaluate(() => { const d = savedDrill({id: 'u', name: 'x', cfg: {...BASE, mode: 'limbs', work: 60, gmin: 2, gmax: 2}}); start(d, ready(d).run); });
+    await page.clock.runFor(8000); await page.evaluate(() => { said.length = 0; }); await page.clock.runFor(20_000);
+    expect(await page.evaluate(() => said.length)).toBeGreaterThan(8);
+  });
+
+  test('Hands and feet shows the move before the first go, and the hand reaches the foot', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, seen: {}}});
+    await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: 'Hands and feet'}).click(); await page.click('#shstart');
+    await expect(page.locator('#mvtitle')).toHaveText('Hand to foot'); await page.click('#mvdone'); await running(page); await page.evaluate(() => halt());
+    const r = await page.evaluate(() => ['LL', 'LR', 'RL', 'RR'].map(v => { const J = joints(MOVE3D.tap.pose(.47, v)), w = J['ha' + v[0]], e = J['el' + v[0]], h = w.map((x, i) => x + (x - e[i]) / .145 * .045), a = J['an' + v[1]], t = J['toe' + v[1]], o = v[1] === 'L' ? 'R' : 'L';
+      return [Math.hypot(...h.map((x, i) => x - (a[i] + t[i]) / 2)) < .062, J['an' + v[1]][2] > .3, J['an' + o][2] < .06]; }));
+    expect(r).toEqual(Array(4).fill([true, true, true]));
+    expect(await page.evaluate(() => movesOf({...BASE, mode: 'limbs'}))).toEqual(['tap']);
+  });
+
+  test('Hands and feet: every pair comes up, never twice in a row, and the words match the picture', async ({page}) => {
+    await open(page);
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'limbs', opp: '0.5'}), seen = new Set(); let last = '', bad = [];
+      for (let i = 0; i < 300; i++) { const q = makeCall(last, null, null, g); if (q.key === last) bad.push('twice'); last = q.key; seen.add(q.sub);
+        const d = document.createElement('div'); d.innerHTML = q.html; const on = [...d.querySelectorAll('path')].map(p => !p.hasAttribute('opacity')), L = q.sub.startsWith('left hand'), F = q.sub.endsWith('left foot');
+        if (String(on) !== String([L, !L, F, !F])) bad.push(q.sub); if (!!d.querySelector('[stroke]') !== q.opp) bad.push('outline'); }
+      return [seen.size, bad, needCones(g), courtPlaces(g).length, canTest(g)]; });
+    expect(r).toEqual([4, [], 0, 0, false]);
+  });
+
+  test('Hands and feet fits above Pause, on small phones and on its side', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Hands and feet'); await page.clock.runFor(8000);
+    for (const size of [{width: 320, height: 568}, {width: 375, height: 812}, {width: 667, height: 375}]) { await page.setViewportSize(size);
+      const r = await page.evaluate(() => { const b = s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); return e.getBoundingClientRect(); }, p = (b('#ring'), b('#word svg')), x = b('#stop'), t = document.createRange(); b('#sub'); t.selectNodeContents(document.querySelector('#sub')); const w = t.getBoundingClientRect(); // the words, not their full-width box
+        return [p.bottom <= w.top + 1, w.bottom <= x.top || w.right <= x.left || x.right <= w.left, document.querySelector('#sub').scrollWidth <= document.querySelector('#sub').clientWidth, p.top >= 0]; });
+      expect(r, `${size.width}`).toEqual([true, true, true, true]); }
+  });
+
+  test('Two back: two to watch, then always the cone from two cues ago, and a pause starts over', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Two back');
+    const S = await watch(page, 20_000);
+    expect(S.slice(0, 4).map(x => x[2])).toEqual(['Remember', 'Remember', 'Two back', 'Two back']);
+    await page.click('#stop'); await page.click('#presume');
+    await expect.poll(async () => { await page.clock.runFor(200); return page.evaluate(() => paused); }).toBe(false);
+    await page.clock.runFor(500); expect(await page.textContent('#tag')).toBe('Remember');
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'nback'}), h = []; let same = 0, twice = 0; for (let i = 0; i < 2000; i++) { const q = backCue(h, g); if (h.at(-1)?.key === q.key) twice++; if (h.at(-2)?.key === q.key) same++; h.push(q); } return [same / 2000, twice]; });
+    expect(r[1]).toBe(0); expect(r[0]).toBeGreaterThan(.15); expect(r[0]).toBeLessThan(.25);
+  });
+
+  test('Two back needs three cones and says so', async ({page}) => {
+    await open(page, {db: {onboarded: true, cones: ['red', 'blue']}});
+    await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: 'Two back'}).click();
+    await expect(page.locator('#shneed')).toContainText('Needs 3 cones, you have 2'); await expect(page.locator('#shstart')).toBeDisabled();
+  });
+
+  test('the builder makes all three, and First step stands alone', async ({page}) => {
+    await open(page);
+    const make = async cue => { await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click(`#bbody [data-v="${cue}"]`); };
+    await make('colour'); await page.click('#bnext');
+    await page.click('#sw-flip'); await page.click('#bbody [data-o="ex"]'); await page.click('#optlist [data-v="squat"]');
+    await page.click('#sw-burst'); await expect(page.locator('#sw-burst')).toBeChecked(); await expect(page.locator('#sw-flip')).not.toBeChecked(); await expect(page.locator('#bbody [data-o="ex"]')).toContainText('Off');
+    await page.click('#sw-moves'); await expect(page.locator('#sw-burst')).not.toBeChecked(); await page.click('#sw-burst');
+    await lastStep(page); await expect(page.locator('#bbody')).toContainText('Longest gap'); await page.click('#bsave');
+    await make('limbs'); await expect(page.locator('#bstepname')).toHaveText('Extra rules?'); await expect(page.locator('#sw-periph')).toHaveCount(0); await lastStep(page); await page.click('#bsave');
+    await make('nback'); await lastStep(page); await page.click('#bsave');
+    const c = (await store(page)).saved.map(s => s.cfg);
+    expect([c[0].burst, c[0].moves, c[0].flip, c[0].ex, c[0].work, c[1].mode, c[2].mode, c[2].work]).toEqual([true, false, false, '', 30, 'limbs', 'nback', 30]);
   });
 });
 
@@ -702,6 +853,61 @@ test.describe('progress', () => {
   });
 });
 
+test.describe('the recorded voice', () => {
+  const loaded = async (page, o) => { await page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); }); await open(page, {voice: true, ...o}); await page.waitForFunction(() => !!calls1); };
+  const sound = page => page.evaluate(async () => { ac = new AudioContext(); await ac.resume(); });
+
+  test('every call the app makes up has a recording', async ({page}) => {
+    await loaded(page);
+    const missing = await page.evaluate(() => {
+      const out = new Set(), need = t => { if (t && !clipParts(t)) out.add(t); };
+      const drills = [...LEVELS, ...LIB.flatMap(g => g.items), ...TESTS];
+      const extra = [{mode: 'number', numrange: '99'}, {mode: 'maths'}, {mode: 'letter'}, {mode: 'colour', moves: true}, {mode: 'arrow', dirs: 8, moves: true}, {mode: 'colour', nogo: true}];
+      for (const cones of [['red', 'blue', 'green', 'yellow'], ['orange', 'purple', 'pink', 'white', 'black']]) { db.cones = cones; applyCones();
+        for (const s of [...drills.map(d => d.s), ...extra]) { const g = prepare({...BASE, ...s}); let last = ''; for (let i = 0; i < 1500; i++) { const q = makeCall(last, 'colour', null, g); last = q.key; need(q.speak); } } }
+      drills.forEach(d => need('Next: ' + d.name.replace(/\s*\/\s*/g, ' ')));
+      Object.values(EX).forEach(e => need(e[0])); Object.values(RL).forEach(r => { need('Rule, ' + r); need('Switch, ' + r); });
+      [...QUICKEX, 'Work', 'Exercise 2'].forEach(n => { need(n); need('First, ' + n); need('Rest. Next, ' + n); need(n + ', 10 reps'); need(n + ', 23 reps'); });
+      for (let n = 1; n <= 100; n++) need(String(n));
+      ['Go', 'Stop', 'Done', 'Switch', 'Half way', 'Rest', 'Warm up', 'Cool down', 'Blue. Up right. 7.'].forEach(need);
+      return [...out]; });
+    expect(missing, 'add them to tools/make-voice.py').toEqual([]);
+  });
+
+  test('each recording starts with the call, not with silence, and is short', async ({page}) => {
+    await loaded(page); await sound(page);
+    const odd = await page.evaluate(() => Object.keys(calls1.at).filter(k => { const b = clipSound(k), x = b.getChannelData(0), top = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+      return top < .15 || top > 1 || x.findIndex(v => Math.abs(v) > top * .02) > 24 * 30 || b.duration > (k[0] === '~' ? 2.2 : 1.7) || b.duration < .2; }));
+    expect(odd).toEqual([]);
+  });
+
+  test('a drill speaks with it, a new call cuts off the old one, and the app knows when it has finished', async ({page}) => {
+    await loaded(page);
+    await page.evaluate(() => { window.played = []; const p = playClip; playClip = (t, s) => { const ok = p(t, s); if (ok) played.push(t); return ok; }; db.ready = 0; });
+    await page.click('#trstart'); await running(page);
+    await page.waitForFunction(() => played.length > 1, null, {timeout: 15_000});
+    expect(await page.evaluate(() => said.filter(t => t.trim()))).toEqual([]);
+    const r = await page.evaluate(async () => { halt(); const out = [talking()]; speak('Left hand, right foot'); const a = clipNow; out.push(talking()); speak('Blue'); out.push(a !== clipNow, talking());
+      const t = performance.now(); while (talking() && performance.now() - t < 5000) await new Promise(r => setTimeout(r, 20)); out.push(performance.now() - t < 2000); speak('Stop'); hush(); out.push(talking()); return out; });
+    expect(r).toEqual([false, true, true, true, true, false]);
+  });
+
+  test('a name with no recording, or a phone voice picked in Settings, is said by the phone', async ({page}) => {
+    await loaded(page); await sound(page);
+    expect(await page.evaluate(() => { speak('Rest. Next, Bulgarian splits'); speak('Blue'); db.voiceName = 'phone'; speak('Red'); return said; })).toEqual(['Rest. Next, Bulgarian splits', 'Red']);
+  });
+
+  test('a phone voice picked before the recorded one came is dropped once, a later pick is kept', async ({page}) => {
+    await loaded(page, {db: {onboarded: true, voiceName: 'Daniel'}});
+    await page.click('#avatar, [aria-label="Settings"]');
+    await expect(page.locator('#pvname')).toContainText('Heart');
+    await page.click('#pvname button'); await page.click('#optlist [data-v="phone"]');
+    await expect(page.locator('#pvname')).toContainText('Phone’s voice');
+    await page.reload(); expect((await store(page)).voiceName).toBe('phone');
+    expect(await page.evaluate(() => db.voiceName)).toBe('phone');
+  });
+});
+
 test.describe('offline', () => {
   const ready = async page => { await page.goto(site.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); };
   // A new version of the app: changed js/main.js, and an index.html that names it.
@@ -719,6 +925,7 @@ test.describe('offline', () => {
     site.down = true;
     await page.reload();
     await expect(page.locator('#trstart')).toBeVisible();
+    await page.waitForFunction(() => !!calls1); // the recorded voice too
   });
 
   test('an update arrives on the next open, and works offline', async ({page}) => {
