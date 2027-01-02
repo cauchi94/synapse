@@ -23,14 +23,16 @@ class Brain{
     /* every fibre has its place in the S: one of four strands, the top or the bottom half */
     F.forEach((f,i)=>{f.s=i%4;f.b=i>>2&1;f.o=(r()-.5)*11});
     this.F=F;new ResizeObserver(()=>this.size()).observe(cv)}
-  size(){const d=Math.min(2,devicePixelRatio||1);this.w=this.cv.clientWidth;this.h=this.cv.clientHeight;const e=$('hello'),h=e.querySelector('h1');this.aw=this.w;this.ah=this.h;/* the part that is free of words */if(e.classList.contains('first')){if(this.w>this.h&&this.h<=500)this.aw=this.w/2;else this.ah=h.offsetTop}this.cv.width=this.w*d;this.cv.height=this.h*d;this.d=d;if(this.w&&this.t0)this.draw()}
-  play(o={}){this.t0=performance.now();this.sig=[];this.zoom.set(14).jump(calm()?1:.8);this.zoom.to(1);this.fast=o.fast||1;this.m=this.j=this.x=null;this.sOnly=!!o.sOnly;this.lit=o.lit??1;this.live=true;this.size();let last=0;
-    const f=t=>{if(!this.live||!this.cv.clientWidth)return;const h=Math.min(.04,(t-(last||t))/1000);last=t;this.zoom.step(h/2);this.zoom.step(h/2);
+  size(){this.w=this.cv.clientWidth;this.h=this.cv.clientHeight;const d=Math.min(2,devicePixelRatio||1,Math.sqrt(3e6/(this.w*this.h||1)));/* a big screen gets fewer pixels, so it stays smooth */const e=$('hello'),h=e.querySelector('h1');this.aw=this.w;this.ah=this.h;/* the part that is free of words */if(e.classList.contains('first')){if(this.w>this.h&&this.h<=500)this.aw=this.w/2;else this.ah=h.offsetTop}this.cv.width=this.w*d;this.cv.height=this.h*d;this.d=d;if(this.w&&this.t0)this.draw()}
+  play(o={}){this.t0=performance.now();this.c=0;this.ev=[];this.sig=[];this.zoom.set(14).jump(calm()?1:.8);this.zoom.to(1);this.fast=o.fast||1;this.m=this.j=this.x=null;this.sOnly=!!o.sOnly;this.lit=o.lit??1;this.live=true;this.size();let last=0;
+    const f=t=>{if(!this.live||!this.cv.clientWidth)return;const h=Math.min(.04,(t-(last||t))/1000);this.c+=Math.min(.1,(t-(last||t))/1000);last=t;while(this.ev[0]&&this.ev[0][0]<=this.c)this.ev.shift()[1]();if(!this.live)return;this.zoom.step(h/2);this.zoom.step(h/2);
       if(!this.held){this.yaw+=(calm()?0:.16*h)+this.vy*h;this.vy*=Math.exp(-h*2.4)}this.draw();if(calm()&&!this.held&&Math.abs(this.vy)<.01){setTimeout(()=>requestAnimationFrame(f),200)}else requestAnimationFrame(f)};requestAnimationFrame(f)}
   stop(){this.live=false}
-  /* the fibres gather into the S (m), the signal jumps the gap and closes it (j), and the strands run on into the path on Home (x). In seconds from now. */
-  gather(m,j,x){const t=performance.now();this.m=[t+m[0]*1e3,m[1]*1e3];this.j=[t+j[0]*1e3,j[1]*1e3];if(x)this.x=[t+x[0]*1e3,x[1]*1e3]}
-  part(k){return k?clamp((performance.now()-k[0])/k[1],0,1):0}
+  /* the fibres gather into the S (m), the signal jumps the gap and closes it (j), and the strands run on into the path on Home (x). In seconds from now, each as [start, length].
+     The clock (c) counts frames that were drawn, not real time, so a slow computer shows a slower S, never a missing one. */
+  gather(m,j,x){const at=k=>k&&[this.c+k[0],k[1]];this.m=at(m);this.j=at(j);this.x=at(x)}
+  after(s,f){this.ev.push([this.c+s,f]);this.ev.sort((a,b)=>a[0]-b[0])}
+  part(k){return k?clamp((this.c-k[0])/k[1],0,1):0}
   drawS(a,j,x){const g=this.g,C=S_RGB(),U=Math.min(this.aw*.95,this.ah*.62)/256,ox=this.aw/2,oy=this.ah*.47,L=db.level-1,gap=ease(clamp(j*2-1,0,1)),P=(i,b,u)=>{const[X,Y]=sAt(i,b,u,0,gap);return[ox+X*U,oy+Y*U]};
     const dx=x?big.cv.getBoundingClientRect().left-this.cv.getBoundingClientRect().left:0;
     for(let i=0;i<4;i++){const e=x?ease(clamp(x*1.35-i*.09,0,1)):0,pts=[];
@@ -41,7 +43,7 @@ class Brain{
     if(j>0&&j<1){const q=Math.sin(Math.PI*j);for(let i=0;i<4;i++){const A=P(i,0,1),B=P(i,1,1),k=clamp(j*2.2-i*.12,0,1),X=A[0]+(B[0]-A[0])*k,Y=A[1]+(B[1]-A[1])*k,r=U*15*q,s=g.createRadialGradient(X,Y,0,X,Y,r+.1);s.addColorStop(0,'#fff');s.addColorStop(.35,`rgba(${theme.acc},.9)`);s.addColorStop(1,`rgba(${theme.acc},0)`);g.fillStyle=s;g.beginPath();g.arc(X,Y,r,0,7);g.fill()}}}
   fire(x,y){const near=this.F.map(f=>{let d=1e9,at=0;if(f.q)f.q.forEach((p,i)=>{const e=Math.hypot(p[0]-x,p[1]-y);if(e<d){d=e;at=i/22}});return[d,at,f]}).sort((a,b)=>a[0]-b[0]).slice(0,26);
     if(near[0][0]<70)near.forEach(([d,at,f],i)=>{this.sig.push({f,u:at,v:1.5,w:i*.012},{f,u:at,v:-1.5,w:i*.012})})}
-  draw(){const g=this.g,T=calm()?9:(performance.now()-this.t0)/1000*this.fast,c=Math.cos(this.yaw),s=Math.sin(this.yaw),cp=Math.cos(.16),sp=Math.sin(.16),K=Math.min(this.aw*.44,this.ah*.56)*this.zoom.x,ox=this.aw/2,oy=this.ah*.47;if(!this.w||!theme.bg)return;
+  draw(){const g=this.g,T=calm()?9:(performance.now()-this.t0)/1000*this.fast,c=Math.cos(this.yaw),s=Math.sin(this.yaw),cp=Math.cos(.16),sp=Math.sin(.16),K=Math.min(this.aw*.44,this.ah*.5)*this.zoom.x,ox=this.aw/2,oy=this.ah*.47;if(!this.w||!theme.bg)return;
     const m=this.sOnly?1:this.part(this.m),j=this.part(this.j),x=this.part(this.x),solid=clamp(m*4-3,0,1),U=Math.min(this.aw*.95,this.ah*.62)/256,SC=S_RGB();
     if(m===1){g.setTransform(this.d,0,0,this.d,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,this.w,this.h);g.lineCap=g.lineJoin='round';this.drawS(1,j,x);return}
     const now=performance.now(),dt=Math.min(.05,(now-(this.ld||now))/1000);this.ld=now;
@@ -61,16 +63,18 @@ const brain=new Brain($('brain'));
   cv.onpointermove=e=>{if(!p)return;brain.yaw=p.at+(e.clientX-p.x)/130;const h=e.timeStamp-p.t;if(h>0)brain.vy=clamp((e.clientX-p.lx)/130/(h/1000),-6,6);p.t=e.timeStamp;p.lx=e.clientX};
   cv.onpointerup=cv.onpointercancel=e=>{if(!p)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<8){brain.vy=0;const r=cv.getBoundingClientRect();brain.fire(e.clientX-r.left,e.clientY-r.top)}else if(e.timeStamp-p.t>60)brain.vy=0;p=null;brain.held=false}}
 /* the opening. First time: the brain waits for you. Once a day: the brain, lit as far as you have come, gathers into the S. Any other time: the S at once, as on the icon.
-   Then the signal jumps the gap, and the strands run on into your path. A tap skips it. */
-let helloDone=null,helloT=[];
-function hello(kind,then){const e=$('hello'),first=kind==='first';if(calm()&&kind==='short'){then();return}helloDone=then;helloT=[];e.classList.remove('leave');e.classList.toggle('first',first);showPage('hello');if(first)brain.yaw=-1.15;
-  brain.play({lit:first?1:Math.max(.06,(db.level-1+linkNow())/10),fast:first?1:2.4,sOnly:kind==='short'});
-  if(first)return;if(calm()){helloT=[setTimeout(helloEnd,900)];return}
-  if(kind==='short')helloGo(.12);else{brain.m=null;helloT=[setTimeout(()=>helloGo(.75),800)]}}
-/* m = how long the fibres take to gather */
-function helloGo(m){const on=helloDone,at=(f,s)=>helloT.push(setTimeout(()=>{if(helloDone===on)f()},s*1e3)),home=db.onboarded;brain.gather([0,m],[m,.42],home?[m+.5,.75]:null);
-  at(()=>{if(home){$('hello').classList.add('clear');big.ready()}},m+.5);at(helloEnd,m+(home?1.05:.75))}
+   The S stands still, the signal jumps the gap, it stands whole, and then the strands run on into your path. A tap skips it. With reduced motion nothing moves:
+   the S takes the brain's place, and its gap closes. */
+let helloDone=null,helloT=[],helloOn=false;
+function hello(kind,then){const e=$('hello'),first=kind==='first',short=kind==='short';helloDone=then;helloT=[];helloOn=false;e.classList.remove('leave','gone');e.classList.toggle('first',first);showPage('hello');if(first)brain.yaw=-1.15;
+  brain.play({lit:first?1:Math.max(.06,(db.level-1+linkNow())/10),fast:first?1:2.4,sOnly:short});
+  if(first)return;if(short)helloGo(0,.35);else if(calm())helloT=[setTimeout(helloGo,900)];else brain.after(.8,()=>helloGo(1.3,.5))}
+/* m = how long the fibres take to gather, still = how long the S stands, before the signal and again after it */
+function helloGo(m,still){if(helloOn||!helloDone)return;helloOn=true;const home=db.onboarded,e=$('hello');
+  if(calm()){const s=brain.sOnly?500:900;brain.sOnly=true;brain.draw();helloT=[setTimeout(()=>{brain.j=[-1,1];brain.draw()},s),setTimeout(helloEnd,s*2)];return}
+  const j=m+still,x=j+.45+still;brain.gather([0,m||.01],[j,.45],home?[x,.75]:null);
+  if(home)brain.after(x,()=>{e.classList.add('clear');big.ready()});brain.after(x+(home?.55:.1),helloEnd);helloT=[setTimeout(helloEnd,15e3)]}
 function helloEnd(){if(!helloDone)return;const f=helloDone,e=$('hello');helloDone=null;helloT.forEach(clearTimeout);e.classList.remove('clear');const end=()=>{brain.stop();hidePage('hello')};if(calm()){end();f();return}
   e.classList.add('leave');f();setTimeout(end,320)}
-$('hellogo').onclick=()=>{if(calm())return helloEnd();if(helloT.length)return;$('hello').classList.add('gone');helloGo(.9)};
+$('hellogo').onclick=()=>{$('hello').classList.add('gone');helloGo(1.5,.5)};
 $('hello').addEventListener('click',()=>{if(!$('hello').classList.contains('first'))helloEnd()});

@@ -372,15 +372,27 @@ test.describe('with motion on', () => {
     await open(page, {db: {onboarded: true, level: 4}, clock: true});
     const hello = page.locator('#hello');
     await page.clock.runFor(300); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(false);
-    await page.clock.runFor(4000); await expect(hello).toBeHidden(); expect(await page.evaluate(() => big.grow.t)).toBeGreaterThan(3.9);
+    /* the S is really there, whole and standing still, for about a second */
+    let still = 0;
+    for (let i = 0; i < 60; i++) { await page.clock.runFor(100); if (await page.evaluate(() => brain.live && brain.part(brain.m) === 1 && !brain.part(brain.x))) still++; }
+    expect(still).toBeGreaterThan(8);
+    await expect(hello).toBeHidden(); expect(await page.evaluate(() => big.grow.t)).toBeGreaterThan(3.9);
     await page.reload(); await page.clock.runFor(100); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
     await page.mouse.click(195, 300); await page.clock.runFor(500); await expect(hello).toBeHidden();
     await expect(page.locator('#trmeta')).toContainText('Level 4');
   });
 
+  test('the opening with reduced motion still shows the S', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await open(page, {db: {}, clock: true});
+    await page.clock.runFor(300); await page.click('#hellogo'); await page.clock.runFor(300);
+    await expect(page.locator('#hello')).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
+    await page.clock.runFor(2000); await expect(page.locator('#hello')).toBeHidden(); await expect(page.locator('#onb')).toBeVisible();
+  });
+
   test('a walk through the app: drills, a run, results, Progress, settings', async ({page}) => {
     await open(page);
-    await expect(page.locator('#hello')).toBeHidden(); await page.keyboard.press('ArrowUp'); await expect(page.locator('#trmeta')).toContainText('Level 2'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
+    await expect(page.locator('#hello')).toBeHidden({timeout: 15000}); await page.keyboard.press('ArrowUp'); await expect(page.locator('#trmeta')).toContainText('Level 2'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
     await running(page); await page.click('#stop'); await page.click('#pend');
     await expect(page.locator('#trstart')).toBeVisible();
     await page.evaluate(() => { setsDone = 1; drill = levelDrill(1); cfg = ready(drill).run; ses = null; finish(true); });
@@ -588,6 +600,7 @@ test.describe('on the move', () => {
   });
 
   test('See the moves: the right moves for each drill, and back to the drill', async ({page}) => {
+    test.slow(); // about ten seconds of 3D figure, drawn without a graphics card
     await quiet(page); await open(page, {clock: true});
     for (const [name, moves] of [['Move calls', ['Sprint', 'Shuffle', 'Backpedal', 'Hop', 'Touch floor']], ['Work, then react', ['Burpees']], ['Change of mind', ['Change of mind']]]) {
       await openDrill(page, name); await page.click('#shmoves');
