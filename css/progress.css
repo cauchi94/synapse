@@ -7,7 +7,6 @@
 .chart text{font:var(--f1) var(--font);fill:var(--mute)}.chart .usual{fill:var(--soft)}.chart .gl{stroke:var(--line);stroke-width:1.5}
 #side{display:block;flex:1 1 0!important;min-height:200px;width:calc(100% + 2*var(--side));margin:0 calc(-1*var(--side))}
 #five{display:flex;flex:1 1 0!important;min-height:0;align-items:flex-end;justify-content:space-between;gap:8px;margin:0 0 20px}#five button{flex:1;display:grid;justify-items:center;gap:8px;font-size:var(--f1);color:var(--mute)}#five b{font-size:var(--f3);font-weight:600;color:var(--ink)}#five .stk{transition:opacity var(--t2);max-width:100%}#five.pick [aria-pressed=false] .stk{opacity:.35}
-#prog .empty{text-align:center}#prog .empty .stk{margin:0 auto}
 #histbody h2{font-size:var(--f3);margin:36px 0 8px}#histbody h2:first-child{margin-top:8px}
 /* results */
 #summary{overflow:auto}#sumbody{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:20px}
