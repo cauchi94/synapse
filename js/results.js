@@ -24,10 +24,10 @@ function finish(stopped){const took=Math.round((rnow()-runT0)/1000);halt();
 const unpack=r=>(r.tr||[]).map(([rt,ok,hold,z,hex])=>({rt:rt<0?null:rt,ok:!!ok,hold:!!hold,z:z||'',hex:hex||''}));
 const fdate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 /* run it again on the left, out on the right. skip: nothing is rated yet, so leaving is quiet and the orange button is the answer itself */
-const endRow=skip=>`<div class="end"><button class="key" id="again" aria-label="Run it again">${ICON('again')}</button>${skip?'<button class="key w" id="sumdone">Skip</button>':`<button class="go" id="sumdone" aria-label="Done">${TICK}</button>`}</div>`;
+const endRow=skip=>`<div class="end"><button class="key" id="sumagain" aria-label="Run it again">${ICON('again')}</button>${skip?'<button class="key w" id="sumdone">Skip</button>':`<button class="go" id="sumdone" aria-label="Done">${TICK}</button>`}</div>`;
 const MISS=['0','1','2','3+'];
 function rate(rec,w){rec.worst=w;const r=db.hist.find(x=>x.t===rec.t);if(r)r.worst=w;persist()}
-function openSummary(h,again){$('sumbody').innerHTML=h;showPage('summary');$('again').onclick=()=>{hidePage('summary');launch(again)};
+function openSummary(h,again){$('sumbody').innerHTML=h;showPage('summary');$('sumagain').onclick=()=>{hidePage('summary');launch(again)};
   /* back to the open tab. On Home the day's cone drops on the stack, and a level that is ready is asked about there. */
   $('sumdone').onclick=()=>{hidePage('summary');fillQuick();redraw()}}
 /* each rep as a dot where you had to go, in the cone's colour: nearer the middle is faster. A cross is a wrong way or too slow. They fly out from the middle. */

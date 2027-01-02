@@ -913,6 +913,7 @@ test.describe('progress', () => {
   });
 });
 
+<<<<<<< HEAD
 test.describe('steady', () => {
   // the spoken words and the big word on the screen, with the second each came
   const watch = page => page.evaluate(() => { window.said = []; speak = t => { if (t.trim()) said.push([Math.round(rnow() / 1000), t]); }; });
@@ -983,6 +984,15 @@ test.describe('steady', () => {
     await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#bfpos')).toBeHidden(); await expect(page.locator('#bflist')).toContainText('without wheels');
     await page.click('#bfgo'); await running(page);
   });
+=======
+test('Run it again on the results starts the same drill, and Home keeps its own button', async ({page}) => {
+  await open(page, {db: {onboarded: true, also: {kind: 'lib', id: 'l-arr'}}});
+  await page.evaluate(() => { voiceOk = true; drill = levelDrill(1); cfg = prepare(ready(drill).run); setsDone = 6; running = true; finish(); });
+  await page.click('#sumbody [aria-label="Run it again"]'); await running(page);
+  await page.evaluate(() => halt());
+  await page.click('#again'); await expect(page.locator('#shname')).toHaveText('Arrows');
+  expect(await page.evaluate(() => { const L = [...document.querySelectorAll('[id]')].map(e => e.id); return L.filter((x, i) => L.indexOf(x) !== i); })).toEqual([]);
+>>>>>>> claude/fix-run-again
 });
 
 test.describe('the recorded voice', () => {
