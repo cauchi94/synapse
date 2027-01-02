@@ -40,34 +40,34 @@ const foot=(c,L,d)=>{const p=frac(c);if(p<d)return[(.5-p/d)*d*L,0,0];const q=(p-
 /* arms swing against the legs */
 const swing=(c,a)=>{const s=Math.cos(TAU*c)*a,arm=(k,v)=>[k*(.145-.03*Math.max(0,v)),.09+.2*v,.6+.1*v];return{hl:arm(-1,s),hr:arm(1,-s)}};
 const MOVE3D={
-  sprint:{name:'Sprint',line:'Lean in and drive your arms. Turn your hips to the cone first.',step:.78,sec:.56,turn:'go',
+  sprint:{name:'Sprint',line:'Run to the cone as fast as you can. Lean in and drive your arms.',step:.78,sec:.56,turn:'go',
     pose(c,[s,f],L){const d=.38,A=foot(c,L,d),B=foot(c+.5,L,d),at=(k,[r,z,q])=>[k*.055+s*r,f*r,z*(.2-.06*q),z?1.15*(1-q)*Math.sin(Math.PI*Math.min(1,q*1.6))+.1:0];
       return{hip:[0,0,.485-.016*Math.cos(2*TAU*(c-d/2))],lean:.3,roll:0,open:.05,twist:.16*Math.cos(TAU*c),L:at(-1,B),R:at(1,A),...swing(c,1)}}},
-  shuffle:{name:'Shuffle',line:'Stay low and wide. Push off the back foot. Your feet never cross.',step:.4,sec:.42,turn:'side',
+  shuffle:{name:'Shuffle',line:'Move sideways in quick steps, without turning. Stay low, and never cross your feet.',step:.4,sec:.42,turn:'side',
     pose(c,[s],L){const k=s<0?-1:1,q=frac(c),lead=.17+L*(ease01(Math.min(1,q*2))-q),trail=-.17+L*(ease01(Math.max(0,q*2-1))-q),air=Math.sin(TAU*q),
         a=[k*lead,0,.05*Math.sin(Math.PI*Math.min(1,q*2)),0],b=[k*trail,0,.045*Math.sin(Math.PI*Math.max(0,q*2-1)),0];
       return{hip:[k*.012*air,-.075,.405+.012*Math.cos(2*TAU*q)],lean:.5,roll:-k*.03*air,open:.55,twist:.05*k*air,L:k>0?b:a,R:k>0?a:b,hl:[-.16,.2+.015*air,.5],hr:[.16,.2-.015*air,.5]}}},
-  back:{name:'Backpedal',line:'Lean forward a little and take short steps on the front of your feet.',step:.5,sec:.44,turn:'back',
+  back:{name:'Backpedal',line:'Run backwards to the cone. Lean forward a little and take short steps.',step:.5,sec:.44,turn:'back',
     pose(c,[s,f],L){const A=foot(c,L,.52),B=foot(c+.5,L,.52),at=(k,[r,z])=>[k*.085+s*r,f*r-.02,z*.085,.22+.35*z];
       return{hip:[0,-.05,.45+.008*Math.cos(2*TAU*c)],lean:.38,roll:0,open:.25,twist:.08*Math.cos(TAU*c),L:at(-1,B),R:at(1,A),...swing(c+.5,.5)}}},
-  hop:{name:'Hop',line:'Both feet together. Land softly with bent knees, then go again.',step:.5,sec:.62,turn:'go',
+  hop:{name:'Hop',line:'Jump to the cone with both feet together. Land softly with bent knees, then go again.',step:.5,sec:.62,turn:'go',
     /* the body waits while the feet are on the floor */
     at:c=>{const q=frac(c),i=c-q;return i+(q<.42?q/.42*.14:.14+(q-.42)/.58*.86)},
     pose(c,[s,f],L){const q=frac(c),p=this.at(q),u=Math.max(0,(q-.42)/.58),up=4*u*(1-u),dip=q<.42?Math.sin(Math.PI*q/.42):0,r=L*(ease01(u)-p);
       return{hip:[0,-.05*dip,.5-.11*dip+.12*up],lean:.2+.3*dip,roll:0,open:.2,twist:0,...two(.075,f*r,.1*up,.5*Math.sin(Math.PI*u)),...hands(.17,.1-.2*dip+.16*up,.5+.02*dip+.16*up)}}},
-  touch:{name:'Touch floor',line:'Sprint there, bend your knees and touch the floor by the cone with one hand.',sec:1.05,still:.5,pose:t=>through([[0,STAND],[.4,REACH],[.58,REACH],[1,STAND]],t)},
-  squat:{name:'Squats',line:'Sit back with your heels down, then stand all the way up.',sec:1.7,still:.5,pose:t=>mixPose(STAND,SQUAT,.5-.5*Math.cos(TAU*t))},
+  touch:{name:'Touch floor',line:'Sprint to the cone, bend your knees and touch the floor next to it with one hand.',sec:1.05,still:.5,pose:t=>through([[0,STAND],[.4,REACH],[.58,REACH],[1,STAND]],t)},
+  squat:{name:'Squats',line:'Bend your knees and sit back with your heels down, then stand all the way up.',sec:1.7,still:.5,pose:t=>mixPose(STAND,SQUAT,.5-.5*Math.cos(TAU*t))},
   knees:{name:'High knees',line:'Run on the spot. Bring each knee up to hip height.',sec:.56,still:.25,
     pose(t){const at=(k,v)=>{const u=Math.max(0,v)**.8;return[k*.065,.12*u,.27*u,.55*u]},v=Math.sin(TAU*t);return{hip:[0,-.01,.5+.012*Math.cos(2*TAU*t)],lean:.06,roll:0,open:.08,twist:0,L:at(-1,-v),R:at(1,v),...swing(t+.25,.9)}}},
   burpee:{name:'Burpees',line:'Hands down, jump your feet back, jump them in again, then jump up.',sec:2.7,still:.3,
     pose:t=>through([[0,STAND],[.15,LOW],[.19,LOW],[.29,PLANK],[.42,PLANK],[.53,LOW],[.57,LOW],[.72,AIR],[.84,DIP],[1,STAND]],t)},
   /* Hands and feet: v = the hand, then the foot. The same side meets at the side, the other side crosses in front. */
   tap:{name:'Hand to foot',line:'Standing toe taps: lift one foot in front of you and tap it with one hand. Shown as in a mirror.',sec:1.15,still:.5,
-    pose(t,v='RL'){const h=v[0]==='L'?-1:1,f=v[1]==='L'?-1:1,same=h===f,x=same?f*.15:f*-.01,o={hip:[-f*.045,-.03,.495],lean:.58,roll:same?f*.06:h*-.04,open:same?.5:.75,twist:0,...two(.07,0,0),...hands(.24,.05,.56)};
-      o[f<0?'L':'R']=[x,.2,.35,-.25];o[h<0?'hl':'hr']=[x+h*.01,.3,.405];return through([[0,STAND],[.38,o],[.56,o],[1,STAND]],t)}},
+    pose(t,v='RL'){const h=v[0]==='L'?-1:1,f=v[1]==='L'?-1:1,same=h===f,x=same?f*.15:f*-.05,o={hip:[-f*.045,-.03,.495],lean:.58,roll:same?f*.06:h*-.04,open:same?.5:.75,twist:same?0:h*.3,...two(.07,0,0),...hands(.24,.05,.56)};
+      o[f<0?'L':'R']=[x,.2,same?.35:.37,-.25];o[h<0?'hl':'hr']=[x+h*.01,.3,same?.37:.39];return through([[0,STAND],[.38,o],[.56,o],[1,STAND]],t)}},
   /* the planted step of a change of direction; side = where it goes next: -1 left, 1 right */
   plant:{sec:.3,pose(t,k=1){const u=Math.sin(Math.PI*Math.min(1,t*1.15)),p=mixPose(STAND,{hip:[k*.07,-.06,.38],lean:.42,roll:k*.2,open:.4,twist:0,...two(.1,0,0),...hands(.19,.17,.52)},.35+.65*u);p[k>0?'L':'R']=[-k*.24,.17,0,0];p[k>0?'R':'L']=[k*.1,-.1,.02,.3];return p}},
-  change:{name:'Change of mind',line:'The cue changes: push off the outside foot and go to the new cone.'}};
+  change:{name:'Change of mind',line:'The colour can change while you run. Push off your outside foot and go to the new cone.'}};
 
 /* a person on the court: where they stand, which way they face, and what they do. go() and act() start something, step() is one frame. */
 class Man{

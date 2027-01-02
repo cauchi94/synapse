@@ -4,7 +4,7 @@ const NUM_LINE={parity:'Odd goes left, even goes right',size:'Low goes back, hig
 function ruleLine(c){if(c.mode==='timer')return timerLine(c);const m=c.mode,cones=!c.test,
   main=hasBurst(c)?`Explode ${c.mode==='arrow'?'2 to 3 metres that way':c.stroop?'to the ink, not the word':'to that colour'}, then get back to the middle. The next cue can come any moment`:{colour:c.stroop?(cones?'Go to the ink, not the word':'Tap the corner that matches the ink, not the word'):cones?'Go to the colour you see':'Tap the side that cone is on',
     arrow:cones?'Move the way the arrow points':'Tap the way the arrow points',number:NUM_LINE[c.numrule],letter:LET_LINE[c.letrule],maths:'Odd answers go left, even answers right',
-    sequence:`See ${seqLen(c)} ${isArr(c)?'arrows':'colours'}, then do them in order`,limbs:'Stand on the spot. Lift the foot it says and tap it with the hand it says',nback:'Watch two colours. From then on, go to the one from two cues ago',mixed:'A colour is its cone, an arrow its direction',multi:'The word on top says what counts: colour or arrow'}[m];
+    sequence:`See ${seqLen(c)} ${isArr(c)?'arrows':'colours'}, then do them in order`,limbs:'On the spot, lift that foot and tap it with that hand',nback:'Watch two colours. From then on, go to the one from two cues ago',mixed:'A colour is its cone, an arrow its direction',multi:'The word on top says what counts: colour or arrow'}[m];
   const more=[];
   if(hasEx(c))more.push(c.ex==='mix'?'Do the exercise until the cue comes':`Do ${EX[c.ex][0].toLowerCase()} until the cue comes`);
   if(hasMoves(c))more.push('The word below says how to get there');
