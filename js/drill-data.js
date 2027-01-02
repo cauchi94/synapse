@@ -64,13 +64,13 @@ const LEVELS=[
  {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
  {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
  {name:'Odd or even',adds:'Deciding before you move.',s:{mode:'number',numrule:'parity',numrange:'20',work:20,rest:50,gmin:2.2,gmax:3.0}},
- {name:'Vowels, with opposites',adds:'A new rule, plus overriding your first instinct.',s:{mode:'letter',letrule:'vowel',opp:'0.25',work:20,rest:50,gmin:2.0,gmax:2.8}},
- {name:'Four cones, at the edge',adds:'Combining two facts into one cone; picking up the call at the edge of vision.',s:{mode:'number',numrule:'both',numrange:'99',periph:true,work:20,rest:50,gmin:2.4,gmax:3.2}},
- {name:'Mixed cues, with HOLD',adds:'Working out what kind of cue it is, and holding still on HOLD.',s:{mode:'mixed',nogo:true,work:20,rest:50,gmin:1.8,gmax:2.6}},
+ {name:'Opposite vowels',adds:'A new rule, plus overriding your first instinct.',s:{mode:'letter',letrule:'vowel',opp:'0.25',work:20,rest:50,gmin:2.0,gmax:2.8}},
+ {name:'Edge, four cones',adds:'Combining two facts into one cone; picking up the call at the edge of vision.',s:{mode:'number',numrule:'both',numrange:'99',periph:true,work:20,rest:50,gmin:2.4,gmax:3.2}},
+ {name:'Mixed, with HOLD',adds:'Working out what kind of cue it is, and holding still on HOLD.',s:{mode:'mixed',nogo:true,work:20,rest:50,gmin:1.8,gmax:2.6}},
  {name:'Misleading words',adds:'Ignoring a misleading word, then sometimes reversing it.',s:{mode:'colour',stroop:true,opp:'0.25',work:20,rest:45,gmin:1.6,gmax:2.4}},
  {name:'Maths, with HOLD',adds:'Hard thinking right before a quick move.',s:{mode:'maths',nogo:true,work:20,rest:45,gmin:2.6,gmax:3.4}},
  {name:'Remember three',adds:'Holding a plan of three moves while moving.',s:{mode:'sequence',seqkind:'colour',seqlen:'3',work:20,rest:45,gmin:1.0,gmax:1.5}},
- {name:'Everything at once',adds:'Everything at once, fast. The top of the ladder.',s:{mode:'multi',rulemode:'call',opp:'0.25',nogo:true,periph:true,work:20,rest:40,gmin:1.4,gmax:2.0}}];
+ {name:'All at once',adds:'Everything at once, fast. The top of the ladder.',s:{mode:'multi',rulemode:'call',opp:'0.25',nogo:true,periph:true,work:20,rest:40,gmin:1.4,gmax:2.0}}];
 const LIB=[
  {g:'Reaction',why:'See it, go.',items:[
   {id:'l-col',name:'Colours',alias:'two colours 2 colours two cones 2 cones',s:{mode:'colour'}},

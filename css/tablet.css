@@ -1,0 +1,9 @@
+/* a tablet or a computer: a wider page, a bigger court, and sheets in the middle. The court itself grows in js/home.js. Loaded last. */
+@media(min-width:700px) and (min-height:600px){
+:root{--w:640px}
+#trk button,#upt{font-size:var(--f6)}#trsetup{font-size:var(--f3)}
+#trstart{width:220px;height:152px}
+#lib .grid:not(.levels){grid-template-columns:repeat(3,1fr)}
+.foot{margin-top:36px}.full.fit .foot{margin-top:auto}
+.sheetbg{align-items:center}.sheet{border-radius:var(--r4);opacity:0;transform:translateY(24px);transition:transform var(--t2) var(--out),opacity var(--t2)}.show>.sheet{opacity:1;transition:transform var(--t3) var(--out),opacity var(--t2)}
+}

@@ -1,5 +1,6 @@
 /* ---------- Home: your week, your drill on its court, Start ---------- */
-const big=new Court($('court'),{centre:'puck',maxw:430}),low=()=>innerHeight<720;
+const big=new Court($('court'),{centre:'puck'}),low=()=>innerHeight<720;
+Object.defineProperty(big,'maxw',{get:()=>innerWidth>=700&&innerHeight>=600?640:430});/* wider on a tablet */
 /* the drills a swipe away: your level, what you ran last, what you saved, then a few to try. The order only changes after a run. */
 const QUICK=6,SUGGEST=['l-arr','l-odd','l-nogo','l-memcol','l-per'];
 let quick=[];
