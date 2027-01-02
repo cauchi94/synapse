@@ -2,16 +2,16 @@
 #tab-home{justify-content:flex-start}#tab-home .top{min-height:60px;justify-content:space-between}
 #wk{display:flex;align-items:center;gap:12px;height:58px;text-align:left}
 .stk{display:block;overflow:visible}.stk .new{animation:fall var(--t4) cubic-bezier(.4,0,.7,1) both}@keyframes fall{0%{transform:translateY(-70px)}70%{transform:none}82%{transform:translateY(-5px)}100%{transform:none}}
-#what{flex:none;margin-top:12px}
-#strip{overflow:hidden;margin:0 -20px;padding-left:20px;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}
-#trk{display:flex;gap:24px;white-space:nowrap;width:max-content;transition:transform var(--t3) var(--out)}#trk.drag{transition:none}
-#trk button,#upt{font-size:var(--f5);line-height:1.2;font-weight:700;letter-spacing:-.025em;text-align:left}#trk button{color:var(--off);transition:color var(--t2)}#trk [aria-current]{color:var(--ink)}#trk button:focus-visible{outline-offset:-3px}
-#trsetup{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mute)}#trsetup .ph{width:16px;height:16px}
-#swipe{flex:1;touch-action:pan-y;cursor:grab;margin:0 calc(-1*var(--side))}
+#what{flex:none;margin-top:12px;position:relative;z-index:1;pointer-events:none}#what button{pointer-events:auto}
+#upt{font-size:var(--f5);line-height:1.1;font-weight:700;letter-spacing:-.03em}
+#trsetup{display:inline-flex;align-items:center;gap:8px;min-height:44px}#trsetup .ph{width:16px;height:16px}#trmeta{display:inline-flex;align-items:center;gap:16px}#trsetup .parts .ph{width:20px;height:20px}#upn{min-height:24px}#trsetup[hidden]+#upn{margin-top:8px}
+#swipe{flex:1;touch-action:none;cursor:grab;margin:0 calc(-1*var(--side))}
 #trstart{position:fixed;left:50%;top:50dvh;width:150px;height:104px;transform:translate(-50%,-50%);border-radius:50%}#trstart:disabled{cursor:default}
-#tab-home .duo{flex:none;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
-#toprog{display:flex;align-items:baseline;gap:8px;text-align:left;min-height:48px;color:var(--mute)}#toprog b{font-size:var(--f4);line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-#totest{flex:none;width:auto}#duo.first #toprog{display:none}#duo.first #totest{margin:0 auto 8px}
+/* the names beside the cells; --g = how far from the middle of the cell */
+#cells{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}/* a finger can start walking on a name too: js/home.js passes taps on */#cells button{position:absolute;left:0;top:0;min-height:44px;padding:0 8px 0 var(--g);white-space:nowrap;font-size:var(--f2);color:var(--mute)}#cells .l{padding:0 var(--g) 0 8px}
+#tohere{position:fixed;right:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:52px;min-height:52px;padding:0;border-radius:50%}#tohere.dn .ph{rotate:180deg}
+/* the last drill or timer you picked */
+#again{position:fixed;left:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:auto;max-width:min(56vw,240px);min-height:52px;padding:0 14px 0 8px;gap:10px}#again>.ph{margin:0 2px 0 6px}#again .cue{width:48px;height:36px;flex:none;border-radius:var(--r1)}#again>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#up{flex:none;position:relative;z-index:1}
 .roll{display:inline-flex;height:1em;overflow:hidden;line-height:1}.roll span{display:block;transition:transform var(--t4) var(--out)}.roll em{font-style:normal;display:block;height:1em}
-@media(max-height:720px){#trk button,#upt{font-size:var(--f4)}#what{margin-top:4px}#tab-home .top{min-height:56px}}
-@media(max-width:350px){#toprog{gap:8px;font-size:var(--f1)}#totest{padding:0 16px}}
+@media(max-height:720px){#upt{font-size:var(--f4)}#what{margin-top:4px}#tab-home .top{min-height:56px}}

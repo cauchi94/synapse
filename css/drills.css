@@ -26,7 +26,7 @@
 .berr{display:flex;align-items:center;gap:12px;margin:12px 0}
 #sesname,#ivname{flex:1;border:0;font-size:var(--f4);letter-spacing:-.015em}#sesname:focus,#ivname:focus{box-shadow:0 2px 0 var(--ink)}
 .sets{display:block;min-height:32px;color:var(--mute);font-size:var(--f2);position:relative;z-index:1}
-#sesbody .nrow,#ivbody .nrow{min-height:70px}#ivbody .tile.n{font-size:var(--f3);font-weight:700}.nmb{flex:1;display:flex;align-items:center;gap:16px;text-align:left;min-height:60px}#ivbody .nmb .nl{font-weight:600}#ivbody .nmb small{font-weight:400;font-size:var(--f2)}#ivmore{margin-top:20px}
+#sesbody .nrow,#ivbody .nrow{min-height:70px}#ivbody small .parts,#sesbody small .parts{margin-top:4px;font-size:var(--f2)}.nmb{flex:1;display:flex;align-items:center;gap:16px;text-align:left;min-height:60px}#ivbody .nmb .nl{font-weight:600}#ivbody .nmb small{font-weight:400;font-size:var(--f2)}#ivmore{margin-top:20px}
 #exq{display:flex;gap:12px;overflow-x:auto;margin:16px calc(-1*var(--side)) 4px;padding:0 var(--side) 2px;scrollbar-width:none}#exq .key{width:auto;flex:none;min-height:44px;padding:0 16px;border-radius:var(--r2)}
 #sesbody .need{margin-top:12px}.sesrow .icbtn:disabled{visibility:hidden}.sesrow .icbtn:last-child{margin-right:-9px}.sesrow .nl>button{font-weight:600;min-height:32px;text-align:left;display:block}
 @media(max-height:720px) and (orientation:portrait){#mvstage{height:30dvh}#mvline{min-height:48px}#mvlist{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1*var(--side)) 0;padding:0 var(--side) 2px}#mvlist .key{flex:none}}

@@ -9,4 +9,7 @@ $('onbgo1').onclick=()=>onbShow(2);$('onbgo2').onclick=()=>onbShow(3);$('onbnoco
 document.querySelectorAll('[data-onbback]').forEach(b=>{b.onclick=()=>onbShow(onbStep-1)});$('onbskip').onclick=onbDone;
 $('onbgo3').onclick=()=>{onbDone();runTest(TESTS[0])};
 renderSettings();fillQuick();tab('home');
-if(!db.onboarded){if(db.hist.length){db.onboarded=true;persist()}else{showPage('onb');onbShow(1)}}
+/* the welcome comes before the first steps, and once a day on the way to your path */
+if(!db.onboarded&&db.hist.length){db.onboarded=true;persist()}
+if(!db.onboarded)hello('first',()=>{showPage('onb');onbShow(1)});
+else{const day=new Date().toDateString();if(db.hello!==day){db.hello=day;persist(true);hello('day',()=>big.arrive())}else hello('short',()=>big.arrive())}

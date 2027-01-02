@@ -37,6 +37,9 @@ body[data-tab=home] #court,body.away #court{display:block}
 .nv{color:var(--mute);flex:none}.nrow.on .nl{font-weight:700}.nrow:disabled{opacity:.4;cursor:default}
 .nrow:has(>.sw:not(:checked)) .ph{color:var(--mute)}
 .nopt{display:contents}.nopt button{display:flex;align-items:center;gap:8px;max-width:64%;text-align:right}.nopt .nv{color:var(--ink);font-weight:600;flex:0 1 auto}.nopt button::after{content:'';position:absolute;inset:0}
+/* numbers with their icons: small in a line, big with the word under each */
+.parts{display:inline-flex;align-items:center;gap:4px 16px;flex-wrap:wrap}.parts>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.parts .ph{width:20px;height:20px}
+.parts.big{flex:1;display:flex;flex-wrap:nowrap;gap:8px;justify-content:space-between;font-weight:600}.parts.big>span{gap:8px}.parts.big .ph{width:24px;height:24px}.parts.big small{display:block;font-size:var(--f1);font-weight:400;color:var(--mute)}.nrow:has(.big){min-height:60px;gap:12px}
 .chev .ph{width:18px;height:18px;color:var(--mute)}.tick .ph{width:24px;height:24px}
 .tile{width:64px;height:52px;border-radius:var(--r2);background:var(--soft);display:grid;place-items:center;flex:none}
 .empty{margin:22dvh 0 auto;text-align:center}.empty .stk{margin:0 auto}.empty p{margin:20px 0}

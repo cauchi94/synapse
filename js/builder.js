@@ -18,7 +18,7 @@ function openDraft(x){const s=x.edit&&db.saved.find(y=>y.id===x.edit);openBuilde
 function openBuilder(cfg,name,editId,origin,draft){bOrigin=origin||null;fixDrafts();const src=origin?origin.d.kind+':'+origin.d.id:null,x=draft||(src&&db.drafts.find(y=>y.src===src));bd={...BASE,...cfg,name};if(!bd.layout||!LAYOUTS[bd.layout])bd.layout='';bd.shape=bd.layout?shapeOfKey(bd.layout):bd.shape==='line'?'line':'around';bEdit=editId;bBase={...bd};bDraft=x?{...x}:{id:'d-'+Date.now(),src};if(x)Object.assign(bd,x.ch);bstep=x?Math.min(3,Math.max(0,+x.step||0)):0;bFail=false;bCourt.clear();showPage('builder');renderB()}
 const NUMS={sets:['Sets',[1,20,1],v=>v],work:['Work',[5,120,5],v=>v+' s'],reps:['Taps',[4,40,2],v=>v],rest:['Rest',[5,300,5],v=>v+' s'],gmin:['Shortest gap',[.5,10,.1],v=>v+' s'],gmax:['Longest gap',[.5,10,.1],v=>v+' s']};
 const EXL={gmin:'Exercise, shortest',gmax:'Exercise, longest'};
-const numSlider=k=>{const[l0,[mn,mx,st],tx]=NUMS[k],l=hasEx(bd)&&EXL[k]||l0;return slider(k,l,clamp(+bd[k]||mn,mn,mx),[mn,mx,st],tx)};
+const numSlider=k=>{const[l0,[mn,mx,st],tx]=NUMS[k],l=hasEx(bd)&&EXL[k]||l0;return slider(k,l,clamp(+bd[k]||mn,mn,mx),[mn,mx,st],tx,MEANS[k==='reps'?'taps':k])};
 /* rule choices: [value, full text for the list, short text for the row] */
 const RCH={seqkind:['Cues',[['colour','Colours'],['arrow','Arrows']]],
   cones:['Cones',[['4','4'],['2','2, left and right','2']]],

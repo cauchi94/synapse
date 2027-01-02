@@ -17,15 +17,16 @@ function sampleCue(c,last,rule,as){if(as==='hold')return HOLD_CUE;
   return makeCall(last,rule,c.mode==='sequence'?seqKind(c):null,prepare(as?{...c,nogo:false,opp:as==='opp'?'1':'0'}:c))}
 
 /* ---------- a cue as a small card, drawn like the full screen ---------- */
-const wordSize=t=>`min(${Math.min(t.length>1?46:60,86/Math.max(1,t.length*.7)).toFixed(1)}cqw,${t.length>2?56:78}cqh)`;
-function cardHtml(c,q,rule){if(q.t==='hold')return{cls:'str',html:'<b>HOLD</b>'};
-  const ink=q.bg?(q.dark?INK:'#fff'):'',hollow=q.opp&&!q.html,frame=q.opp&&q.t==='colour'&&!c.stroop&&q.bg;
-  let body=q.html||`<span class="${hollow?'hollow':''}${q.lowc?' lowc':''}" style="font-size:${wordSize(q.text)};${q.ink?`color:${q.ink};`:''}${hollow?`--hc:${q.ink||'#1f1814'}`:''}">${esc(q.text)}</span>`;
+/* a word in nerve letters: wide for long words, tall for one sign */
+const small=(t,o)=>{const n=[...t.replace(/ /g,'')].length;return sign(t.replace(/ /g,n>6?'|':' '),n>2?100:n>1?84:60,n>2?62:n>1?74:80,o)};
+function cardHtml(c,q,rule){if(q.t==='hold')return{cls:'hd',html:`<b>${small('HOLD')}</b>`};
+  const ink=q.bg?(q.dark?INK:'#fff'):'',frame=q.opp&&q.t==='colour'&&!c.stroop&&q.bg;
+  let body=q.html||`<u${q.ink?` style="color:${q.ink}"`:''}>${small(q.text,{hollow:!!q.opp,low:!!q.lowc})}</u>`;
   if(c.periph){const at=q.t==='arrow'?rad(D[q.v].rot+0):q.t==='colour'?(p=>p||[.7,.7])(EDGE_AT[SLOT.findIndex(k=>T[k].bg===q.bg)]):[.7,.7];
-    return{cls:'w',html:`<i class="dot"></i><span class="edge" style="left:${50+at[0]*36}%;top:${50-at[1]*36}%;${q.bg?`background:${q.bg};color:${ink}`:''}">${q.bg?'':q.html||`<span style="font-size:24cqmin">${esc(q.text)}</span>`}</span>`}}
+    return{cls:'w',html:`<i class="dot"></i><span class="edge" style="left:${50+at[0]*36}%;top:${50-at[1]*36}%;${q.bg?`background:${q.bg};color:${ink}`:''}">${q.bg?'':q.html||small(q.text)}</span>`}}
   if(rule)body=`<small>${RL[rule].toUpperCase()}</small>`+body;
   if(q.sub&&q.t!=='limbs')body=`<span class="up">${body}</span><b class="sb" style="font-size:min(${Math.min(19,86/(q.sub.length*.72)).toFixed(1)}cqw,26cqh)">${esc(q.sub)}</b>`;
-  return frame?{cls:'w',style:`box-shadow:inset 0 0 0 8cqw ${q.bg}`,html:body}:{cls:q.bg?'':'w',style:q.bg?`background:${q.bg};color:${ink}`:'',html:body}}
+  return frame?{cls:'w',style:`box-shadow:inset 0 0 0 8cqw ${q.bg}`,html:body}:{cls:q.bg?'':'w',style:q.bg?`background:${q.bg};--sb:${q.bg};color:${ink}`:'',html:body}}
 const EDGE_AT=[[-.75,.75],[.75,.75],[-.75,-.75],[.75,-.75]];
 const putCard=(el,k)=>{el.className=el.dataset.base+' cue '+k.cls;el.style.cssText=k.style||'';el.innerHTML=k.html};
 /* the picture of a drill in a list: the cue that tells it apart from the others */
@@ -46,8 +47,8 @@ function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'|
   if(m==='letter')return put(cardHtml(c,text({vowel:'E',half:'N',both:'O'}[c.letrule])));
   if(m==='maths')return put(cardHtml(c,text('3+4')));
   if(m==='multi')return put(cardHtml(c,{t:'multi',v:b.k,v2:'forward',bg:b.bg,dark:b.dark,html:arrowSvg(0)},'colour'));
-  if(m==='mixed')return put({cls:'quad',html:`<u style="${tint(b)}">${esc(b.col.slice(0,1))}</u><u>${arrowSvg(90)}</u><u>7</u><u>E</u>`});
-  const n=seqLen(c);return put({cls:'ban',html:isArr(c)?['right','forward','left','back','right'].slice(0,n).map(d=>`<u>${arrowSvg(D[d].rot)}</u>`).join(''):[...Array(n)].map((_,i)=>`<u style="${tint(L[i%L.length])}">${i+1}</u>`).join('')})}
+  if(m==='mixed')return put({cls:'quad',html:`<u style="${tint(b)}">${small(b.col.slice(0,1))}</u><u>${arrowSvg(90)}</u><u>${small('7')}</u><u>${small('E')}</u>`});
+  const n=seqLen(c);return put({cls:'ban',html:isArr(c)?['right','forward','left','back','right'].slice(0,n).map(d=>`<u>${arrowSvg(D[d].rot)}</u>`).join(''):[...Array(n)].map((_,i)=>`<u style="${tint(L[i%L.length])}">${small(String(i+1))}</u>`).join('')})}
 
 /* which hand and foot a cue really asks for; an opposite one means the other two */
 const mirror=v=>v.replace(/./g,x=>x==='L'?'R':'L'),limbOf=q=>q.opp?mirror(q.v):q.v;/* the person faces you and does it as in a mirror, so left stays on the left, as in the picture */
@@ -69,7 +70,7 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
     /* First step: quick off the mark, back to the middle, and the next cue comes when it likes */
     else if(hasBurst(c)){const q=sampleCue(c,last,null,as);last=q.key;putCard(card,cardHtml(c,q));await wait(200);if(!live())return;go(cueTarget(P,c,q));await wait(900);if(!live())return;card.style.visibility='hidden';court.home();await wait(700+Math.random()*1300);continue}
     else{
-      if(hasEx(c)){putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(exName(c,k))}">${esc(exName(c,k))}</span>`});if(man)await wait(court.act(exKey(c,k),exKey(c,k)==='knees'?3:1)*1000);else for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
+      if(hasEx(c)){putCard(card,{cls:'w',html:`<u>${small(exName(c,k))}</u>`});if(man)await wait(court.act(exKey(c,k),exKey(c,k)==='knees'?3:1)*1000);else for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
       const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;
       if(q.t==='limbs'){if(man)await wait(court.act('tap',1,mirror(limbOf(q)))*1000+250);else{court.bob();await wait(1100)}continue}
       const p=cueTarget(P,c,q,rule);let s=go(p,q),at=q;

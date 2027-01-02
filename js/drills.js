@@ -16,7 +16,9 @@ function advice(){const n=db.level,at=db.hist.filter(e=>e.level===n&&(e.test||e.
   return{t:'',head:`${at.length} session${at.length>1?'s':''} at level ${n}`,txt:sharp(a)?`Last one was sharp (${how(a)}). One more sharp session unlocks level ${Math.min(10,n+1)}.`:'Two sharp sessions in a row unlock the next level.'}}
 
 /* the drill on Home. db.cur = {kind,id}; without a pick it is your level. try = a level other than yours, opened from its own page. */
+/* db.also = the last drill you picked that is not a level: a button on Home brings it back, whatever level you did since */
+const alsoDrill=()=>{const c=db.also||db.cur;return c&&c.kind!=='prog'?itemDrill(c):null};
 function curDrill(){const c=db.cur;if(c&&c.kind==='prog')return c.try&&itemDrill(c)||levelDrill(db.level);return(c&&itemDrill(c))||levelDrill(db.level)}
-function setCur(d){db.cur={kind:d.kind,id:d.id};if(d.kind==='prog'&&d.level!==db.level)db.cur.try=1;persist()}
+function setCur(d){db.cur={kind:d.kind,id:d.id};if(d.kind!=='prog')db.also=db.cur;if(d.kind==='prog'&&d.level!==db.level)db.cur.try=1;persist()}
 function setLevel(n){db.level=clamp(n,1,10);setCur(levelDrill(db.level))}
 const shortName=d=>d.kind==='prog'?LEVELS[d.level-1].name:d.name;

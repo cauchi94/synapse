@@ -11,7 +11,7 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 - **Running a drill:** `run`, `run-control`, `voice` (plays the recorded calls in `voice/calls.bin`)
 - **Tap tests and Progress:** `tap-test`, `results`, `charts`, `progress`
 - **Shared:** `base` (helpers, pages and sheets), `controls` (sliders, toggles, picture keys), `store` (saved data), `tabs`, `settings`, `guide`, and `main` (first run and start-up)
-- **Look:** the `css/` files. Colours, type, buttons and the rules behind them are at the top of `base.css`; small cue pictures are in `cue.css`, a phone on its side is in `landscape.css`, and tablets are in `tablet.css`
+- **Look:** the `css/` files. Colours, type, buttons and the rules behind them are at the top of `base.css`; small cue pictures are in `cue.css`, the letters of the cue screens are drawn in `js/nerve.js` (every letter a few fibres with a gap between them), the two fonts are in `fonts/` (Stack Sans, SIL Open Font License, keep `OFL.txt`; a new font file also goes in `CORE` in `sw.js`), a phone on its side is in `landscape.css`, and tablets are in `tablet.css`
 
 ### Decisions
 - Saved data stays under `reactionApp` in the phone's local storage. New fields are only added: `setup[drill].sets`, `.work` and `.rest`, and `cur.try` (a level other than yours, opened from its page).
@@ -35,4 +35,20 @@ Tests need Node and Chrome: `npm install` once, then `npm test`. GitHub also run
 The calls were made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, voice Heart (`af_heart`), Apache License 2.0. Its training data includes [Koniwa](https://github.com/koniwa/koniwa) (CC BY 3.0) and [SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0). Only the recordings are in this repository, not the model.
 
 ## Icons
+The opening is in `js/brain.js`: `first` (the brain turns into the S by itself, and the S waits for you), `day` (once a day the brain gathers into the S of the app icon) and `short` (any other time, the S at once); all end by running the S into the path on Home. The clock moves half a second at most between two drawn frames, so a slow page never skips the S. With reduced motion the S takes the brain's place without moving.
+
+One icon has one meaning, on every screen. `MEANS` in `js/base.js` says which number has which icon, and sliders pick theirs up from it by name. Numbers in a row are drawn with `parts()`.
+
+| Icon | Means | Icon | Means |
+|---|---|---|---|
+| stack | sets | bolt | work |
+| moon | rest, also between rounds and between drills | loop | rounds |
+| up and down arrows | reps | hand | taps, and a tap test |
+| clock | a length of time | stopwatch | an interval timer |
+| flame | warm-up | snowflake | cool-down |
+| arrows in, arrows out | shortest gap, longest gap | hourglass | get ready |
+| barbell | an exercise before the cue | runner | answer by running to a cone |
+| minus | take out of this list | bin | delete for good |
+| cross | close | pencil | change |
+
 The icons are from [Phosphor](https://phosphoricons.com), drawn inline in `index.html`. MIT License, Copyright (c) 2023 Phosphor Icons. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

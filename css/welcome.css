@@ -1,0 +1,6 @@
+/* the welcome: a brain of nerve fibres */
+#hello{z-index:45;overflow:hidden;text-align:center}#hello #brain{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#hello :is(h1,p,.go){position:relative}#hello h1{margin-top:auto}#hello :is(h1,p){pointer-events:none}
+#hello.show{animation:none}#hello h1{font-size:var(--f6);font-weight:700;letter-spacing:-.045em;line-height:1}#hello p{margin:12px auto 36px;max-width:15em;font-size:var(--f3);line-height:1.3;color:var(--mute)}
+#hello.first h1,#hello.first p,#hello.first .go{animation:rise var(--t4) var(--out) var(--t4) both}#hello.first p{animation-delay:.6s}#hello.first .go{animation-delay:.7s}@keyframes rise{from{opacity:0;translate:0 14px}}
+#hello:not(.first) :is(h1,p,.go){display:none}#hello{transition:background-color var(--t3) ease-in}#hello.clear,#hello.leave{background-color:transparent}#hello.leave{opacity:0;transition:opacity var(--t2) ease-in var(--t1);pointer-events:none}#hello.gone :is(h1,p,.go){opacity:0!important;animation:none!important;transition:opacity var(--t2)}
+@media(orientation:landscape) and (max-height:500px){#hello.first.show{display:grid;grid-template:1fr auto auto auto 1fr/50% 1fr;column-gap:24px}#hello.first>*{grid-column:2}#hello h1{margin-top:0}#hello h1{grid-row:2}#hello p{grid-row:3}#hello .go{grid-row:4}}
