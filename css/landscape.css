@@ -5,18 +5,18 @@
 #trstart{left:70vw}
 #what,#tab-home .duo{width:38vw}
 #upt{font-size:var(--f4)}
-#run{--d:min(56vw,76dvh)}
-#run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
+#run{--d:min(56vw,70dvh);--bw:56vw;--bh:70dvh}#run.framed{--bw:52vw;--bh:62dvh}
+#run:has(#sub:not(:empty)){--d:min(50vw,54dvh);--bh:54dvh}#left{bottom:16px}
 #sub{font-size:min(48px,calc((100vw - 260px)/var(--sl,1)))}/* clear of Pause in the corner */
-#stop{left:auto;right:var(--r);bottom:24px;transform:none}
-#tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:var(--f4);text-align:left}
+#stop{right:var(--r)}
+#tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--bw)/2 - 32px);font-size:var(--f3);text-align:left}
 #run.idle #tag{top:96px;width:36vw;font-size:var(--f5)}
 #run.idle #rule,#run.brk #brktx{left:var(--l);right:auto;top:148px;width:36vw;font-size:var(--f3);text-align:left}
 #skiphint{left:var(--l);right:auto;bottom:24px;text-align:left}
 #more15{left:auto;right:var(--r);margin:0;bottom:24px}
 /* the sides and corners are where you look or tap here, so Pause stays in the middle */
-#run.edge:not(.idle) #stop,#run:not(.idle):has(#guides[style*=block]) #stop{left:50%;right:auto;bottom:12px;width:64px;height:64px;transform:translateX(-50%)}
-#run:not(.idle):has(#guides[style*=block]){--d:min(50vw,56dvh)}
+#run:not(.idle):has(#guides[style*=block]) #stop{bottom:36px;width:56px;height:56px}
+#run:not(.idle):has(#guides[style*=block]){--d:min(50vw,46dvh);--bh:46dvh}
 .levels{grid-template:repeat(2,1fr)/repeat(5,1fr);min-height:0}
 #setup .sheet,#guide.show,#onb1:not([hidden]),#onb3:not([hidden]),#builder.show:has(>.stage:not([hidden])){display:grid;grid-template-columns:42% 1fr;column-gap:24px;align-content:start}
 #setup .sheet>*,#guide>.top,#builder>.top,#onb3>.top{grid-column:1/-1}

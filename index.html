@@ -15,16 +15,18 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1512">
 <meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
 <link rel="voice" id="voicefile" href="voice/calls.bin?v=bb005dd1">
-<link rel="stylesheet" href="css/base.css?v=0e260162">
+<link rel="preload" href="fonts/stack-sans-notch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/stack-sans-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css?v=2e1dfe5e">
 <link rel="stylesheet" href="css/shell.css?v=d3e9f2dc">
-<link rel="stylesheet" href="css/cue.css?v=daba5fd2">
+<link rel="stylesheet" href="css/cue.css?v=d35d8114">
 <link rel="stylesheet" href="css/home.css?v=4630f4fb">
 <link rel="stylesheet" href="css/drills.css?v=80a6adfb">
-<link rel="stylesheet" href="css/progress.css?v=0baf3a67">
+<link rel="stylesheet" href="css/progress.css?v=a48c508a">
 <link rel="stylesheet" href="css/settings.css?v=251b2624">
-<link rel="stylesheet" href="css/run.css?v=cb350a89">
+<link rel="stylesheet" href="css/run.css?v=9de6e196">
 <link rel="stylesheet" href="css/welcome.css?v=f3362ad4">
-<link rel="stylesheet" href="css/landscape.css?v=0d32e11f">
+<link rel="stylesheet" href="css/landscape.css?v=161bc61c">
 <link rel="stylesheet" href="css/tablet.css?v=6bc8ef97">
 </head>
 <body>
@@ -228,10 +230,11 @@
 <!-- run: the countdown and rests are on the court behind; cues cover the screen -->
 <div id="run" role="dialog" aria-live="assertive">
   <div id="guides"></div>
-  <div id="rhead"><div id="segs" aria-hidden="true"></div><div id="meta" class="vh"></div><div id="secs"></div></div>
-  <div id="centre"><div id="tag"></div><div id="rule" hidden></div><div id="brktx"></div><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="48"/><circle id="rarc" cx="50" cy="50" r="48" pathLength="1" transform="rotate(-90 50 50)"/></svg><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="sub"></div><div id="skiphint" hidden>Tap to skip</div></div>
+  <div id="rhead"><div id="segs" aria-hidden="true"></div><div id="meta" class="vh"></div><div id="secs" class="vh"></div></div>
+  <div id="centre"><div id="tag"></div><div id="rule" hidden></div><div id="brktx"></div><div id="ring"><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="sub"></div><div id="skiphint" hidden>Tap to skip</div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
+  <div id="left" aria-hidden="true"></div>
   <button class="key" id="more15" hidden>+15 s</button>
   <button id="stop" aria-label="Pause"></button>
   <div id="paused" hidden><div id="pword">Paused</div><button id="presume" aria-label="Resume"></button><div id="pinfo"></div><button class="key" id="pend">End</button></div>
@@ -239,17 +242,18 @@
 
 <script src="js/base.js?v=1c7eb730"></script>
 <script src="js/controls.js?v=3f7ae3ca"></script>
-<script src="js/drill-data.js?v=f1eeab4f"></script>
+<script src="js/nerve.js?v=69666ffc"></script>
+<script src="js/drill-data.js?v=ca2f113a"></script>
 <script src="js/store.js?v=cb90c28f"></script>
 <script src="js/cones.js?v=e6d32102"></script>
 <script src="js/describe.js?v=978c27a8"></script>
 <script src="js/setup-map.js?v=8381995e"></script>
 <script src="js/voice.js?v=bb2dd7bc"></script>
-<script src="js/run.js?v=dde7a717"></script>
+<script src="js/run.js?v=bccffda2"></script>
 <script src="js/tap-test.js?v=3e449bae"></script>
-<script src="js/court.js?v=ee9dc3b1"></script>
+<script src="js/court.js?v=cb9d3eae"></script>
 <script src="js/figure.js?v=f8fc05b5"></script>
-<script src="js/acting.js?v=5930d83c"></script>
+<script src="js/acting.js?v=85f17fd6"></script>
 <script src="js/drills.js?v=78ced496"></script>
 <script src="js/path.js?v=f22f4db7"></script>
 <script src="js/home.js?v=b629d4ae"></script>

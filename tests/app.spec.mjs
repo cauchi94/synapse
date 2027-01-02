@@ -40,6 +40,19 @@ test.describe('files', () => {
   });
 });
 
+test.describe('nerve letters', () => {
+  test('every letter, number and colour name is drawn, inside its box', async ({page}) => {
+    await open(page);
+    const bad = await page.evaluate(() => { const bad = [], d = document.createElement('div'); d.style.width = '346px'; document.body.append(d);
+      for (const t of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+−', ...Object.values(PAL).map(p => p[0]), 'HOLD', 'GO', '8 + 7', 'High|knees']) for (const [w, h] of [[346, 440], [450, 262]]) {
+        for (const c of t.toUpperCase().replace(/[ |]/g, '')) if (!GLYPH[c]) bad.push(c);
+        d.innerHTML = sign(t, w, h); const p = d.querySelector('path'), b = p.getBBox(), s = p.getAttribute('stroke-width') / 2;
+        if (/NaN/.test(d.innerHTML) || b.x - s < -1 || b.y - s < -1 || b.x + b.width + s > w + 1 || b.y + b.height + s > h + 1) bad.push(`${t} ${w}`); }
+      d.remove(); return bad; });
+    expect(bad).toEqual([]);
+  });
+});
+
 test.describe('a phone on its side', () => {
   // reduced motion still leaves 10 ms transitions: end them, then measure
   const boxes = (page, ...sels) => page.evaluate(S => S.map(s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); const r = e.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom}; }), sels);
@@ -385,7 +398,7 @@ test.describe('running', () => {
     expect(rec.done).toBe(rec.sets);
   });
 
-  // The Pause button moves to where "Tap to skip" was as the countdown ends, so a real touch is needed to catch it landing there.
+  // In a tap test the Stop button moves to where "Tap to skip" was as the countdown ends, so a real touch is needed to catch it landing there.
   for (const kind of ['cone drill', 'tap test']) test(`Tap to skip ends only the countdown: ${kind}`, async ({page}) => {
     await open(page, {clock: true});
     if (kind === 'tap test') { await tab(page, 'progress'); await page.click('#ptest'); await page.locator('#tests [data-t]').first().click(); }
@@ -398,7 +411,7 @@ test.describe('running', () => {
     await expect(page.locator('#paused')).toBeHidden();
     expect(await page.evaluate(() => inSet)).toBe(1);
     await page.clock.runFor(1500);
-    await page.touchscreen.tap(x, y); // later on, the same spot is the real button
+    const s = await page.locator('#stop').boundingBox(); await page.touchscreen.tap(s.x + s.width / 2, s.y + s.height / 2); // later on, the real button works
     if (kind === 'tap test') await expect(page.locator('#run')).not.toHaveClass(/show/);
     else await expect(page.locator('#paused')).toBeVisible();
   });
@@ -408,7 +421,7 @@ test.describe('running', () => {
     await page.click('#trstart'); await running(page); await page.clock.runFor(8000);
     await page.evaluate(() => show({t: 'colour', v: 'blue', bg: T.blue.bg, text: 'BLUE', sub: 'Shuffle'}));
     await expect(page.locator('#sub')).toHaveText('Shuffle');
-    expect(await page.evaluate(() => { const a = document.getElementById('sub').getBoundingClientRect(), b = document.getElementById('stop').getBoundingClientRect(); return a.bottom < b.top; })).toBe(true);
+    expect(await page.evaluate(() => { const a = document.getElementById('sub').getBoundingClientRect(), b = document.getElementById('stop').getBoundingClientRect(); return a.bottom < b.top || a.top > b.bottom || a.right < b.left; })).toBe(true); // clear of Pause
     await page.evaluate(() => show(HOLD_CUE));
     await expect(page.locator('#sub')).toBeEmpty();
   });
@@ -668,11 +681,11 @@ test.describe('first step, hands and feet, two back', () => {
     expect(r).toEqual([4, [], 0, 0, false]);
   });
 
-  test('Hands and feet fits above Pause, on small phones and on its side', async ({page}) => {
+  test('Hands and feet fits clear of Pause, on small phones and on its side', async ({page}) => {
     await quiet(page); await open(page, {clock: true}); await begin(page, 'Hands and feet'); await page.clock.runFor(8000);
     for (const size of [{width: 320, height: 568}, {width: 375, height: 812}, {width: 667, height: 375}]) { await page.setViewportSize(size);
       const r = await page.evaluate(() => { const b = s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); return e.getBoundingClientRect(); }, p = (b('#ring'), b('#word svg')), x = b('#stop'), t = document.createRange(); b('#sub'); t.selectNodeContents(document.querySelector('#sub')); const w = t.getBoundingClientRect(); // the words, not their full-width box
-        return [p.bottom <= w.top + 1, w.bottom <= x.top || w.right <= x.left || x.right <= w.left, document.querySelector('#sub').scrollWidth <= document.querySelector('#sub').clientWidth, p.top >= 0]; });
+        return [p.bottom <= w.top + 1, w.bottom <= x.top || w.top >= x.bottom || w.right <= x.left || x.right <= w.left, document.querySelector('#sub').scrollWidth <= document.querySelector('#sub').clientWidth, p.top >= 0]; });
       expect(r, `${size.width}`).toEqual([true, true, true, true]); }
   });
 

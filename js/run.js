@@ -34,18 +34,18 @@ const laterCall=(fn,ms)=>later(()=>{if(!talking())return fn();const hold=()=>lat
 const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
 /* the screen's colour and its ink; no colour = the page's own (white, or near black in the dark) */
 const INK='#1d1a08';
-function paint(bg,dark,blk){const r=$('run');if(bg){r.style.setProperty('--rb',bg);r.style.setProperty('--ri',dark?INK:'#fff')}else{r.style.removeProperty('--rb');r.style.removeProperty('--ri')}
+function paint(bg,dark,blk){const r=$('run');if(bg&&bg!==HOLD_BG){r.style.setProperty('--rb',bg);r.style.setProperty('--ri',dark?INK:'#fff')}else{r.style.removeProperty('--rb');r.style.removeProperty('--ri')}
   r.classList.toggle('hold',bg===HOLD_BG);r.classList.toggle('blk',!!blk)}
 function clearCall(){const r=$('run'),w=$('word');r.style.boxShadow='';r.classList.remove('framed');w.textContent='';w.className='';w.style.color='';$('sub').textContent='';const c=$('chip');c.style.display='none';c.style.boxShadow='';c.className=''}
-/* words fill the ring: one big sign, or as large as the word allows */
-const fit=(el,t,box)=>el.style.setProperty('--fs',Math.min(t.length>1?.5:.56,box/Math.max(1,t.length*.74)).toFixed(3));
-/* one dot per set, filled from the set you are in; the ring shows how much of the set is left */
+/* a word in nerve letters, as large as the box allows ("|" starts a new line) */
+function write(t,o){const b=$('ring'),h=$('run').classList.contains('hold'),k=h?.8:1;$('word').innerHTML=signText(t,(b.clientWidth>99?b.clientWidth:346)*k,(b.clientHeight>99?b.clientHeight:440)*(h?.62:1),o)}
+/* one dot per set, filled from the set you are in; the dashes at the bottom show how much of the set is left, one for each second of a short one */
 /* in a session the dots cover every drill, with a wider gap between drills; segOff = dots of the drills before this one */
 let ses=null,segOff=0;
 function segInit(){const G=ses?ses.items.map(o=>o.c.sets):[cfg.sets],i0=ses?ses.i:0,n=G.reduce((a,b)=>a+b,0);segOff=G.slice(0,i0).reduce((a,b)=>a+b,0);
   $('segs').classList.toggle('many',n>7);$('segs').innerHTML=n>20?'':G.map((k,g)=>[...Array(k)].map((_,j)=>`<i class="${g&&!j?'gs ':''}${g<i0?'on':''}"></i>`).join('')).join('')}
 function segOn(n){const d=$('segs').children[segOff+n-1];if(d)d.classList.add('on')}
-const arc=f=>{$('rarc').style.strokeDasharray=`${Math.max(0,Math.min(1,f)).toFixed(4)} 2`};
+const arc=f=>{const el=$('left'),s=Math.round(cfg&&cfg.test?cfg.reps:cfg&&cfg.work)||15,n=s>=5&&s<=20?s:15,on=Math.ceil(Math.max(0,Math.min(1,f))*n-.001);if(el.children.length!==n)el.innerHTML='<i></i>'.repeat(n);[...el.children].forEach((d,i)=>d.classList.toggle('on',i<on))};
 const clk=(t,res)=>{const c=$('clock');c.textContent=t;c.hidden=t==='';c.classList.toggle('res',!!res)};
 function idle(meta,tag,clock){paint();clearCall();$('fix').hidden=true;$('meta').textContent=meta;$('tag').textContent=tag;clk(clock);$('fb').textContent=''}
 /* countdown; the get-ready one (skip=true) ends early on a tap anywhere */
@@ -71,19 +71,18 @@ function show(c){clk('');clearCall();$('rule').hidden=true;$('fb').textContent='
     if(c.t==='arrow'&&D[c.v]){/* arrows show at the edge they point to */const r=D[c.v].rot*Math.PI/180;w.style.top=(50-32*Math.cos(r)).toFixed(1)+'%';w.style.left=(50+33*Math.sin(r)).toFixed(1)+'%';w.style.bottom='auto';w.style.right='auto';w.style.transform='translate(-50%,-50%)'}
     else{w.style.transform='';w.style.top=p[0]||'auto';w.style.bottom=p[1]||'auto';w.style.left=p[2]||'auto';w.style.right=p[3]||'auto'}
     w.style.display='flex';const fm=flashMs();clearLater(flashT);flashT=fm?later(()=>{w.style.display='none'},fm):null;
-    w.style.background=hold?'radial-gradient(circle,#1a1a1a 56%,transparent 57%),'+HOLD_BG:c.bg||'none';w.className=c.bg?(c.dark?'yel':''):'neu';if(c.blk)w.style.boxShadow='inset 0 0 0 6px #f2f3f5';
-    w.style.fontSize=!c.html&&c.text.length>2?`min(clamp(44px,14vw,80px),calc(${((hold?1.06:1.2)/c.text.length).toFixed(3)} * min(26vw,26vh)))`:''}
-  else{paint(c.bg,c.dark,c.blk);if(!c.html)fit(w,c.text,hold?.8:.84)}
-  if(c.html)w.innerHTML=c.html;else w.textContent=c.text;
+    w.style.background=hold?'var(--ink)':c.bg||'none';w.className=hold?'hd':c.bg?(c.dark?'yel':''):'neu';if(c.blk)w.style.boxShadow='inset 0 0 0 6px #f2f3f5'}
+  else paint(c.bg,c.dark,c.blk);
   $('sub').textContent=c.sub||'';$('sub').style.setProperty('--sl',Math.max(1,(c.sub||'').length*.72));/* a second line under the cue: how to get there */
-  if(c.ink){w.style.color=c.ink;if(c.lowc)w.classList.add('lowc')}
-  /* an opposite call is hollow: outlined letters, a hollow arrow, or a frame in the cone's colour instead of a full screen */
+  if(c.ink)w.style.color=c.ink;
+  /* an opposite call is hollow: letters and arrows like tubes, or a frame in the cone's colour instead of a full screen */
   if(c.opp){const fill=c.t==='colour'&&!cfg.stroop&&c.bg;
-    if(!c.html){w.classList.add('hollow');if(fill)w.style.setProperty('--hc','var(--ink)');else w.style.setProperty('--hc',c.ink||'var(--ri)')}
     if(edge){w.style.background='none';w.classList.remove('yel');w.classList.add('neu');w.style.boxShadow=fill?`inset 0 0 0 9px ${c.bg},inset 0 0 0 11px var(--ink)`:'inset 0 0 0 5px var(--ink)'}
-    else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}}
+    else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}
+  const o={hollow:!!c.opp,low:!!c.lowc},one=[...c.text||''].length<2;/* drawn last, when the box has its size */
+  if(c.html)w.innerHTML=c.html;else if(edge)w.innerHTML=signText(c.text,one?60:80,one?70:44,o);else write(c.text,o)}
 /* an exercise or an instruction, one word to a line */
-function showWords(t,box=.84){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=t.split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),box)}
+function showWords(t){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';write(t.replace(/ /g,'|'))}
 const pageBg=()=>matchMedia('(prefers-color-scheme: dark)').matches?'#1b1512':'#ffffff';
 const HOLD_CUE={key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
 /* a drill as it runs: gaps in order, and the cone count its layout asks for */
@@ -133,7 +132,7 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
-      const cue=i=>{if(!running)return;if(i===len){idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go');later(seq,len*1700+gap());return}
+      const cue=i=>{if(!running)return;if(i===len){idle(meta,'','');write('GO');beep(990,.3);say('Go');later(seq,len*1700+gap());return}
         const c=cues[i];show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak);laterCall(()=>cue(i+1),1000)};
       cue(0)};
     resumeCue=seq;beep(990,.25);later(seq,400);return}

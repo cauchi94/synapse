@@ -1,10 +1,12 @@
-/* WHITE PAGE, ONE ORANGE (Jan 2027). Each phone's own font. One screen per thing.
+/* WHITE PAGE, ONE ORANGE (Jan 2027). Stack Sans Text, with Stack Sans Notch for headings, buttons and big numbers; the words of a cue are nerve letters (js/nerve.js). One screen per thing.
    RULES: orange only on the main button, a switch that is on, and the latest result. A slider handle is never orange. Greys lean warm. No hairlines between rows, no cards.
    Buttons are blocks that press down, toggles and sliders are a cone on a line, icons are Phosphor bold.
    SIZES: text is one of --f1 to --f7, corners one of --r1 to --r4 or round, times one of --t1 press, --t2 change, --t3 move, --t4 sheet.
    Space is 4, 8, 12, 16, 20, 24 or 36: 36 between groups, 8 to 16 inside. Only the running screens have sizes of their own, as they are read from across a room.
    Cues are instant: they never animate. Touched things move on springs. */
-:root{--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;color-scheme:light dark;
+@font-face{font-family:'Stack Sans Text';src:url(../fonts/stack-sans-text.woff2) format('woff2');font-weight:200 700;font-display:swap}
+@font-face{font-family:'Stack Sans Notch';src:url(../fonts/stack-sans-notch.woff2) format('woff2');font-weight:200 700;font-display:swap}
+:root{--font:'Stack Sans Text',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;--head:'Stack Sans Notch',var(--font);color-scheme:light dark;
 --bg:light-dark(#fff,#1b1512);--ink:light-dark(#1f1814,#f6efe8);--mute:light-dark(#6a5f57,#b5a89d);--off:light-dark(#857a70,#8d8075);--line:light-dark(#ddd4cc,#4a3e36);--soft:light-dark(#f4f0ec,#2b221d);--edge:light-dark(#d5cbc2,#100b09);
 --acc:light-dark(#cf4506,#ff8a4c);--accd:light-dark(#8f2d00,#b04f1c);--onacc:light-dark(#fff,#1b1512);
 --out:cubic-bezier(.23,1,.32,1);--side:20px;--w:520px;
@@ -16,14 +18,14 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--f2)/1.4 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip}
 button{font:inherit;font-variant-numeric:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-h1,h2,p{margin:0}h1,h2{font-weight:600;font-size:var(--f4);line-height:1.15;letter-spacing:-.015em}
+h1,h2,p{margin:0}h1,h2{font-family:var(--head);font-weight:600;font-size:var(--f4);line-height:1.15;letter-spacing:-.015em}
 .mute{color:var(--mute)}.small{font-size:var(--f1)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ph{width:26px;height:26px;fill:currentColor;flex:none;display:block}
 .need button{text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
 /* buttons: a block you press down. One orange one per screen. */
-.go,.key{--h:5px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-bottom:8px;padding:0 20px;border-radius:var(--r3);font-size:var(--f3);font-weight:700;line-height:1.15;background:var(--acc);color:var(--onacc);box-shadow:0 6px 0 var(--accd);transition:transform var(--t1) ease-out,box-shadow var(--t1) ease-out}
+.go,.key{--h:5px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-bottom:8px;padding:0 20px;border-radius:var(--r3);font-family:var(--head);font-size:var(--f3);font-weight:700;line-height:1.15;background:var(--acc);color:var(--onacc);box-shadow:0 6px 0 var(--accd);transition:transform var(--t1) ease-out,box-shadow var(--t1) ease-out}
 .key{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 var(--edge);font-weight:600;font-size:var(--f2)}
 .go:active,.go.dn{transform:translateY(5px);box-shadow:0 1px 0 var(--accd)}.key:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
 .key[aria-pressed=true],.key[aria-checked=true]{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);background:var(--ink);color:var(--bg)}

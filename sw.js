@@ -1,8 +1,8 @@
 /* Synapse offline: the page is fetched fresh when there is signal, and served from the saved copy when there is not.
    index.html names its js, css and voice files with a content stamp (?v=...), and a new page is saved only once all its files are,
    so an old page never runs with new files or the other way round. */
-const CACHE='synapse-v2';
-const CORE=['manifest.webmanifest','synapse-app-icon.svg','synapse-icon-180.png','synapse-icon-512.png'];
+const CACHE='synapse-v3';
+const CORE=['manifest.webmanifest','synapse-app-icon.svg','synapse-icon-180.png','synapse-icon-512.png','fonts/stack-sans-notch.woff2','fonts/stack-sans-text.woff2'];
 
 const parts=html=>[...html.matchAll(/(?:src|href)="((?:js|css|voice)\/[^"]+)"/g)].map(m=>new URL(m[1],self.registration.scope).href);
 /* fetch the page and the files it names; keep the files of the page before it too, it may still be open */

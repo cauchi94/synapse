@@ -1,12 +1,12 @@
-const arrowSvgH=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)"><path d="M50 8 L88 50 L64 50 L64 92 L36 92 L36 50 L12 50 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/></g></svg>`;
-const arrowSvg=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)"><path d="M50 90V16M18 47l32-32 32 32" fill="none" stroke="currentColor" stroke-width="15"/></g></svg>`;
+const arrowSvgH=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r} 50 50)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 50L50 10 90 50M50 90V48" stroke="currentColor" stroke-width="20"/><path d="M10 50L50 10 90 50M50 90V48" stroke="var(--sb,var(--rb))" stroke-width="11"/></g></svg>`;
+const arrowSvg=r=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path transform="rotate(${r} 50 50)" d="M10 50L50 10 90 50M50 90V48" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const T={red:{num:'1'},blue:{num:'2'},green:{num:'3'},yellow:{num:'4'}};/* colours are filled in by applyCones */
 /* T's keys are cone POSITIONS (front left, front right, back left, back right); the colour of each comes from "Your cones". */
 const PAL={red:['Red','#E02B26'],orange:['Orange','#F57C00'],yellow:['Yellow','#FFC700',1],green:['Green','#0B7F4A'],blue:['Blue','#1D5BD1'],purple:['Purple','#7B3FC4'],pink:['Pink','#EC5FA8'],white:['White','#F4F4F2',1],black:['Black','#1F1F1F',0,1]};
 const PRESETS=Object.keys(PAL);/* 9 presets; custom colours are added to PAL at load as c-<n> */
 const SLOT=['red','blue','green','yellow'],POS=['Front left','Front right','Back left','Back right'];
 const SIM=[['red','orange'],['red','pink'],['orange','yellow'],['blue','purple'],['purple','pink']],CVD=[['red','green'],['green','orange']];
-const HOLD_BG='repeating-linear-gradient(135deg,#1a1a1a 0 26px,#fff 26px 52px)';
+const HOLD_BG='hold';/* not a colour: the page turns to its opposite, inside a closed frame */
 const D={forward:{rot:0,say:'Up'},right:{rot:90,say:'Right'},back:{rot:180,say:'Down'},left:{rot:270,say:'Left'},
  fwdright:{rot:45,say:'Up right'},backright:{rot:135,say:'Down right'},backleft:{rot:225,say:'Down left'},fwdleft:{rot:315,say:'Up left'}};
 const D4=['forward','right','back','left'],D8=['forward','fwdright','right','backright','back','backleft','left','fwdleft'];

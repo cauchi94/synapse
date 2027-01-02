@@ -11,7 +11,7 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 - **Running a drill:** `run`, `run-control`, `voice` (plays the recorded calls in `voice/calls.bin`)
 - **Tap tests and Progress:** `tap-test`, `results`, `charts`, `progress`
 - **Shared:** `base` (helpers, pages and sheets), `controls` (sliders, toggles, picture keys), `store` (saved data), `tabs`, `settings`, `guide`, and `main` (first run and start-up)
-- **Look:** the `css/` files. Colours, type, buttons and the rules behind them are at the top of `base.css`; small cue pictures are in `cue.css`, a phone on its side is in `landscape.css`, and tablets are in `tablet.css`
+- **Look:** the `css/` files. Colours, type, buttons and the rules behind them are at the top of `base.css`; small cue pictures are in `cue.css`, the letters of the cue screens are drawn in `js/nerve.js` (every letter a few fibres with a gap between them), the two fonts are in `fonts/` (Stack Sans, SIL Open Font License, keep `OFL.txt`; a new font file also goes in `CORE` in `sw.js`), a phone on its side is in `landscape.css`, and tablets are in `tablet.css`
 
 ### Decisions
 - Saved data stays under `reactionApp` in the phone's local storage. New fields are only added: `setup[drill].sets`, `.work` and `.rest`, and `cur.try` (a level other than yours, opened from its page).
