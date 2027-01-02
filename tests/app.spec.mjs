@@ -913,6 +913,15 @@ test.describe('progress', () => {
   });
 });
 
+test('Run it again on the results starts the same drill, and Home keeps its own button', async ({page}) => {
+  await open(page, {db: {onboarded: true, also: {kind: 'lib', id: 'l-arr'}}});
+  await page.evaluate(() => { voiceOk = true; drill = levelDrill(1); cfg = prepare(ready(drill).run); setsDone = 6; running = true; finish(); });
+  await page.click('#sumbody [aria-label="Run it again"]'); await running(page);
+  await page.evaluate(() => halt());
+  await page.click('#again'); await expect(page.locator('#shname')).toHaveText('Arrows');
+  expect(await page.evaluate(() => { const L = [...document.querySelectorAll('[id]')].map(e => e.id); return L.filter((x, i) => L.indexOf(x) !== i); })).toEqual([]);
+});
+
 test.describe('the recorded voice', () => {
   const loaded = async (page, o) => { await page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); }); await open(page, {voice: true, ...o}); await page.waitForFunction(() => !!calls1); };
   const sound = page => page.evaluate(async () => { ac = new AudioContext(); await ac.resume(); });
