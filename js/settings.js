@@ -7,7 +7,7 @@ function renderVoices(){const vs=enVoices(),nm=ownVoice(vs);$('pvname').innerHTM
 renderVoices();try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',renderVoices)}catch(e){}
 $('pvname').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openOpt(b,voiceOpt(),(k,v)=>{db.voiceName=v||undefined;if(!db.voiceName)delete db.voiceName;persist();renderVoices();sample()})};
 /* inside the tap, so an iPhone lets it be heard */
-async function sample(){if(!db.voiceName)try{if(!ac||ac.state==='closed')ac=new (window.AudioContext||window.webkitAudioContext)();await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}speak('Blue. Up right. Seven.')}
+async function sample(){if(!db.voiceName)try{if(!ac||ac.state==='closed')ac=new (window.AudioContext||window.webkitAudioContext)();await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}speak('Blue. Up right. 7.')}
 /* get ready: db.ready = 0 (off), 3 or 5 seconds at most; old saves get 5 */
 const READIES=[0,3,5],readyLab=i=>READIES[i]?READIES[i]+' s':'Off';
 const readyCap=()=>READIES.includes(+db.ready)&&db.ready!==null&&db.ready!==undefined?+db.ready:5;

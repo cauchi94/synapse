@@ -7,10 +7,10 @@ fetch($('voicefile').href).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).th
 const vkey=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 /* the recordings that make up a sentence: the whole of it if there is one, else its parts. Null when a part is missing. */
 function clipParts(t,slow){const has=k=>slow&&calls1.at['~'+k]?'~'+k:calls1.at[k]?k:'',whole=has(vkey(t));if(whole)return[whole];
-  const P=t.split(/[.,:]|(?<=\d)\s(?=reps?\b)/).map(vkey).filter(Boolean).map(has);return P.length&&P.every(Boolean)?P:null}
-const STEPS=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+  const P=t.replace(/(\d) rep/,'$1, rep').split(/[.,:]/).map(vkey).filter(Boolean).map(has);return P.length&&P.every(Boolean)?P:null}
+const PCMSTEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
 function clipSound(k){const[o,n,i0]=calls1.at[k],d=calls1.d,b=ac.createBuffer(1,n,24000),x=b.getChannelData(0);let p=0,i=i0,acc=0,have=0,j=o;
-  for(let s=0;s<n;s++){if(have<5){acc|=d[j++]<<have;have+=8}const c=acc&31,m=c&15,st=STEPS[i];acc>>=5;have-=5;
+  for(let s=0;s<n;s++){if(have<5){acc|=d[j++]<<have;have+=8}const c=acc&31,m=c&15,st=PCMSTEP[i];acc>>=5;have-=5;
     let q=st>>4;if(m&8)q+=st;if(m&4)q+=st>>1;if(m&2)q+=st>>2;if(m&1)q+=st>>3;
     p=Math.max(-32768,Math.min(32767,c&16?p-q:p+q));i=Math.max(0,Math.min(88,i+(m<8?-1:[1,2,4,6,8,10,13,16][m-8])));x[s]=p/32768}
   return b}

@@ -2,7 +2,9 @@
 Run it after adding words the app says (the tests name any that are missing), then run npm run stamp:
 
   pip install kokoro-onnx numpy
-  python3 tools/make-voice.py kokoro-v1.0.onnx voices-v1.0.bin [voice]
+  python3 tools/make-voice.py kokoro-v1.0.onnx voices-v1.0.bin [voice] [--add]
+
+--add records only what is missing and keeps the rest; without it, everything is recorded again (about 4 minutes).
 
 Both model files: github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 (Kokoro-82M, Apache 2.0, by hexgrad).
 Voices: af_heart (used now), bf_emma, am_michael, bm_george and others.
@@ -25,7 +27,7 @@ EXERCISES = ['Burpee', 'Burpees', 'Squat', 'Squats', 'High knees', 'Push-ups', '
 DRILLS = ['Colours', 'Arrows', 'First step', 'Move calls', 'Work then react', 'Change of mind', 'Hands and feet', 'Odd even', 'Odd or even', 'High low', 'Vowels', 'Four cones', 'Maths', 'Hold',
           'Misleading words', 'Opposite', 'Edge colours', 'Edge arrows', 'Two back', 'Mixed cues', 'Follow the rule', 'Opposite vowels', 'Edge', 'Mixed', 'with hold', 'Remember three', 'All at once',
           'Reaction', 'Decision', 'Left or right', 'Step and hold', 'Seated march']
-SAYS = ['Go', 'Stop', 'Done', 'Set', 'Walk back', 'Rest', 'Next', 'First', 'Warm up', 'Cool down', 'Half way', 'Switch', 'Switch, Colour', 'Switch, Arrow', 'Rule, Colour', 'Rule, Arrow', 'reps']
+SAYS = ['Go', 'Stop', 'Done', 'then react', 'Rest', 'Next', 'First', 'Warm up', 'Cool down', 'Half way', 'Switch', 'Switch, Colour', 'Switch, Arrow', 'Rule, Colour', 'Rule, Arrow', 'reps']
 # steady drills speak slower: these are kept apart with a ~ in front
 SLOW = COLOURS + MORE_COLOURS + ['Left', 'Right', 'Hold', 'Stop', 'And down', 'Foot back', 'Step back', 'Well done', 'Rest', 'Ten seconds', 'Sit tall, feet flat', 'Both hands on the worktop']
 
@@ -86,26 +88,34 @@ def best(a):
 
 def main():
     from kokoro_onnx import Kokoro
-    model, voices, voice = sys.argv[1], sys.argv[2], (sys.argv[3:] or ['af_heart'])[0]
+    args = [a for a in sys.argv[1:] if a != '--add']
+    model, voices, voice = args[0], args[1], (args[2:] or ['af_heart'])[0]
+    out, kept = Path(__file__).parent.parent / 'voice' / 'calls.bin', {}
     k, lang, jobs = Kokoro(model, voices), 'en-gb' if voice[0] == 'b' else 'en-us', {}
     for t in words:
         jobs.setdefault(key(t), (t, 1.1))
     for t in SLOW:
         jobs['~' + key(t)] = (t, .9)
-    sound = {n: level(trim(np.squeeze(k.create(t + '.', voice=voice, speed=s, lang=lang)[0]))) for n, (t, s) in jobs.items()}
+    if '--add' in sys.argv:
+        b = out.read_bytes()
+        at = 4 + struct.unpack('<I', b[:4])[0]
+        kept = {n: (b[at + o:at + o + (c * 5 + 7) // 8], c, i) for n, (o, c, i) in json.loads(b[4:at]).items() if n in jobs}
+    sound = {n: level(trim(np.squeeze(k.create(t + '.', voice=voice, speed=s, lang=lang)[0]))) for n, (t, s) in jobs.items() if n not in kept}
     with ProcessPoolExecutor() as ex:
         packed = list(ex.map(best, sound.values(), chunksize=8))
     index, data = {}, b''
-    for n, (b, count, _, i) in zip(sound, packed):
+    new = {n: (b, count, i) for n, (b, count, _, i) in zip(sound, packed)}
+    for n in jobs:
+        b, count, i = kept.get(n) or new[n]
         index[n] = [len(data), count, i]
         data += b
     head = json.dumps(index, separators=(',', ':')).encode()
-    out = Path(__file__).parent.parent / 'voice' / 'calls.bin'
     out.parent.mkdir(exist_ok=True)
     out.write_bytes(struct.pack('<I', len(head)) + head + data)
-    db = [-10 * np.log10(r[2]) for r in packed]
-    print(f'{len(index)} calls, {sum(len(a) for a in sound.values()) / SR:.0f} s, {out.stat().st_size / 1e6:.2f} MB, signal to noise {min(db):.0f} dB at worst, {np.median(db):.0f} dB typical')
-    print('longest:', sorted(((round(len(a) / SR, 2), n) for n, a in sound.items()), reverse=True)[:8])
+    print(f'{len(index)} calls, {len(new)} of them new, {sum(v[1] for v in index.values()) / SR:.0f} s, {out.stat().st_size / 1e6:.2f} MB')
+    if new:
+        db = [-10 * np.log10(r[2]) for r in packed]
+        print(f'signal to noise {min(db):.0f} dB at worst, {np.median(db):.0f} dB typical; longest', max((len(a) / SR, n) for n, a in sound.items()))
 
 
 if __name__ == '__main__':

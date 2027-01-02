@@ -1,4 +1,4 @@
-/* ---------- a drill shows itself: a card gives a cue, and the ball (you) runs it on the court ---------- */
+/* ---------- a drill shows itself: a card gives a cue, and you (a ball, or a person when the drill is about how you move) run it on the court ---------- */
 const ZONE_AT={L:[-1,0],R:[1,0],F:[0,1],B:[0,-1],FL:[-.7071,.7071],FR:[.7071,.7071],BL:[-.7071,-.7071],BR:[.7071,-.7071]};
 /* the places of a drill for the court: cones in their colours, directions as arrows with a word where the arrow alone is not enough */
 function courtPlaces(c){if(c.mode==='timer')return[];const G=setupGeo(c),line=!!(LAYOUTS[G.G]&&LAYOUTS[G.G].line),n=G.pts.length;
@@ -33,7 +33,7 @@ function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'|
   const put=k=>`<span class="cue ${k.cls}"${k.style?` style="${k.style}"`:''} aria-hidden="true">${k.html}</span>`,col=t=>({t:'colour',v:t.k,bg:t.bg,dark:t.dark,text:t.col}),text=(t,v)=>({t:'number',text:t,bg:'',opp:+c.opp>0});
   const tint=t=>`background:${t.bg};color:${t.dark?INK:'#fff'}`;
   if(m==='timer')return put({cls:'w',html:ICON('timer')});
-  if(hasBurst(c))return put({cls:'ban',html:`<u style="font-size:min(20cqw,40cqh)">Set</u><u${m==='colour'?` style="${tint(b)}"`:''}>${m==='colour'?'':arrowSvg(90)}</u>`});
+  if(hasBurst(c))return put({cls:m==='colour'?'':'w',style:m==='colour'?tint(b):'',html:burstSvg});
   if(hasEx(c))return put({cls:'ban',html:`<u>${ICON('barbell')}</u><u style="${tint(b)}"></u>`});
   if(hasFlip(c)&&m==='colour')return put({cls:'ban',html:`<u style="${tint(b)}"></u><u>${arrowSvg(90)}</u><u style="${tint(a)}"></u>`});
   if(hasFlip(c))return put({cls:'ban',html:`<u>${arrowSvg(270)}</u><u>${arrowSvg(0)}</u>`});
@@ -49,13 +49,15 @@ function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'|
   if(m==='mixed')return put({cls:'quad',html:`<u style="${tint(b)}">${esc(b.col.slice(0,1))}</u><u>${arrowSvg(90)}</u><u>7</u><u>E</u>`});
   const n=seqLen(c);return put({cls:'ban',html:isArr(c)?['right','forward','left','back','right'].slice(0,n).map(d=>`<u>${arrowSvg(D[d].rot)}</u>`).join(''):[...Array(n)].map((_,i)=>`<u style="${tint(L[i%L.length])}">${i+1}</u>`).join('')})}
 
-const exName=(c,k=0)=>EX[c.ex==='mix'?['burpee','squat','knees'][k%3]:c.ex][1].split(' ').pop();
+/* which hand and foot a cue really asks for; an opposite one means the other two */
+const mirror=v=>v.replace(/./g,x=>x==='L'?'R':'L'),limbOf=q=>q.opp?mirror(q.v):q.v;/* the person faces you and does it as in a mirror, so left stays on the left, as in the picture */
+const exKey=(c,k=0)=>c.ex==='mix'?['burpee','squat','knees'][k%3]:c.ex,exName=(c,k)=>EX[exKey(c,k)][1].split(' ').pop();
 /* ---------- acting it out. Each court plays one drill at a time; starting another, or stop(), ends the one before. ---------- */
 const playing=new Map(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const stopActing=court=>{playing.delete(court);court.home()};
 async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me={},live=()=>playing.get(court)===me&&court.cv.clientWidth>0;playing.set(court,me);
   card.dataset.base=card.dataset.base||card.className;court.home();card.style.visibility='hidden';
-  const c=prepare(c0),P=courtPlaces(c),go=p=>p&&court.run(p[0],p[1]),words=t=>putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(t)}">${t}</span>`});let last='';const seen=[];if(c.mode==='nback')times=6;
+  const c=prepare(c0),P=courtPlaces(c),go=(p,q)=>p&&court.run(p[0],p[1],q&&q.move&&q.move!=='floor'?q.move:'sprint')||0,man=court.man;let last='';const seen=[];if(c.mode==='nback')times=6;
   await wait(calm()?0:delay);
   for(let k=0;k<times;k++){if(!live())return;
     const rule=c.mode==='multi'?(k%2?'arrow':'colour'):null,as=kinds&&kinds[k%kinds.length];
@@ -64,17 +66,24 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
       if(!live())return;putCard(card,cardHtml(c,{text:'GO',bg:''}));for(const q of L){if(!live())return;go(cueTarget(P,c,q));await wait(560)}}
     /* Two back: nobody moves for the first two cues; after that, to the cone from two cues ago */
     else if(c.mode==='nback'){const q=backCue(seen,c);seen.push(q);putCard(card,cardHtml(c,q));await wait(900);if(!live())return;if(seen.length<3)continue;go(cueTarget(P,c,seen[seen.length-3]));await wait(700)}
-    else if(hasBurst(c)){words('Set');await wait(500+Math.random()*1300);if(!live())return;const q=sampleCue(c,last,null,as);last=q.key;putCard(card,cardHtml(c,q));await wait(200);if(!live())return;go(cueTarget(P,c,q));await wait(900);if(!live())return;words('Back')}
+    /* First step: quick off the mark, back to the middle, and the next cue comes when it likes */
+    else if(hasBurst(c)){const q=sampleCue(c,last,null,as);last=q.key;putCard(card,cardHtml(c,q));await wait(200);if(!live())return;go(cueTarget(P,c,q));await wait(900);if(!live())return;card.style.visibility='hidden';court.home();await wait(700+Math.random()*1300);continue}
     else{
-      if(hasEx(c)){putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(exName(c,k))}">${esc(exName(c,k))}</span>`});for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
-      const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);if(q.t==='limbs')court.bob();
+      if(hasEx(c)){putCard(card,{cls:'w',html:`<span style="font-size:${wordSize(exName(c,k))}">${esc(exName(c,k))}</span>`});if(man)await wait(court.act(exKey(c,k),exKey(c,k)==='knees'?3:1)*1000);else for(let i=0;i<3;i++){if(!live())return;court.bob();await wait(430)}if(!live())return}
+      const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;
+      if(q.t==='limbs'){if(man)await wait(court.act('tap',1,mirror(limbOf(q)))*1000+250);else{court.bob();await wait(1100)}continue}
+      const p=cueTarget(P,c,q,rule);let s=go(p,q),at=q;
       /* half way there the cue changes, every other time, as in a run */
-      const q2=p&&k%2===0&&hasFlip(c)&&flipCue(q,c);if(q2){await wait(300);if(!live())return;last=q2.key;putCard(card,cardHtml(c,q2));await wait(160);if(!live())return;const p2=cueTarget(P,c,q2);p2?go(p2):court.stop()}
-      await wait(p?640:1100)}
-    if(!live())return;court.home();await wait(640)}}
+      const q2=p&&k%2===0&&hasFlip(c)&&flipCue(q,c);if(q2){await wait(Math.max(300,s*450));if(!live())return;last=q2.key;putCard(card,cardHtml(c,q2));await wait(160);if(!live())return;const p2=cueTarget(P,c,q2);at=q2;
+        if(man&&p2){const a=p2[0]-man.x,b=p2[1]-man.y;await wait(court.act('plant',1,a*Math.cos(man.face)-b*Math.sin(man.face)<0?-1:1)*1000);if(!live())return}
+        if(p2)s=go(p2,q2);else{s=0;court.stop()}}
+      if(man&&at.move==='floor'){await wait(s*1000);if(!live())return;s=court.act('touch')}
+      await wait(p?Math.max(640,s*1000+150):1100)}
+    if(!live())return;await wait(Math.max(640,(court.home()||0)*1000+150))}}
 /* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
 function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;
-  court.size();court.lay(P,drop);court.far.to(k);court.scale.to(Math.min(1,.86/(x*k),court.h/330));court.measure=measure;
+  const person=(hasMoves(c)||hasEx(c)||hasFlip(c)||c.mode==='limbs')&&!c.test&&FIG.ready();if(!person)court.man=null;else{if(!court.man)court.man=new Man;const spot=c.mode==='limbs';court.man.tall=spot?.9:.56;court.front=spot?2.7:0}/* on the spot: bigger, and facing you */
+  court.size();court.lay(P,drop);court.far.to(k);court.fit=person?x*k:0;if(person)court.refit();else court.scale.to(Math.min(1,.86/(x*k),court.h/330));court.measure=measure;
   clearTimeout(court.soon);stopActing(court);card.dataset.base=card.dataset.base||card.className;card.style.visibility='hidden';
   court.soon=setTimeout(()=>{court.measure=false;actOut(court,card,c,{...opt,delay:measure?0:delay})},measure?1100:0)}
 const unstage=court=>{clearTimeout(court.soon);stopActing(court)};

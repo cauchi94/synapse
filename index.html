@@ -14,16 +14,16 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1512">
 <meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
-<link rel="voice" id="voicefile" href="voice/calls.bin">
+<link rel="voice" id="voicefile" href="voice/calls.bin?v=bb005dd1">
 <link rel="stylesheet" href="css/base.css?v=994dc7cb">
-<link rel="stylesheet" href="css/shell.css?v=e3d3303d">
+<link rel="stylesheet" href="css/shell.css?v=8fd4b1fd">
 <link rel="stylesheet" href="css/cue.css?v=daba5fd2">
 <link rel="stylesheet" href="css/home.css?v=ddc7ceb9">
-<link rel="stylesheet" href="css/drills.css?v=455ea0d2">
+<link rel="stylesheet" href="css/drills.css?v=6e05ecee">
 <link rel="stylesheet" href="css/progress.css?v=0baf3a67">
 <link rel="stylesheet" href="css/settings.css?v=251b2624">
 <link rel="stylesheet" href="css/run.css?v=34957eb5">
-<link rel="stylesheet" href="css/landscape.css?v=636e3b1f">
+<link rel="stylesheet" href="css/landscape.css?v=ba613c1b">
 <link rel="stylesheet" href="css/tablet.css?v=db188d9d">
 </head>
 <body>
@@ -185,6 +185,9 @@
 <!-- sets, work and rest of a drill -->
 <div class="sheetbg" id="timebg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tmtitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="tmtitle"></h2><button class="icbtn" id="tmclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div id="tmbody"></div><div class="foot"><button class="go" id="tmdone">Done</button></div></div></div>
 
+<!-- how a move is done -->
+<div class="sheetbg" id="mvbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mvtitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="mvtitle"></h2><button class="icbtn" id="mvclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div class="stage" id="mvstage"><canvas id="mvcourt" aria-hidden="true"></canvas><span class="card" id="mvcard" aria-hidden="true"></span></div><p id="mvline" aria-live="polite"></p><div id="mvlist" role="group" aria-label="Moves"></div><div class="foot duo"><button class="key" id="mvskip" hidden>Skip</button><button class="go" id="mvdone">Done</button></div></div></div>
+
 <!-- pick a tap test -->
 <div class="sheetbg" id="testpick"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tptitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="tptitle">Tap test</h2><button class="icbtn" id="tpback" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div id="tests"></div></div></div>
 
@@ -218,30 +221,32 @@
 
 <script src="js/base.js?v=461faeaa"></script>
 <script src="js/controls.js?v=c75a3662"></script>
-<script src="js/drill-data.js?v=183d64c6"></script>
-<script src="js/store.js?v=14655b6a"></script>
+<script src="js/drill-data.js?v=f1eeab4f"></script>
+<script src="js/store.js?v=cb90c28f"></script>
 <script src="js/cones.js?v=e6d32102"></script>
-<script src="js/describe.js?v=be440b7c"></script>
+<script src="js/describe.js?v=978c27a8"></script>
 <script src="js/setup-map.js?v=8381995e"></script>
-<script src="js/voice.js"></script>
-<script src="js/run.js?v=d0cdf5b7"></script>
+<script src="js/voice.js?v=bb2dd7bc"></script>
+<script src="js/run.js?v=39a52727"></script>
 <script src="js/tap-test.js?v=3e449bae"></script>
-<script src="js/court.js?v=36ab5740"></script>
-<script src="js/acting.js?v=01d119f7"></script>
+<script src="js/court.js?v=ee9dc3b1"></script>
+<script src="js/figure.js?v=f8fc05b5"></script>
+<script src="js/acting.js?v=0fa244f3"></script>
 <script src="js/drills.js?v=78ced496"></script>
 <script src="js/home.js?v=df7ade81"></script>
 <script src="js/drill-list.js?v=9e323874"></script>
-<script src="js/sessions.js?v=f1e8e158"></script>
+<script src="js/sessions.js?v=6b9869cc"></script>
 <script src="js/timer.js?v=5321b17f"></script>
-<script src="js/tabs.js?v=786786eb"></script>
-<script src="js/drill-setup.js?v=0a29e913"></script>
+<script src="js/tabs.js?v=40c5d0d0"></script>
+<script src="js/drill-setup.js?v=29dd5526"></script>
+<script src="js/moves.js?v=ea83182a"></script>
 <script src="js/guide.js?v=53a615bc"></script>
-<script src="js/builder.js?v=58c75586"></script>
-<script src="js/run-control.js?v=a6ef4641"></script>
+<script src="js/builder.js?v=a1e4443f"></script>
+<script src="js/run-control.js?v=aa3e4d64"></script>
 <script src="js/results.js?v=6d367063"></script>
 <script src="js/charts.js?v=1b494b74"></script>
 <script src="js/progress.js?v=c325d27d"></script>
-<script src="js/settings.js?v=ccb83e1f"></script>
+<script src="js/settings.js?v=708bd461"></script>
 <script src="js/cone-settings.js?v=b0fff595"></script>
 <script src="js/main.js?v=468afd62"></script>
 </body>
