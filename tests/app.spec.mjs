@@ -36,6 +36,37 @@ test.describe('files', () => {
   });
 });
 
+test.describe('a phone on its side', () => {
+  // reduced motion still leaves 10 ms transitions: end them, then measure
+  const boxes = (page, ...sels) => page.evaluate(S => S.map(s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); const r = e.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom}; }), sels);
+  const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+  for (const size of [{width: 667, height: 375}, {width: 812, height: 375}]) test(`nothing covers anything at ${size.width} wide`, async ({page}) => {
+    await page.setViewportSize(size);
+    await open(page, {clock: true});
+    const [what, duo, start, gear] = await boxes(page, '#what', '#duo', '#trstart', '#gear');
+    expect([apart(what, start), apart(duo, start), apart(what, duo), apart(gear, start)]).toEqual([true, true, true, true]);
+    await page.click('#trstart'); await running(page); await page.clock.runFor(1000);
+    const [tag, hint, puck] = await boxes(page, '#tag', '#skiphint', '#trstart');
+    expect([apart(tag, puck), apart(hint, puck), apart(tag, hint)]).toEqual([true, true, true]);
+    await page.clock.runFor(8000);
+    await expect(page.locator('#run')).not.toHaveClass(/idle/);
+    const [ring, stop] = await boxes(page, '#ring', '#stop');
+    expect(apart(ring, stop)).toBe(true);
+    expect([stop.b <= size.height, stop.r <= size.width, ring.t >= 0, ring.b <= size.height]).toEqual([true, true, true, true]);
+  });
+
+  test('a tap test keeps Stop away from the corners you tap', async ({page}) => {
+    await page.setViewportSize({width: 812, height: 375});
+    await open(page, {clock: true});
+    await page.evaluate(() => { const d = testDrill(TESTS[0]); start(d, d.cfg); });
+    await page.clock.runFor(9000);
+    await expect(page.locator('#guides')).toBeVisible();
+    const [ring, stop] = await boxes(page, '#ring', '#stop');
+    expect(Math.round((stop.l + stop.r) / 2)).toBe(406);
+    expect(apart(ring, stop)).toBe(true);
+  });
+});
+
 test.describe('screens', () => {
   test('first run goes through its three steps to Home', async ({page}) => {
     await open(page, {db: null});

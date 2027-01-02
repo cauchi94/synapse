@@ -127,7 +127,7 @@ class Court{
     t.addColorStop(0,rgbCss(A.map(v=>Math.min(255,v*1.06+8))));t.addColorStop(1,rgbCss(A));g.fillStyle=rgbCss(A.map(v=>v+(255-v)*.3));g.fill();this.path(this.disc(0,0,r*.955,h));g.fillStyle=t;g.fill();
     g.save();g.translate(c[0],c[1]);g.scale(1,.35+.65*this.sp);g.fillStyle=g.strokeStyle=rgbCss(this.off?theme.ink:theme.onacc);g.lineCap=g.lineJoin='round';
     if(this.txt==='✓'){g.lineWidth=R*.13;g.beginPath();g.moveTo(-R*.34,R*.02);g.lineTo(-R*.08,R*.27);g.lineTo(R*.36,-R*.24);g.stroke()}
-    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>3?.64:this.txt.length>2?.78:1.15):R*.4}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
+    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>3?.64:this.txt.length>2?.78:1.15):R*.5}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
       g.fillText(this.txt,0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
     if(this.arc){g.lineWidth=R*.07;g.beginPath();g.arc(0,0,R*.86,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(this.arc(),0,1));g.stroke()}g.restore()}
   /* you run to a place and stop just short of its cone; home() is the middle */
