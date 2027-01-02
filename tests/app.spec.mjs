@@ -60,8 +60,8 @@ test.describe('a phone on its side', () => {
   for (const size of [{width: 667, height: 375}, {width: 812, height: 375}]) test(`nothing covers anything at ${size.width} wide`, async ({page}) => {
     await page.setViewportSize(size);
     await open(page, {clock: true});
-    const [what, duo, start, gear] = await boxes(page, '#what', '#duo', '#trstart', '#gear');
-    expect([apart(what, start), apart(duo, start), apart(what, duo), apart(gear, start)]).toEqual([true, true, true, true]);
+    const [what, again, start, gear] = await boxes(page, '#what', '#again', '#trstart', '#gear');
+    expect([apart(what, start), apart(again, start), apart(what, again), apart(gear, start)]).toEqual([true, true, true, true]);
     await page.click('#trstart'); await running(page); await page.clock.runFor(1000);
     const [tag, hint, puck] = await boxes(page, '#tag', '#skiphint', '#trstart');
     expect([apart(tag, puck), apart(hint, puck), apart(tag, hint)]).toEqual([true, true, true]);
@@ -113,7 +113,7 @@ test.describe('sizes', () => {
     await page.setViewportSize({width: 820, height: 1180});
     await open(page);
     const left = s => page.locator(s).evaluate(e => { e.getAnimations().forEach(a => a.finish()); return Math.round(e.getBoundingClientRect().left); });
-    const edge = await left('#trk [aria-current]');
+    const edge = await left('#upt');
     expect(edge).toBe(90);
     await page.click('#trsetup'); await expect(page.locator('#setup')).toHaveClass(/show/);
     const [top, bottom] = await page.locator('#setup .sheet').evaluate(e => { e.getAnimations().forEach(a => a.finish()); const r = e.getBoundingClientRect(); return [r.top, innerHeight - r.bottom]; });
@@ -130,7 +130,7 @@ test.describe('sizes', () => {
 test.describe('screens', () => {
   test('first run goes through its three steps to Home', async ({page}) => {
     await open(page, {db: null});
-    await page.click('#onbgo1'); await page.click('#onbgo2'); await page.click('#onbskip');
+    await page.click('#hellogo'); await page.click('#onbgo1'); await page.click('#onbgo2'); await page.click('#onbskip');
     await expect(page.locator('#onb')).toBeHidden();
     await expect(page.locator('#tab-home')).toBeVisible();
     expect((await store(page)).onboarded).toBe(true);
@@ -178,13 +178,27 @@ test.describe('screens', () => {
     expect((await store(page)).saved[0].cfg.sets).toBe(9);
   });
 
-  test('a swipe or a tap on Home brings the next drill, and it is still there after a reload', async ({page}) => {
+  test('a swipe walks along the path, a name on it can be tapped, and the arrow brings you back', async ({page}) => {
     await open(page);
-    await page.click('#trk [data-j="1"]');
-    const name = await page.locator('#trk [aria-current]').textContent();
-    expect(name).not.toBe('Colours');
+    await expect(page.locator('#hello')).toBeHidden();
+    const at = page.locator('#trmeta'); await expect(at).toContainText('Level 1');
+    await page.mouse.move(195, 250); await page.mouse.down(); await page.mouse.move(195, 420, {steps: 8}); await page.waitForTimeout(120); await page.mouse.up();
+    await expect(at).not.toContainText('Level 1');
+    await expect(page.locator('#tohere')).toBeVisible(); await page.click('#tohere');
+    await expect(at).toContainText('Level 1'); await expect(page.locator('#tohere')).toBeHidden();
+    await page.waitForTimeout(900);
+    const b = await page.locator('#cells [data-n="2"]').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(at).toContainText('Level 2');
+  });
+
+  test('the last drill you picked stays on Home, after a level and a reload too', async ({page}) => {
+    await page.addInitScript(() => { speechSynthesis.speak = () => {}; speechSynthesis.getVoices = () => [{name: 'x', lang: 'en-GB'}]; });
+    await open(page);
+    await expect(page.locator('#again')).toBeHidden();
+    await page.evaluate(() => { const d = LIB[0].items[0]; go(libDrill(d, LIB[0])); }); await running(page); await page.evaluate(() => { halt(); go(levelDrill(1)); }); await running(page); await page.evaluate(() => halt());
     await page.reload();
-    await expect(page.locator('#trk [aria-current]')).toHaveText(name);
+    await expect(page.locator('#again')).toBeVisible(); const name = await page.locator('#again > span').last().textContent();
+    await page.click('#again'); await expect(page.locator('#shname')).toHaveText(name);
   });
 
   test('two sharp sessions ask about the next level on Home', async ({page}) => {
@@ -257,7 +271,7 @@ test.describe('screens', () => {
       {t: 1e12, key: 'prog-4', name: 'Level 4: Letters: vowel left, consonant right + Opposite', level: 4, sets: 6, done: 6, calls: 9, worst: 1},
       {t: 1.1e12, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg: 450, best: 300, acc: 1, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[450, 1, 0]]}]};
     await open(page, {db});
-    await expect(page.locator('#trk [aria-current]')).toHaveText('Opposite vowels');
+    await expect(page.locator('#upt')).toHaveText('Opposite vowels');
     await yours(page); await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
     await tab(page, 'progress'); await expect(page.locator('#prog')).toContainText('450');
     await page.click('#prview [data-v="weeks"]'); await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Opposite vowels');
@@ -354,9 +368,19 @@ test.describe('with motion on', () => {
     expect(await page.evaluate(() => shapes.at(-1) === twoD(TWO.pause, TWO.pause, 1))).toBe(true);
   });
 
+  test('the opening: the S runs into the path, a tap skips it, and the brain comes once a day', async ({page}) => {
+    await open(page, {db: {onboarded: true, level: 4}, clock: true});
+    const hello = page.locator('#hello');
+    await page.clock.runFor(300); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(false);
+    await page.clock.runFor(4000); await expect(hello).toBeHidden(); expect(await page.evaluate(() => big.grow.t)).toBeGreaterThan(3.9);
+    await page.reload(); await page.clock.runFor(100); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
+    await page.mouse.click(195, 300); await page.clock.runFor(500); await expect(hello).toBeHidden();
+    await expect(page.locator('#trmeta')).toContainText('Level 4');
+  });
+
   test('a walk through the app: drills, a run, results, Progress, settings', async ({page}) => {
     await open(page);
-    await page.click('#trk [data-j="1"]'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
+    await expect(page.locator('#hello')).toBeHidden(); await page.keyboard.press('ArrowUp'); await expect(page.locator('#trmeta')).toContainText('Level 2'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
     await running(page); await page.click('#stop'); await page.click('#pend');
     await expect(page.locator('#trstart')).toBeVisible();
     await page.evaluate(() => { setsDone = 1; drill = levelDrill(1); cfg = ready(drill).run; ses = null; finish(true); });
@@ -743,9 +767,10 @@ test.describe('interval timer', () => {
     const [t] = (await store(page)).timers;
     expect([t.rounds, t.blocks.map(b => [b.name, b.by, b.sets, b.reps, b.rest])]).toEqual([3, [['Box jumps', 'reps', 4, 12, 90], ['Squats', 'reps', 4, 12, 90]]]);
     await page.click('#ivlist button'); await page.click('#ivgo'); await running(page); await page.evaluate(() => halt());
-    await expect(page.locator('#trmeta')).toContainText('Timer, 24 sets'); // and it is the drill on Home now
+    await expect(page.locator('#again')).toHaveAccessibleName(/your last pick/); // Home keeps it within reach
+    await page.click('#again'); await expect(page.locator('#ivgo')).toBeVisible(); await page.click('#ivback');
     await yours(page); await page.click('#ivlist button'); await page.click('#ivdel'); await page.click('#ivdel');
-    expect((await store(page)).timers).toEqual([]); await tab(page, 'home'); await expect(page.locator('#trmeta')).toContainText('Level 1');
+    expect((await store(page)).timers).toEqual([]); await tab(page, 'home'); await expect(page.locator('#again')).toBeHidden(); await expect(page.locator('#trmeta')).toContainText('Level 1');
   });
 
   test('runs in order, at the right lengths, and ends with the time', async ({page}) => {

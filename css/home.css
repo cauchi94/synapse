@@ -10,6 +10,8 @@
 /* the names beside the cells; --g = how far from the middle of the cell */
 #cells{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}/* a finger can start walking on a name too: js/home.js passes taps on */#cells button{position:absolute;left:0;top:0;min-height:44px;padding:0 8px 0 var(--g);white-space:nowrap;font-size:var(--f2);color:var(--mute)}#cells .l{padding:0 var(--g) 0 8px}
 #tohere{position:fixed;right:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:52px;min-height:52px;padding:0;border-radius:50%}#tohere.dn .ph{rotate:180deg}
+/* the last drill or timer you picked */
+#again{position:fixed;left:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:auto;max-width:min(56vw,240px);min-height:52px;padding:0 14px 0 8px;gap:10px}#again>.ph{margin:0 2px 0 6px}#again .cue{width:48px;height:36px;flex:none;border-radius:var(--r1)}#again>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #up{flex:none;position:relative;z-index:1}
 .roll{display:inline-flex;height:1em;overflow:hidden;line-height:1}.roll span{display:block;transition:transform var(--t4) var(--out)}.roll em{font-style:normal;display:block;height:1em}
 @media(max-height:720px){#upt{font-size:var(--f4)}#what{margin-top:4px}#tab-home .top{min-height:56px}}

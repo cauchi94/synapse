@@ -33,6 +33,7 @@ function renderHere(){const n=here(),t=ready(levelDrill(n)),c=t.run,a=advice(),m
   $('trsetup').hidden=!!ask;$('trmeta').innerHTML=`Level ${n}`+parts([['sets',c.sets],['time',mins(totalSec(c))]]);$('trsetup').setAttribute('aria-label',`Level ${n}, ${c.sets} sets, ${mins(totalSec(c))}. Change`);
   $('upn').textContent=ask?(a.dir>0?'You made the connection':'Your last session was rough. That’s normal.'):!mine?(n<db.level?'Connected':''):n===10?'The last level':linkNow()>=.5?`One more sharp session to level ${n+1}`:`Two sharp sessions to level ${n+1}`;
   $('up').hidden=!ask;if(ask){$('upMove').textContent=a.dir>0?'Move up':'Move down';$('upNot').textContent=a.dir>0?'Not yet':'Stay here'}
+  const o=ask?null:alsoDrill();$('again').hidden=!o;if(o){const nm=esc(shortName(o));$('again').innerHTML=(o.kind==='timer'?ICON('timer'):poster(o.cfg))+`<span>${nm}</span>`;$('again').setAttribute('aria-label',`${nm}, your last pick. Open`)}
   $('tohere').hidden=mine;$('tohere').classList.toggle('dn',n>db.level);
   $('trneed').hidden=!bad;if(bad)$('trneed').innerHTML=`Needs ${need} cones, you have ${db.cones.length}. <button data-cones>Add cones</button>`;big.headY=w.getBoundingClientRect().bottom;big.wake()}
 /* Sharpness is the Reaction test's, or your latest test when you never took that one */
@@ -53,6 +54,7 @@ $('trstart').addEventListener('pointerdown',()=>{if($('trstart').disabled)return
 for(const t of['pointerup','pointercancel','pointerleave'])$('trstart').addEventListener(t,()=>{if(!running){big.puckH.to(.13);big.wake()}});
 $('trstart').onclick=()=>go(levelDrill(here()));
 $('trsetup').onclick=()=>openSheet(levelDrill(here()),'home');
+$('again').onclick=()=>{const d=alsoDrill();if(d)openSheet(d,'home')};
 $('trneed').onclick=e=>{if(e.target.closest('[data-cones]'))openSettings()};
 $('wk').onclick=()=>{prView='weeks';tab('progress')};$('tohere').onclick=()=>walkTo(db.level);
 $('cells').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)walkTo(+b.dataset.n);else openSheet(testDrill(TESTS[0]),'home')};

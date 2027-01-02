@@ -19,7 +19,11 @@ class Path extends Court{
   at(u,dx=0){return[this.px(clamp(u,0,10))+dx-this.px(clamp(this.cam.x,0,9)),(u-this.cam.x)*GAP]}
   stepPx(){const a=this.proj(0,0),b=this.proj(0,GAP*.5);return Math.max(60,(a[1]-b[1])*2)}
   proj(x,y){this.sp=Math.sin(this.pitch.x);this.cp=Math.cos(this.pitch.x);return super.flat(x,y,0)}
-  arrive(){if(calm()){this.grow.jump(99);return}const L=db.level-1;this.cam.set(9).jump(Math.max(0,L-2.6));this.cam.to(L);this.grow.jump(Math.max(-.5,L-2.9));this.grow.to(L+1.2);this.wake()}
+  /* where the fibre runs, on the screen */
+  spot(u){const[x,y]=this.at(u,Math.sin(u*9)*.035);return super.flat(x,y,0)}
+  /* the S is about to run into the path: stand at your level, with nothing grown yet */
+  ready(){this.cam.set(42).jump(db.level-1);this.grow.jump(-.5);this.came=true;this.wake()}
+  arrive(){if(calm()){this.grow.jump(99);return}if(this.came){this.came=false;const L=db.level-1;this.grow.jump(L-.45);this.grow.to(L+1.2);this.wake();return}const L=db.level-1;this.cam.set(9).jump(Math.max(0,L-2.6));this.cam.to(L);this.grow.jump(Math.max(-.5,L-2.9));this.grow.to(L+1.2);this.wake()}
   spark(i){if(!calm())this.flash.push({u:i,t:performance.now()+250})}
   hit(x,y){let b=null,d=46;(this.spots||[]).forEach(s=>{const e=Math.hypot(s[0]-x,s[1]-y);if(e<d){d=e;b=s[2]}});return b}
   draw(){if(!this.nerve||!this.w||!theme.bg)return;const n=clamp(this.nerve.x,0,1),g=this.g;
@@ -72,7 +76,7 @@ class Path extends Court{
   /* real buttons with the names, so they can be read, tapped and reached with a keyboard */
   names(n){const box=$('cells');if(!box)return;if(!box.children.length)box.innerHTML=LEVELS.map((L,i)=>`<button data-n="${i+1}"><span>${esc(L.name)}</span></button>`).join('')+[1,4,7].map(i=>`<button data-t="${i}"><span></span></button>`).join('');
     box.style.left=this.cv.offsetLeft+'px';const top=innerHeight<500?24:(this.headY||200)+44,put=(b,p,left,on,al)=>{b.style.opacity=on&&al>.02?al:0;b.classList.toggle('l',left);b.style.transform=`translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(${left?'-100%':'0'},-50%)`;b.style.setProperty('--g',(.42*p[2]).toFixed(0)+'px')};
-    for(let i=0;i<10;i++){const[x,y]=this.at(i),p=super.flat(x,y,0),d=Math.abs(i-this.cam.x);put(box.children[i],p,p[0]>this.w*.53,n>.9&&d>.5&&p[1]>top&&p[1]<this.h-70,clamp((d-.5)*3,0,1)*clamp((p[1]-top)/30,0,1))}
-    [1,4,7].forEach((i,k)=>{const s=(this.side||[]).find(o=>o[1]===i),b=box.children[10+k];if(!s){b.style.opacity=0;return}const tx=s[2]?`${s[2]} ms`:'Tap test';if(b.firstChild.textContent!==tx)b.firstChild.textContent=tx;put(b,s[0],s[0][0]>this.w/2&&s[0][0]>this.w-120,n>.9&&Math.abs(i+.5-this.cam.x)<1.2&&s[0][1]>top&&s[0][1]<this.h-90,clamp((s[0][1]-top)/30,0,1));b.style.setProperty('--g',(.24*s[0][2]).toFixed(0)+'px')})}
+    for(let i=0;i<10;i++){const[x,y]=this.at(i),p=super.flat(x,y,0),d=Math.abs(i-this.cam.x);const left=p[0]>this.w*.53;put(box.children[i],p,left,n>.9&&d>.5&&p[1]>top&&p[1]<this.h-(left&&!$('again').hidden?160:70),clamp((d-.5)*3,0,1)*clamp((p[1]-top)/30,0,1))}
+    [1,4,7].forEach((i,k)=>{const s=(this.side||[]).find(o=>o[1]===i),b=box.children[10+k];if(!s){b.style.opacity=0;return}const tx=s[2]?`${s[2]} ms`:'Tap test';if(b.firstChild.textContent!==tx)b.firstChild.textContent=tx;put(b,s[0],s[0][0]>this.w/2&&s[0][0]>this.w-120,n>.9&&Math.abs(i+.5-this.cam.x)<1.2&&s[0][1]>top&&s[0][1]<this.h-(!$('again').hidden&&s[0][0]<this.w*.8?190:90),clamp((s[0][1]-top)/30,0,1));b.style.setProperty('--g',(.24*s[0][2]).toFixed(0)+'px')})}
 }
 const TURN2=2*Math.PI,rgbHex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');

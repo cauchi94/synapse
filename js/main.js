@@ -11,5 +11,5 @@ $('onbgo3').onclick=()=>{onbDone();runTest(TESTS[0])};
 renderSettings();fillQuick();tab('home');
 /* the welcome comes before the first steps, and once a day on the way to your path */
 if(!db.onboarded&&db.hist.length){db.onboarded=true;persist()}
-if(!db.onboarded)hello(true,()=>{showPage('onb');onbShow(1)});
-else{const day=new Date().toDateString();if(db.hello!==day){db.hello=day;persist(true);hello(false,()=>big.arrive())}else big.arrive()}
+if(!db.onboarded)hello('first',()=>{showPage('onb');onbShow(1)});
+else{const day=new Date().toDateString();if(db.hello!==day){db.hello=day;persist(true);hello('day',()=>big.arrive())}else hello('short',()=>big.arrive())}
