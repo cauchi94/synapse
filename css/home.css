@@ -1,6 +1,6 @@
 /* Home: your week, your drill on its court, Start */
 #tab-home{justify-content:flex-start}#tab-home .top{min-height:60px;justify-content:space-between}
-#wk{display:flex;align-items:flex-end;gap:12px;height:58px;text-align:left;padding-bottom:6px}
+#wk{display:flex;align-items:center;gap:12px;height:58px;text-align:left}
 .stk{display:block;overflow:visible}.stk .new{animation:fall .5s cubic-bezier(.4,0,.7,1) both}@keyframes fall{0%{transform:translateY(-70px)}70%{transform:none}82%{transform:translateY(-5px)}100%{transform:none}}
 #what{flex:none;margin-top:12px}
 #strip{overflow:hidden;margin:0 -20px;padding-left:20px;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}
@@ -10,8 +10,8 @@
 #swipe{flex:1;touch-action:pan-y;cursor:grab;margin:0 calc(-1*var(--side))}
 #trstart{position:fixed;left:50%;top:50dvh;width:150px;height:104px;transform:translate(-50%,-50%);border-radius:50%}#trstart:disabled{cursor:default}
 #tab-home .duo{flex:none;align-items:center;justify-content:space-between;min-height:68px;gap:14px}
-#toprog{display:flex;align-items:baseline;gap:9px;text-align:left;min-height:48px;color:var(--mute)}#toprog b{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+#toprog{display:flex;align-items:baseline;gap:9px;text-align:left;min-height:48px;color:var(--mute)}#toprog b{font-size:28px;line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
 #totest{flex:none;width:auto}#duo.first #toprog{display:none}#duo.first #totest{margin:0 auto 6px}
 .roll{display:inline-flex;height:1em;overflow:hidden;line-height:1}.roll span{display:block;transition:transform .9s var(--out)}.roll em{font-style:normal;display:block;height:1em}
 @media(max-height:720px){#trk button,#upt{font-size:32px}#what{margin-top:4px}#tab-home .top{min-height:56px}}
-@media(max-width:350px){#toprog{gap:6px;font-size:14px}#toprog b{font-size:36px}#totest{padding:0 14px}}
+@media(max-width:350px){#toprog{gap:6px;font-size:14px}#totest{padding:0 14px}}

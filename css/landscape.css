@@ -1,0 +1,38 @@
+/* a phone on its side: words on the left, the court or the cue on the right. Loaded last. */
+@media(orientation:landscape) and (max-height:500px){
+:root{--w:760px;--l:max(24px,env(safe-area-inset-left));--r:max(24px,env(safe-area-inset-right))}
+#court{left:40vw;width:60vw}
+#trstart{left:70vw}
+#what,#tab-home .duo{width:38vw}
+#trk button,#upt{font-size:28px}
+#run{--d:min(56vw,76dvh)}
+#run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
+#sub{font-size:min(48px,calc((100vw - 40px)/var(--sl,1)))}
+#stop{left:auto;right:var(--r);bottom:24px;transform:none}
+#tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:28px;text-align:left}
+#run.idle #tag{top:96px;width:36vw;font-size:38px}
+#run.idle #rule,#run.brk #brktx{left:var(--l);right:auto;top:148px;width:36vw;font-size:20px;text-align:left}
+#skiphint{left:var(--l);right:auto;bottom:24px;text-align:left}
+#more15{left:auto;right:var(--r);margin:0;bottom:24px}
+/* the sides and corners are where you look or tap here, so Pause stays in the middle */
+#run.edge:not(.idle) #stop,#run:not(.idle):has(#guides[style*=block]) #stop{left:50%;right:auto;bottom:12px;width:64px;height:64px;transform:translateX(-50%)}
+#run:not(.idle):has(#guides[style*=block]){--d:min(50vw,56dvh)}
+.levels{grid-template:repeat(2,1fr)/repeat(5,1fr);min-height:0}
+#setup .sheet,#guide.show,#onb1:not([hidden]),#onb3:not([hidden]),#builder.show:has(>.stage:not([hidden])){display:grid;grid-template-columns:42% 1fr;column-gap:24px;align-content:start}
+#setup .sheet>*,#guide>.top,#builder>.top,#onb3>.top{grid-column:1/-1}
+#setup .stage,#guide>.stage,#onb1>.stage,#onb3>.stage,#builder>.stage{grid-column:1!important;min-height:0;height:220px;margin:0;width:100%}
+#setup .stage{grid-row:4/span 3}#guide>.stage,#builder>.stage,#onb3>.stage{grid-row:2/span 3}#onb1>.stage{grid-row:1/span 4;height:300px}
+#setup #shneed,#setup #shopts,#setup #sufoot,#gtext,#gnext,#onb1>h1,#onb1>p,#onb1>.foot,#onb3>p,#onb3>.foot,#bbody,#builder>.foot{grid-column:2}
+#bbody{min-height:auto}
+/* the foot also covers the space under it, so nothing shows through there */
+.full>.foot{bottom:calc(-20px - env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));padding:12px 0 calc(20px + env(safe-area-inset-bottom))}
+#onb2>.foot{grid-auto-flow:column;grid-auto-columns:1fr}
+#builder.fit .grid{grid-template-columns:repeat(4,1fr);height:calc(100dvh - 180px)}
+#yours .empty{margin-top:0}
+#prog:not(:has(>.empty)){display:grid;grid-template-columns:34% 1fr;column-gap:24px;align-content:start}
+#prog>#trend,#prog>#side,#prog>#five{grid-column:2;grid-row:1/span 6;height:calc(100dvh - 160px);min-height:0;margin:0;width:100%}
+#prog .hero{margin-top:0}#prog .go{margin-top:12px}#prog .hero{font-size:56px}#prog .hero.t{font-size:28px}
+.rate{grid-template-columns:repeat(4,1fr)}
+#sumbody:has(.radar){display:grid;grid-template-columns:1fr 46%;gap:12px 24px;align-content:center}#sumbody>.radar{grid-column:2;grid-row:1/span 5;width:min(100%,80dvh);justify-self:center}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:740px){#totest{padding:0 14px}#totest .ph{display:none}}

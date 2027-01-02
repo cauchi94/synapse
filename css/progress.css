@@ -13,7 +13,7 @@
 #summary{overflow:auto}#sumbody{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:20px}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:20px 14px}.rate button{height:clamp(110px,19dvh,170px);border-radius:18px;background:var(--soft);box-shadow:0 6px 0 var(--edge);font-size:64px;font-weight:600;line-height:1;transition:transform .09s ease-out,box-shadow .09s}.rate button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
 .end{display:flex;justify-content:space-between;align-items:center;gap:14px}.end .key,.end .go{width:72px;min-height:60px;padding:0}.end .go{width:136px}.end .key.w{width:auto;padding:0 26px}
-.radar{display:block;width:min(calc(100% + 2*var(--side)),46dvh);margin:0 auto;overflow:visible}.radar text{font:14px var(--font);fill:var(--mute);stroke:var(--bg);stroke-width:8px;paint-order:stroke}
+.radar{display:block;width:min(calc(100% + 2*var(--side)),46dvh);margin:0;align-self:center;overflow:visible}.radar text{font:14px var(--font);fill:var(--mute);stroke:var(--bg);stroke-width:8px;paint-order:stroke}
 .radar .rep{animation:fly .55s cubic-bezier(.3,1.35,.5,1) both}@keyframes fly{from{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 details summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--mute);list-style:none}summary::-webkit-details-marker{display:none}summary .ph{width:16px;height:16px;transition:rotate .2s}details[open] summary .ph{rotate:180deg}
 #sumbody details .nrow{min-height:44px}#sumbody h1+p{margin-top:-10px}
