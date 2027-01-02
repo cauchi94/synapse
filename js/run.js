@@ -86,7 +86,7 @@ let lastMove='';
 function wayOf(q,g){let p;if(q.t==='arrow')p=rad(D[q.v].rot);else{const at=setupGeo(g).pts.find(x=>x.t&&x.t.k===q.v);p=at?at.u:[1,0]}return q.opp?[-p[0],-p[1]]:p}
 function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
   lastMove=pick(Object.keys(MOVES).filter(k=>k!==lastMove&&(k!=='back'||y<-.3)&&(k!=='shuffle'||Math.abs(x)>.3)));const[t,s]=MOVES[lastMove];
-  return{...q,sub:t,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
+  return{...q,sub:t,move:lastMove,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
 /* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
 function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}

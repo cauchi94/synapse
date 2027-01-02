@@ -23,7 +23,7 @@ body[data-tab=home] #court,body.away #court{display:block}
 .foot{position:sticky;bottom:0;margin-top:auto;padding-top:20px;background:var(--bg);display:grid;gap:8px}
 
 .sheetbg{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;background:rgba(0,0,0,0);transition:background var(--t2),visibility 0s var(--t2)}
-.sheetbg.show{visibility:visible;background:rgba(0,0,0,.45);transition:background var(--t3),visibility 0s}#optbg,#timebg{z-index:50}#ccbg{z-index:45}
+.sheetbg.show{visibility:visible;background:rgba(0,0,0,.45);transition:background var(--t3),visibility 0s}#optbg,#timebg,#mvbg{z-index:50}#ccbg{z-index:45}
 .sheet{display:flex;flex-direction:column;width:100%;max-width:calc(var(--w) + 2*var(--side));max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:var(--r4) var(--r4) 0 0;padding:0 var(--side) calc(24px + env(safe-area-inset-bottom));outline:0;transform:translateY(102%);transition:transform var(--t2) cubic-bezier(.4,0,1,1)}
 /* it lands with a small settle; the shadow is the page colour, so no gap shows under it */
 .sheet{box-shadow:0 60px 0 var(--bg)}.show>.sheet{transform:none;transition:transform var(--t4) cubic-bezier(.3,1.12,.4,1)}.sheet.drag{transition:none!important}

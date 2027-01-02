@@ -28,7 +28,8 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   /* a saved choice that now needs more cones than owned: colour layouts get a one-tap fix back to the default */
   if(bad){const A=layoutAllowed(c)&&c.mode==='colour'?layoutAuto(c):'';$('shneed').innerHTML=`Needs ${need} cones, you have ${have}. `+(A&&LAYOUTS[A].n<=have?`<button data-fix>Use ${LAYOUTS[A].n}</button>`:'<button data-cones>Add cones</button>')}
   $('shstart').disabled=bad;if(live)return;
-  const L=[];if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
+  const L=[],mv=movesOf(c).length;if(mv)L.push(`<button class="nrow" id="shmoves"><span class="nl">${mv>1?'See the moves':'See the move'}</span>${CHEV}</button>`);
+  if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
   L.push(courtOpts(c,sh.two0));
   if(canTest(sh.cfg)&&!sh.cfg.test)L.push(keys('runas','Answer by',shTest?'test':'cones',[['cones',ICON('run'),'Running to cones'],['test',ICON('tap'),'Tapping the screen']]));
   if(hasEx(c))L.push(optHtml([exOpt(c)]));
@@ -65,7 +66,7 @@ $('shopts').addEventListener('change',e=>{if(e.target.dataset.k&&e.target.datase
 /* which exercise comes before the cue */
 const exOpt=c=>({k:'ex',title:'Exercise',cur:c.ex,opts:Object.entries(EX).map(([k,[n]])=>[k,n])});
 function setEx(v){sh.cfg.ex=v;if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s)s.cfg.ex=v}else if(!ownCfg(sh))db.setup[sh.id]={...(db.setup[sh.id]||{}),ex:v};persist();redrawSheet()}
-$('shopts').onclick=e=>{if(e.target.closest('#shtime'))return openTime();const o=e.target.closest('[data-o]');if(o)return openOpt(o,exOpt(sh.cfg),(k,v)=>setEx(v));const b=e.target.closest('button[data-k]');if(b)SHEET_SET[b.dataset.k](b.dataset.v)};
+$('shopts').onclick=e=>{if(e.target.closest('#shtime'))return openTime();if(e.target.closest('#shmoves'))return openMoves(sh.run);const o=e.target.closest('[data-o]');if(o)return openOpt(o,exOpt(sh.cfg),(k,v)=>setEx(v));const b=e.target.closest('button[data-k]');if(b)SHEET_SET[b.dataset.k](b.dataset.v)};
 /* distance, in half metres */
 function setDist(v){v=clampD(v);
   if(ownCfg(sh)){sh.cfg.dist=v;const s=sh.kind==='saved'&&db.saved.find(x=>x.id===sh.id);if(s)s.cfg.dist=v}

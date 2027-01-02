@@ -538,6 +538,39 @@ test.describe('on the move', () => {
     expect(turns).toBe(2);
   });
 
+  test('See the moves: the right moves for each drill, and back to the drill', async ({page}) => {
+    await quiet(page); await open(page, {clock: true});
+    for (const [name, moves] of [['Move calls', ['Sprint', 'Shuffle', 'Backpedal', 'Hop', 'Touch floor']], ['Work, then react', ['Burpees']], ['Change of mind', ['Change of mind']]]) {
+      await openDrill(page, name); await page.click('#shmoves');
+      await expect(page.locator('#mvlist .key')).toHaveText(moves.length > 1 ? moves : [moves[0]]);
+      for (const m of moves) { if (moves.length > 1) await page.click(`#mvlist .key:text-is("${m}")`); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvline')).not.toBeEmpty(); await page.clock.runFor(1500); }
+      expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await page.click('#mvdone'); await expect(page.locator('#mvbg')).toBeHidden(); await expect(page.locator('#shname')).toHaveText(name); await page.click('#suback');
+    }
+    await openDrill(page, 'Edge colours'); await expect(page.locator('#shmoves')).toHaveCount(0);
+  });
+
+  test('a foot on the floor never slides, and every move gets where it is going', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'}); await open(page);
+    const bad = await page.evaluate(() => { const out = [];
+      for (const k of ['sprint', 'shuffle', 'back', 'hop']) for (const [x, y] of [[.8, 0], [-.5, .6]]) { const m = new Man(.56), M = MOVE3D[k];
+        const a = Math.atan2(x, y); m.face = M.turn === 'go' ? a : M.turn === 'back' ? a + Math.PI : a - Math.PI / 2; if (k === 'shuffle' && Math.cos(m.face) < 0) m.face += Math.PI;
+        m.go(x, y, k); m.mix = 1; let was = null, far = 0;
+        const at = f => { const [s, g, z] = m.pose[f], c = Math.cos(m.face), n = Math.sin(m.face); return {x: m.x + (s * c + g * n) * m.tall, y: m.y + (-s * n + g * c) * m.tall, z}; };
+        for (let i = 0; i < 2000 && m.way; i++) { m.step(.005); if (!m.way) break; const now = {L: at('L'), R: at('R')};
+          if (was) for (const f of ['L', 'R']) if (was[f].z < 1e-6 && now[f].z < 1e-6) far = Math.max(far, Math.hypot(now[f].x - was[f].x, now[f].y - was[f].y)); was = now; }
+        if (far > .0015) out.push([k, 'slides', far]); if (Math.hypot(m.x - x, m.y - y) > 1e-6) out.push([k, 'not there']); }
+      return out; });
+    expect(bad).toEqual([]);
+  });
+
+  test('a phone that cannot draw the person shows the ball', async ({page}) => {
+    await page.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl' ? null : f.call(this, t, ...a); }; });
+    await quiet(page); await open(page, {clock: true}); await openDrill(page, 'Change of mind'); await page.clock.runFor(4000);
+    expect(await page.evaluate(() => !!suCourt.man)).toBe(false);
+    await expect(page.locator('#shmoves')).toHaveCount(0); await expect(page.locator('#sucard > *')).not.toHaveCount(0);
+  });
+
   test('the builder saves the new rules; a move call and an edge cue exclude each other', async ({page}) => {
     await open(page);
     await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click('#bbody [data-v="arrow"]'); await page.click('#bnext');
