@@ -1,6 +1,6 @@
 /* Settings with the shelf of cones, backup, guide, first run */
-#shelf{position:relative;height:clamp(150px,25dvh,236px);margin:0 calc(-1*var(--side))}#shelf canvas{position:absolute;inset:0;width:100%;height:100%}#cpick button{position:absolute;width:54px;height:54px;margin:-27px;border-radius:50%;display:grid;place-items:center}#cpick .add{background:var(--soft);box-shadow:0 3px 0 var(--edge);width:48px;height:48px;margin:-24px;border-radius:var(--r2)}
-#cwarn{min-height:20px;color:var(--mute)}#settings .rows{margin-top:12px}#settings .nrow{min-height:52px}#set-main{display:flex;flex-direction:column}
+#shelf{position:relative;height:clamp(150px,22.5dvh,236px);margin:0 calc(-1*var(--side))}#shelf canvas{position:absolute;inset:0;width:100%;height:100%}#cpick button{position:absolute;width:54px;height:54px;margin:-27px;border-radius:50%;display:grid;place-items:center}#cpick .add{background:var(--soft);box-shadow:0 3px 0 var(--edge);width:48px;height:48px;margin:-24px;border-radius:var(--r2)}
+#cwarn{min-height:20px;color:var(--mute)}#settings .rows{margin-top:8px}#settings .nrow{min-height:46px}#set-main{display:flex;flex-direction:column}
 #settings .two{margin-top:16px}#pvname{display:contents}#pvname button{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--mute);margin-left:auto}#pvname .chev .ph{width:16px;height:16px}#pvname .nv{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvmsg:empty,#bmsg:empty{display:none}#vibrow:has(+[hidden]){margin:0}
 /* deleting everything never sits level with a safe choice */
 #bclear{display:block;margin-top:36px;min-height:44px;color:var(--mute)}#brest{margin-top:16px}
@@ -12,3 +12,7 @@
 #novoice>p{margin:auto 0}
 @media(max-height:720px){#settings .nrow{min-height:46px}#settings .rl{padding-top:0}#settings .rows{margin-top:4px}#settings .two{margin-top:8px}#gtext{min-height:92px;margin-bottom:8px}}
 #onbcones{flex:1!important;display:flex;flex-direction:column}#onbcones #conecard{flex:1;display:flex;flex-direction:column}#onbcones #shelf{flex:1;max-height:340px;height:auto;margin-top:auto;margin-bottom:12px}#onbcones #cwarn{margin-bottom:auto;min-height:40px}
+/* before a steady drill: three things to check, one under the other */
+#bflist{list-style:none;margin:36px 0;padding:0;display:flex;flex-direction:column;gap:20px;font-size:var(--f3)}
+#settings .nrow:has(small){min-height:48px;padding:0}
+@media(max-height:500px){#bflist{margin:4px 0;gap:4px;font-size:var(--f2)}#before>p{font-size:var(--f1)}}

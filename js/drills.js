@@ -19,6 +19,8 @@ function advice(){const n=db.level,at=db.hist.filter(e=>e.level===n&&(e.test||e.
 /* db.also = the last drill you picked that is not a level: a button on Home brings it back, whatever level you did since */
 const alsoDrill=()=>{const c=db.also||db.cur;return c&&c.kind!=='prog'?itemDrill(c):null};
 function curDrill(){const c=db.cur;if(c&&c.kind==='prog')return c.try&&itemDrill(c)||levelDrill(db.level);return(c&&itemDrill(c))||levelDrill(db.level)}
-function setCur(d){db.cur={kind:d.kind,id:d.id};if(d.kind!=='prog')db.also=db.cur;if(d.kind==='prog'&&d.level!==db.level)db.cur.try=1;persist()}
+/* in steady mode Home has a drill of its own, so turning the mode off brings the usual ones back */
+const steadyDrill=()=>{const c=db.steadyCur,d=c&&itemDrill(c);return d&&d.cfg.slow?d:itemDrill({kind:'lib',id:'l-side'})};
+function setCur(d){if(db.steady&&d.cfg&&d.cfg.slow){db.steadyCur={kind:d.kind,id:d.id};persist();return}db.cur={kind:d.kind,id:d.id};if(d.kind!=='prog')db.also=db.cur;if(d.kind==='prog'&&d.level!==db.level)db.cur.try=1;persist()}
 function setLevel(n){db.level=clamp(n,1,10);setCur(levelDrill(db.level))}
 const shortName=d=>d.kind==='prog'?LEVELS[d.level-1].name:d.name;

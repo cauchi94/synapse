@@ -3,7 +3,7 @@
 :root{--w:760px;--l:max(24px,env(safe-area-inset-left));--r:max(24px,env(safe-area-inset-right))}
 #court{left:40vw;width:60vw}
 #trstart{left:70vw}
-#what,#tab-home .duo{width:38vw}
+#what,#stpick,#tab-home .duo{width:38vw}
 #upt{font-size:var(--f4)}
 #run{--d:min(56vw,70dvh);--bw:56vw;--bh:70dvh}#run.framed{--bw:52vw;--bh:62dvh}
 #run:has(#sub:not(:empty)){--d:min(50vw,54dvh);--bh:54dvh}#left{bottom:16px}

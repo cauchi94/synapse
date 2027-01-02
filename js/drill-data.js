@@ -75,6 +75,8 @@ const burstSvg='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 50H88
 const limbSvg=(h,f,hollow)=>{const one=(d,cx,cy,x,y,k,flip,on)=>`<path d="${d}" transform="translate(${x} ${y}) scale(${flip?-k:k} ${k}) translate(${-cx} ${-cy})"${on?hollow?` fill="none" stroke="currentColor" stroke-width="${(3/k).toFixed(1)}"`:'':' opacity=".16"'}/>`;
   return`<svg class="limbs" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${one(HAND,128,128,25,24,.2,0,h==='L')+one(HAND,128,128,75,24,.2,1,h==='R')+one(FOOT,76,116,25,76,.23,0,f==='L')+one(FOOT,76,116,75,76,.23,1,f==='R')}</svg>`};
 const BACK={work:30,rest:45,gmin:3,gmax:4};/* Two back: the first two cues of a set are only watched, so sets are longer */
+/* steady drills: see steady.js */
+const SLOW={slow:true,cones:'2',sets:3,work:60,rest:60,ready:10,step:4};
 const LEVELS=[
  {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
  {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
@@ -115,7 +117,11 @@ const LIB=[
   {id:'l-perarr',name:'Edge arrows',s:{mode:'arrow',periph:true}}]},
  {g:'Combined',why:'Several rules at once.',items:[
   {id:'l-mix',name:'Mixed cues',alias:'mixed',s:{mode:'mixed',work:20,rest:50,gmin:2.0,gmax:2.8}},
-  {id:'l-multi',name:'Follow the rule',alias:'colour or arrow multi',s:{mode:'multi',rulemode:'set',work:20,rest:45,gmin:1.8,gmax:2.6}}]}];
+  {id:'l-multi',name:'Follow the rule',alias:'colour or arrow multi',s:{mode:'multi',rulemode:'set',work:20,rest:45,gmin:1.8,gmax:2.6}}]},
+ {g:'Steady',slow:true,why:'Slow calls, standing or sitting.',items:[
+  {id:'l-side',name:'Left or right',alias:'steady slow older adults seniors balance seated sitting chair side steps',s:{...SLOW,mode:'colour',layout:'line2'}},
+  {id:'l-stay',name:'Step and hold',alias:'steady slow older adults seniors balance seated sitting chair',s:{...SLOW,mode:'colour',layout:'line2',stay:5}},
+  {id:'l-march',name:'Seated march',alias:'steady slow older adults seniors sitting chair knees',s:{...SLOW,mode:'arrow',dirs:2,sit:true}}]}];
 const TESTS=[
  {id:'t-react',name:'Reaction',line:'Tap the colour you see',s:{mode:'colour',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-decide',name:'Decision',line:'Odd left, even right',s:{mode:'number',numrule:'parity',numrange:'20',test:true,sets:2,reps:12,rest:20,ready:3}},

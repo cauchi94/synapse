@@ -41,8 +41,8 @@ function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'|
   if(c.nogo&&['colour','arrow','mixed'].includes(m))return put(cardHtml(c,HOLD_CUE));
   if(m==='limbs')return put(cardHtml(c,{t:'limbs',html:limbSvg('L','R',+c.opp>0),bg:''}));
   if(m==='nback')return put(cardHtml(c,{...col(b),text:'−2'}));
-  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:hasMoves(c)?'Shuffle':''}));
-  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:hasMoves(c)?'Shuffle':''}));
+  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:c.slow?(c.stay?'Hold':'Step'):hasMoves(c)?'Shuffle':''}));
+  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:c.slow?'Lift':hasMoves(c)?'Shuffle':''}));
   if(m==='number')return put(cardHtml(c,text({parity:'7',size:'9',both:'42',cones:'3'}[c.numrule])));
   if(m==='letter')return put(cardHtml(c,text({vowel:'E',half:'N',both:'O'}[c.letrule])));
   if(m==='maths')return put(cardHtml(c,text('3+4')));
@@ -79,7 +79,8 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
         if(man&&p2){const a=p2[0]-man.x,b=p2[1]-man.y;await wait(court.act('plant',1,a*Math.cos(man.face)-b*Math.sin(man.face)<0?-1:1)*1000);if(!live())return}
         if(p2)s=go(p2,q2);else{s=0;court.stop()}}
       if(man&&at.move==='floor'){await wait(s*1000);if(!live())return;s=court.act('touch')}
-      await wait(p?Math.max(640,s*1000+150):1100)}
+      await wait(p?Math.max(640,s*1000+150):1100);
+      if(c.slow){if(c.stay){if(!live())return;putCard(card,cardHtml(c,{...q,sub:'Hold'}))}await wait(c.stay?1500:500)}}
     if(!live())return;await wait(Math.max(640,(court.home()||0)*1000+150))}}
 /* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
 function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;

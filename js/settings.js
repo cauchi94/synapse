@@ -15,10 +15,11 @@ const readyCap=()=>READIES.includes(+db.ready)&&db.ready!==null&&db.ready!==unde
 const flashLab=i=>FLASHES[i]==='stay'?'Stays':FLASHES[i]+' s';
 function renderSettings(){$('pready').innerHTML=slider('ready','Get ready',READIES.indexOf(readyCap()),[0,READIES.length-1],readyLab);
   $('pflash').innerHTML=slider('flash','Edge flash',FLASHES.indexOf(flashKey()),[0,FLASHES.length-1],flashLab);
-  for(const k of['voice','beep','vib'])$('p'+k).checked=db[k]!==false;renderVoices()}
+  for(const k of['voice','beep','vib'])$('p'+k).checked=db[k]!==false;$('psteady').checked=!!db.steady;renderVoices()}
 $('pready').addEventListener('input',e=>{db.ready=READIES[slid(e.target,readyLab)];persist()});
 $('pflash').addEventListener('input',e=>{const f=FLASHES[slid(e.target,flashLab)];db.flash=f==='stay'?'stay':+f;persist()});
 for(const k of['voice','beep','vib'])$('p'+k).addEventListener('change',e=>{db[k]=e.target.checked;persist();if(k==='vib')buzz(40)});
+$('psteady').addEventListener('change',e=>{db.steady=e.target.checked;persist()});
 $('vibrow').hidden=!navigator.vibrate;
 let setSub='main';
 function setPage(p){setSub=p;for(const k of['main','backup'])$('set-'+k).hidden=p!==k;$('settitle').textContent=p==='main'?'Settings':'Back up';if(p==='backup')$('bmsg').textContent='';$('settings').scrollTop=0}

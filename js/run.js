@@ -19,7 +19,7 @@ function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('
 $('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
 let spoken=null,spokeAt=0,mute=false;/* the call being said, and a voice that never reports back */
 function speak(t){if(!t)return;if(playClip(t,running&&cfg&&cfg.slow)){try{speechSynthesis.cancel()}catch(e){}return}hushClip();if(!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
-  u.rate=1.05;u.pitch=1;spoken=u;spokeAt=Date.now();u.onend=()=>{if(u===spoken)mute=false};u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
+  u.rate=running&&cfg&&cfg.slow?.85:1.05;u.pitch=1;spoken=u;spokeAt=Date.now();u.onend=()=>{if(u===spoken)mute=false};u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
 /* is a call still being said? A phone that never says it is done is not waited for again until it does. */
 function talking(){if(clipTalking())return true;const S=window.speechSynthesis;if(db.voice===false||mute||!S||voiceErr||!(S.speaking||S.pending))return false;if(Date.now()-spokeAt>3500){mute=true;return false}return true}
@@ -53,13 +53,13 @@ let cdSkip=null,cdMore=null;/* cdMore: 15 s more, in a timer's rests */
 /* the Opposite rule, shown once before each set (get ready, rest), never per call.
    In a countdown the page is see-through: the number stands on the big button of the court behind it. */
 const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?g.mode==='limbs'?'Always use the other hand and foot':'Always go the other way':g.mode==='limbs'?'Outlined means the other hand and foot':'Hollow means the other way'):'';
-function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
+function showRule(resting){const r=cfg?(cfg.slow?slowReady(cfg,resting):oppRule(cfg)):'';$('rule').textContent=r;$('rule').hidden=!r}
 function countdown(sec,meta,tag,done,skip,means=skip==='rest'&&tag==='Rest'?'rest':''){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
-  cdMore=skip==='rest'&&cfg.mode==='timer'?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
+  cdMore=skip==='rest'&&(cfg.mode==='timer'||cfg.slow)?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
   const fin=()=>{if(!live)return;live=false;cdMore=null;$('more15').hidden=true;big.arc=null;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
-  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');if(means)$('tag').insertAdjacentHTML('afterbegin',ICON(MEANS[means]));show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');if(means)$('tag').insertAdjacentHTML('afterbegin',ICON(MEANS[means]));show(s);big.wake();showRule(skip==='rest'&&s>10);$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(cfg.slow&&s===10)say(sec>10?'Ten seconds. '+slowReady(cfg):slowReady(cfg));if(s<=0){fin();return}s--;later(tick,1000)};tick()}
 function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];hush();$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
   document.body.classList.remove('away');big.off=false;if(document.body.dataset.tab==='home')renderHome();else homeView()}
 /* the last screen of a run: a tick on the button */
@@ -90,7 +90,7 @@ function prepare(c){c=seqWork({...c});if(c.gmax<c.gmin)c.gmax=c.gmin;if(isArr(c)
 /* how to get there: only what the way allows. Backpedal needs a place behind you, shuffle one to the side. Never the same move twice in a row. */
 let lastMove='';
 function wayOf(q,g){let p;if(q.t==='arrow')p=rad(D[q.v].rot);else{const at=setupGeo(g).pts.find(x=>x.t&&x.t.k===q.v);p=at?at.u:[1,0]}return q.opp?[-p[0],-p[1]]:p}
-function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
+function addMove(q,g){if(g.slow)return{...q,sub:slowSub(g)};if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
   lastMove=pick(Object.keys(MOVES).filter(k=>k!==lastMove&&(k!=='back'||y<-.3)&&(k!=='shuffle'||Math.abs(x)>.3)));const[t,s]=MOVES[lastMove];
   return{...q,sub:t,move:lastMove,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
@@ -121,13 +121,13 @@ function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
   if(g.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'',text:w.col,ink:t.bg,lowc:contrast(t.bg,pageBg())<2.2,speak:'',opp}}
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
 const RL={colour:'Colour',arrow:'Arrow'};
-function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;arc(0);stopLabel();beep(330,.5);say('Stop');setsDone=n;$('guides').style.display='none';
+function endSet(n){setEnd=0;$('secs').textContent='';inSet=0;resumeCue=null;arc(0);stopLabel();beep(330,.5);say(cfg.slow?'Well done. Rest':'Stop');setsDone=n;$('guides').style.display='none';
   if(n<cfg.sets)countdown(cfg.rest,`Set ${n} of ${cfg.sets} done`,'Rest',()=>runSet(n+1),'rest');else lastDone()}
 /* after the last set of a drill or timer */
 function lastDone(){$('run').classList.remove('brk');if(ses&&ses.i<ses.items.length-1){doneView(`Drill ${ses.i+1} of ${ses.items.length} done`);later(finish,1000)}
   else{doneView('All sets done');say('Done');later(finish,1200)}}
 function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.remove('brk','idle');big.arc=null;inSet=n;segOn(n);arc(1);stopLabel();if(cfg.test)return runTestSet(n);
-  const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
+  const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;if(cfg.slow)return slowSet(n,end);
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);

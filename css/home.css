@@ -12,6 +12,7 @@
 #tohere{position:fixed;right:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:52px;min-height:52px;padding:0;border-radius:50%}#tohere.dn .ph{rotate:180deg}
 /* the last drill or timer you picked */
 #again{position:fixed;left:max(20px,calc(50vw - var(--w)/2));bottom:calc(88px + env(safe-area-inset-bottom));width:auto;max-width:min(56vw,240px);min-height:52px;padding:0 14px 0 8px;gap:10px}#again>.ph{margin:0 2px 0 6px}#again .cue{width:48px;height:36px;flex:none;border-radius:var(--r1)}#again>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stpick{flex:none;position:relative;z-index:1;display:flex;gap:12px}#stpick[hidden]{display:none}#stpick .key{flex:1;padding:0 8px;min-height:64px}
 #up{flex:none;position:relative;z-index:1}
 .roll{display:inline-flex;height:1em;overflow:hidden;line-height:1}.roll span{display:block;transition:transform var(--t4) var(--out)}.roll em{font-style:normal;display:block;height:1em}
 @media(max-height:720px){#upt{font-size:var(--f4)}#what{margin-top:4px}#tab-home .top{min-height:56px}}
