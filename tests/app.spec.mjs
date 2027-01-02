@@ -372,10 +372,10 @@ test.describe('with motion on', () => {
     await open(page, {db: {onboarded: true, level: 4}, clock: true});
     const hello = page.locator('#hello');
     await page.clock.runFor(300); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(false);
-    /* the S is really there, whole and standing still, for about a second */
+    /* the S is really there, whole and standing still, for the better part of a second */
     let still = 0;
     for (let i = 0; i < 60; i++) { await page.clock.runFor(100); if (await page.evaluate(() => brain.live && brain.part(brain.m) === 1 && !brain.part(brain.x))) still++; }
-    expect(still).toBeGreaterThan(8);
+    expect(still).toBeGreaterThan(6);
     await expect(hello).toBeHidden(); expect(await page.evaluate(() => big.grow.t)).toBeGreaterThan(3.9);
     await page.reload(); await page.clock.runFor(100); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
     await page.mouse.click(195, 300); await page.clock.runFor(500); await expect(hello).toBeHidden();
@@ -384,7 +384,7 @@ test.describe('with motion on', () => {
 
   test('the first opening: the brain turns into the S by itself, then waits for Get started', async ({page}) => {
     await open(page, {db: {}, clock: true});
-    await page.clock.runFor(1000); expect(await page.evaluate(() => brain.part(brain.m))).toBe(0);
+    await page.clock.runFor(500); expect(await page.evaluate(() => brain.part(brain.m))).toBe(0);
     for (let i = 0; i < 90; i++) await page.clock.runFor(100);
     expect(await page.evaluate(() => [brain.part(brain.m), brain.part(brain.j)])).toEqual([1, 1]);
     await expect(page.locator('#hellogo')).toBeVisible(); await page.click('#hellogo'); await page.clock.runFor(1500);

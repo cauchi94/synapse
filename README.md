@@ -35,7 +35,7 @@ Tests need Node and Chrome: `npm install` once, then `npm test`. GitHub also run
 The calls were made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, voice Heart (`af_heart`), Apache License 2.0. Its training data includes [Koniwa](https://github.com/koniwa/koniwa) (CC BY 3.0) and [SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0). Only the recordings are in this repository, not the model.
 
 ## Icons
-The opening is in `js/brain.js`: `first` (the brain turns into the S by itself, and the S waits for you), `day` (once a day the brain gathers into the S of the app icon) and `short` (any other time, the S at once); all end by running the S into the path on Home. The timing counts drawn frames, so a slow computer shows a slower S and never skips it. With reduced motion the S takes the brain's place without moving.
+The opening is in `js/brain.js`: `first` (the brain turns into the S by itself, and the S waits for you), `day` (once a day the brain gathers into the S of the app icon) and `short` (any other time, the S at once); all end by running the S into the path on Home. The clock moves half a second at most between two drawn frames, so a slow page never skips the S. With reduced motion the S takes the brain's place without moving.
 
 One icon has one meaning, on every screen. `MEANS` in `js/base.js` says which number has which icon, and sliders pick theirs up from it by name. Numbers in a row are drawn with `parts()`.
 
