@@ -1,17 +1,17 @@
-/* a phone on its side: words on the left, the court or the cue on the right. Loaded last. */
+/* a phone on its side: words on the left, the court or the cue on the right. Loaded after the screens. */
 @media(orientation:landscape) and (max-height:500px){
 :root{--w:760px;--l:max(24px,env(safe-area-inset-left));--r:max(24px,env(safe-area-inset-right))}
 #court{left:40vw;width:60vw}
 #trstart{left:70vw}
 #what,#tab-home .duo{width:38vw}
-#trk button,#upt{font-size:28px}
+#trk button,#upt{font-size:var(--f4)}
 #run{--d:min(56vw,76dvh)}
 #run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
 #sub{font-size:min(48px,calc((100vw - 40px)/var(--sl,1)))}
 #stop{left:auto;right:var(--r);bottom:24px;transform:none}
-#tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:28px;text-align:left}
-#run.idle #tag{top:96px;width:36vw;font-size:38px}
-#run.idle #rule,#run.brk #brktx{left:var(--l);right:auto;top:148px;width:36vw;font-size:20px;text-align:left}
+#tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:var(--f4);text-align:left}
+#run.idle #tag{top:96px;width:36vw;font-size:var(--f5)}
+#run.idle #rule,#run.brk #brktx{left:var(--l);right:auto;top:148px;width:36vw;font-size:var(--f3);text-align:left}
 #skiphint{left:var(--l);right:auto;bottom:24px;text-align:left}
 #more15{left:auto;right:var(--r);margin:0;bottom:24px}
 /* the sides and corners are where you look or tap here, so Pause stays in the middle */
@@ -31,7 +31,7 @@
 #yours .empty{margin-top:0}
 #prog:not(:has(>.empty)){display:grid;grid-template-columns:34% 1fr;column-gap:24px;align-content:start}
 #prog>#trend,#prog>#side,#prog>#five{grid-column:2;grid-row:1/span 6;height:calc(100dvh - 160px);min-height:0;margin:0;width:100%}
-#prog .hero{margin-top:0}#prog .go{margin-top:12px}#prog .hero{font-size:56px}#prog .hero.t{font-size:28px}
+#prog .hero{margin-top:0}#prog .go{margin-top:12px}#prog .hero{font-size:var(--f6)}#prog .hero.t{font-size:var(--f4)}
 .rate{grid-template-columns:repeat(4,1fr)}
 #sumbody:has(.radar){display:grid;grid-template-columns:1fr 46%;gap:12px 24px;align-content:center}#sumbody>.radar{grid-column:2;grid-row:1/span 5;width:min(100%,80dvh);justify-self:center}
 }

@@ -1,49 +1,54 @@
 /* WHITE PAGE, ONE ORANGE (Jan 2027). Each phone's own font. One screen per thing.
    RULES: orange only on the main button, a switch that is on, and the latest result. A slider handle is never orange. Greys lean warm. No hairlines between rows, no cards.
    Buttons are blocks that press down, toggles and sliders are a cone on a line, icons are Phosphor bold.
-   36 between groups, 10 to 16 inside. Cues are instant: they never animate. Touched things move on springs. */
+   SIZES: text is one of --f1 to --f7, corners one of --r1 to --r4 or round, times one of --t1 press, --t2 change, --t3 move, --t4 sheet.
+   Space is 4, 8, 12, 16, 20, 24 or 36: 36 between groups, 8 to 16 inside. Only the running screens have sizes of their own, as they are read from across a room.
+   Cues are instant: they never animate. Touched things move on springs. */
 :root{--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;color-scheme:light dark;
 --bg:light-dark(#fff,#1b1512);--ink:light-dark(#1f1814,#f6efe8);--mute:light-dark(#6a5f57,#b5a89d);--off:light-dark(#857a70,#8d8075);--line:light-dark(#ddd4cc,#4a3e36);--soft:light-dark(#f4f0ec,#2b221d);--edge:light-dark(#d5cbc2,#100b09);
 --acc:light-dark(#cf4506,#ff8a4c);--accd:light-dark(#8f2d00,#b04f1c);--onacc:light-dark(#fff,#1b1512);
---out:cubic-bezier(.23,1,.32,1);--side:20px;--w:520px}
+--out:cubic-bezier(.23,1,.32,1);--side:20px;--w:520px;
+--f1:14px;--f2:17px;--f3:20px;--f4:28px;--f5:38px;--f6:56px;--f7:72px;
+--r1:8px;--r2:12px;--r3:16px;--r4:22px;
+--t1:.09s;--t2:.2s;--t3:.35s;--t4:.42s}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--f2)/1.4 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip}
 button{font:inherit;font-variant-numeric:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-h1,h2,p{margin:0}h1,h2{font-weight:600;font-size:28px;line-height:1.15;letter-spacing:-.015em}
-.mute{color:var(--mute)}.small{font-size:14px}
+h1,h2,p{margin:0}h1,h2{font-weight:600;font-size:var(--f4);line-height:1.15;letter-spacing:-.015em}
+.mute{color:var(--mute)}.small{font-size:var(--f1)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ph{width:26px;height:26px;fill:currentColor;flex:none;display:block}
 .need button{text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
 /* buttons: a block you press down. One orange one per screen. */
-.go,.key{--h:5px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin-bottom:6px;padding:0 20px;border-radius:16px;font-size:19px;font-weight:700;line-height:1.15;background:var(--acc);color:var(--onacc);box-shadow:0 6px 0 var(--accd);transition:transform .09s ease-out,box-shadow .09s ease-out}
-.key{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 var(--edge);font-weight:600;font-size:17px}
+.go,.key{--h:5px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-bottom:8px;padding:0 20px;border-radius:var(--r3);font-size:var(--f3);font-weight:700;line-height:1.15;background:var(--acc);color:var(--onacc);box-shadow:0 6px 0 var(--accd);transition:transform var(--t1) ease-out,box-shadow var(--t1) ease-out}
+.key{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 var(--edge);font-weight:600;font-size:var(--f2)}
 .go:active,.go.dn{transform:translateY(5px);box-shadow:0 1px 0 var(--accd)}.key:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
 .key[aria-pressed=true],.key[aria-checked=true]{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);background:var(--ink);color:var(--bg)}
 .go:disabled,.key:disabled{background:var(--soft);color:var(--off);box-shadow:0 1px 0 var(--edge);transform:translateY(4px);cursor:default}
-.icbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;transition:scale .14s var(--out)}.icbtn:active{scale:.88}
+.icbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r2);transition:scale var(--t1) var(--out)}.icbtn:active{scale:.88}
 .icbtn.arm{background:var(--ink);color:var(--bg)}.icbtn:disabled{cursor:default}
 .two,.duo{display:flex;gap:12px}.two>*,.duo>*{flex:1}
 
 /* toggle and slider: the cone on the line is the handle */
 input.sw,input.rg{--hole:var(--bg);--c:var(--mute);appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;flex:none}
-input.sw{position:relative;width:62px;height:36px;border-radius:18px;background:var(--soft);box-shadow:inset 0 2px 3px #0002,inset 0 0 0 1.5px var(--line);transition:background .18s}
-input.sw::before{content:'';position:absolute;width:30px;height:30px;top:3px;left:3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--hole) 0 19%,color-mix(in srgb,var(--c),#000 42%) 21% 27%,color-mix(in srgb,var(--c),#fff 32%) 31% 37%,var(--c) 48% 84%,color-mix(in srgb,var(--c),#000 18%) 100%);box-shadow:0 2px 4px #0005;transition:transform .22s cubic-bezier(.3,1.25,.5,1)}
+input.sw{position:relative;width:62px;height:36px;border-radius:18px;background:var(--soft);box-shadow:inset 0 2px 3px #0002,inset 0 0 0 1.5px var(--line);transition:background var(--t2)}
+input.sw::before{content:'';position:absolute;width:30px;height:30px;top:3px;left:3px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--hole) 0 19%,color-mix(in srgb,var(--c),#000 42%) 21% 27%,color-mix(in srgb,var(--c),#fff 32%) 31% 37%,var(--c) 48% 84%,color-mix(in srgb,var(--c),#000 18%) 100%);box-shadow:0 2px 4px #0005;transition:transform var(--t2) cubic-bezier(.3,1.25,.5,1)}
 input.sw:checked{--c:var(--acc);--hole:var(--ink);background:var(--ink);box-shadow:none}input.sw:checked::before{transform:translateX(26px)}
 input.rg{display:block;width:100%;height:44px;touch-action:pan-y;background:linear-gradient(var(--ink),var(--ink)) 18px 50%/calc((100% - 36px)*var(--p)) 4px no-repeat,linear-gradient(90deg,var(--mute) 2px,transparent 0) 17px 50%/calc((100% - 36px)/(var(--n) - 1)) 14px repeat-x,linear-gradient(var(--line),var(--line)) 18px 50%/calc(100% - 36px) 4px no-repeat}
 input.rg.many{background:linear-gradient(var(--ink),var(--ink)) 18px 50%/calc((100% - 36px)*var(--p)) 4px no-repeat,linear-gradient(var(--line),var(--line)) 18px 50%/calc(100% - 36px) 4px no-repeat}
 input.rg::-webkit-slider-runnable-track{height:44px}
-input.rg::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:4px;border-radius:50%;background:radial-gradient(circle,var(--hole) 0 17%,color-mix(in srgb,var(--c),#000 42%) 19% 25%,color-mix(in srgb,var(--c),#fff 32%) 29% 36%,var(--c) 47% 84%,color-mix(in srgb,var(--c),#000 18%) 100%);box-shadow:0 3px 6px -1px #0006;transition:scale .15s var(--out)}input.rg:active::-webkit-slider-thumb{scale:1.14}
+input.rg::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:4px;border-radius:50%;background:radial-gradient(circle,var(--hole) 0 17%,color-mix(in srgb,var(--c),#000 42%) 19% 25%,color-mix(in srgb,var(--c),#fff 32%) 29% 36%,var(--c) 47% 84%,color-mix(in srgb,var(--c),#000 18%) 100%);box-shadow:0 3px 6px -1px #0006;transition:scale var(--t2) var(--out)}input.rg:active::-webkit-slider-thumb{scale:1.14}
 input.rg::-moz-range-thumb{width:36px;height:36px;border:0;border-radius:50%;background:radial-gradient(circle,var(--hole) 0 17%,color-mix(in srgb,var(--c),#000 42%) 19% 25%,var(--c) 32%)}
-.rl{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-top:6px}.rl b{font-size:20px;font-weight:600}.rl input{grid-column:1/3}
+.rl{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-top:8px}.rl b{font-size:var(--f3);font-weight:600}.rl input{grid-column:1/3;width:calc(100% + 36px);margin:0 -18px}
 /* a choice between a few small pictures */
-.pk{display:flex;gap:10px;flex:none}.pk .key{width:auto;min-width:64px;min-height:46px;padding:0 12px;border-radius:12px;margin:0 0 5px;font-size:17px}
+.pk{display:flex;gap:12px;flex:none}.pk .key{width:auto;min-width:64px;min-height:46px;padding:0 12px;border-radius:var(--r2);margin:0 0 4px;font-size:var(--f2)}
 
 /* fields: 17px text, so iPhone does not zoom in */
 label.f{display:block;color:var(--mute);margin:12px 0 4px}
-input[type=text],input[type=search],textarea{display:block;width:100%;min-height:52px;padding:0;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:600 22px var(--font);appearance:none;outline:0}
-textarea{min-height:96px;padding:12px;border:2px solid var(--line);border-radius:12px;font:17px/1.4 var(--font)}textarea:focus{border-color:var(--ink)}
+input[type=text],input[type=search],textarea{display:block;width:100%;min-height:52px;padding:0;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:600 var(--f3) var(--font);appearance:none;outline:0}
+textarea{min-height:96px;padding:12px;border:2px solid var(--line);border-radius:var(--r2);font:var(--f2)/1.4 var(--font)}textarea:focus{border-color:var(--ink)}
 input::-webkit-search-cancel-button{display:none}input::placeholder{color:var(--off);font-weight:400}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}

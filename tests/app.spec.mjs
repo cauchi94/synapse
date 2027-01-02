@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {readdirSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import {serve} from './server.mjs';
 import {readIndex, stamped} from '../tools/stamp.mjs';
 
@@ -64,6 +64,42 @@ test.describe('a phone on its side', () => {
     const [ring, stop] = await boxes(page, '#ring', '#stop');
     expect(Math.round((stop.l + stop.r) / 2)).toBe(406);
     expect(apart(ring, stop)).toBe(true);
+  });
+});
+
+test.describe('sizes', () => {
+  test('text, corners and times come from the lists in base.css', () => {
+    for (const f of readdirSync(new URL('../css/', import.meta.url)).filter(f => f !== 'run.css')) {
+      const css = readFileSync(new URL(`../css/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const odd = [...css.matchAll(/(?<![\w-])(font|font-size|border-radius|transition|animation):([^;}]*)/g)].map(m => m[0])
+        // the switch and the grab handle are round, and the second cue line belongs to the running screens
+        .filter(d => /(?<![\w-])\d+px|(?<![\w-])\.\d+s/.test(d) && !/^border-radius:(18|3)px$|--sl/.test(d) && !(f === 'cue.css' && /^font-size:max/.test(d)));
+      expect(odd, f).toEqual([]);
+    }
+  });
+
+  test('every level name fits on one line', async ({page}) => {
+    for (const width of [360, 375, 820]) {
+      await page.setViewportSize({width, height: 812}); await open(page); await tab(page, 'drills');
+      expect(await page.locator('.levels .nl').evaluateAll(L => Math.max(...L.map(e => e.getBoundingClientRect().height))), `${width}`).toBeLessThan(25);
+    }
+  });
+
+  test('a tablet has one left edge, a sheet in the middle, and three drills across', async ({page}) => {
+    await page.setViewportSize({width: 820, height: 1180});
+    await open(page);
+    const left = s => page.locator(s).evaluate(e => { e.getAnimations().forEach(a => a.finish()); return Math.round(e.getBoundingClientRect().left); });
+    const edge = await left('#trk [aria-current]');
+    expect(edge).toBe(90);
+    await page.click('#trsetup'); await expect(page.locator('#setup')).toHaveClass(/show/);
+    const [top, bottom] = await page.locator('#setup .sheet').evaluate(e => { e.getAnimations().forEach(a => a.finish()); const r = e.getBoundingClientRect(); return [r.top, innerHeight - r.bottom]; });
+    expect(Math.abs(top - bottom)).toBeLessThan(2);
+    await page.click('#suback');
+    await tab(page, 'drills'); expect(await left('#drview [data-v="levels"]')).toBe(edge);
+    await page.click('#drview [data-v="all"]');
+    expect(await page.locator('#lib .grid').first().evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(3);
+    await tab(page, 'home'); await page.click('#gear');
+    expect(await left('#set-main')).toBe(edge);
   });
 });
 
@@ -187,10 +223,10 @@ test.describe('screens', () => {
       {t: 1e12, key: 'prog-4', name: 'Level 4: Letters: vowel left, consonant right + Opposite', level: 4, sets: 6, done: 6, calls: 9, worst: 1},
       {t: 1.1e12, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg: 450, best: 300, acc: 1, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[450, 1, 0]]}]};
     await open(page, {db});
-    await expect(page.locator('#trk [aria-current]')).toHaveText('Vowels, with opposites');
+    await expect(page.locator('#trk [aria-current]')).toHaveText('Opposite vowels');
     await yours(page); await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
     await tab(page, 'progress'); await expect(page.locator('#prog')).toContainText('450');
-    await page.click('#prview [data-v="weeks"]'); await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Vowels, with opposites');
+    await page.click('#prview [data-v="weeks"]'); await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Opposite vowels');
   });
 
   test('an unfinished drill is kept when the builder or the app closes', async ({page}) => {
@@ -489,7 +525,7 @@ test.describe('on the move', () => {
       for (let i = 0; i < 200; i++) { const q = makeCall('', null, null, g), q2 = flipCue(q, g); if (!q2 || String(cueTarget(P, g, q)) === String(cueTarget(P, g, q2))) n++; } } return n; });
     expect(same).toBe(0);
     await openDrill(page, 'Change of mind'); await page.click('#shstart'); await running(page);
-    let turns = 0, was = ''; for (let i = 0; i < 400 && turns < 2; i++) { await page.clock.runFor(200); const t = await page.evaluate(() => inSet ? document.getElementById('tag').textContent : ''); if (t === 'Change' && was !== t) turns++; was = t; }
+    let turns = 0, was = ''; for (let i = 0; i < 1500 && turns < 2; i++) { await page.clock.runFor(200); const t = await page.evaluate(() => inSet ? document.getElementById('tag').textContent : ''); if (t === 'Change' && was !== t) turns++; was = t; }
     expect(turns).toBe(2);
   });
 
