@@ -25,7 +25,7 @@ function slowSet(n,end){const meta=`Set ${n} of ${cfg.sets}`,cycle=(cfg.step*2+(
     const key=bag.splice(Math.floor(Math.random()*bag.length),1)[0];let c;do{c=makeCall('')}while(c.key!==key);
     calls++;show(c);$('meta').textContent=meta;$('tag').textContent='';beep(880,.09);say(c.speak);later(cfg.stay?()=>hold(cfg.stay):back,cfg.step*1000)};
   const hold=s=>{if(!running)return;if(s<=0)return back();if(s===cfg.stay)say('Hold');sub(`Hold ${s}`);later(()=>hold(s-1),1000)};
-  const back=()=>{if(!running)return;const t=cfg.sit?'DOWN':'BACK';clearCall();paint();$('word').textContent=t;fit($('word'),t,.7);beep(560,.12);
+  const back=()=>{if(!running)return;const t=cfg.sit?'DOWN':'BACK';clearCall();paint();write(t);beep(560,.12);
     say(cfg.sit?'And down':seated(cfg)?'Foot back':'Step back');later(next,cfg.step*1000+Math.random()*2000)};
   resumeCue=next;beep(990,.25);later(next,1000)}
 

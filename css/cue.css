@@ -1,16 +1,15 @@
 /* a cue drawn small: posters in lists, and the card that gives the cue while a drill acts itself out */
-.cue{container-type:size;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:var(--r2);font-weight:800;line-height:1;letter-spacing:-.01em;text-transform:uppercase;color:#1f1814;white-space:nowrap}
+.cue{container-type:size;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:var(--r2);font-family:var(--head);font-weight:700;line-height:1;text-transform:uppercase;color:#1f1814;white-space:nowrap;--sb:light-dark(#f4f0ec,#e9e2da);--edge-ink:#1f1814}
 .cue.w{background:light-dark(#f4f0ec,#e9e2da)}.cue svg{display:block;width:min(56cqw,74cqh);height:min(56cqw,74cqh)}
+.cue svg.sg{width:84cqw;height:66cqh}.cue u svg.sg{width:100%;height:60cqh;max-width:84cqw}
+.cue svg.limbs{width:min(84cqw,88cqh);height:min(84cqw,88cqh)}
 .cue small{position:absolute;top:7%;left:0;right:0;text-align:center;font-size:min(13cqw,16cqh)}.cue small+svg{margin-top:12cqh;width:min(48cqw,62cqh);height:min(48cqw,62cqh)}
-.cue.str{--w:light-dark(#fff,#e9e2da);background:repeating-linear-gradient(135deg,#1a1a1a 0 10%,var(--w) 10% 20%)}
-.cue.str b{display:grid;place-items:center;height:min(72cqw,78cqh);aspect-ratio:1;border-radius:50%;background:#1a1a1a;color:#fff;box-shadow:0 0 0 max(2px,3cqmin) var(--w);font-size:min(22cqw,25cqh)}
-.cue .up{display:grid;place-items:center;margin-bottom:20cqh}.cue .sb{position:absolute;left:0;right:0;bottom:8%;text-align:center}
+.cue.hd{background:light-dark(#1f1814,#f6efe8);color:light-dark(#fff,#1f1814)}
+.cue.hd b{display:grid;place-items:center;width:82cqw;height:72cqh;border-radius:20cqmin;box-shadow:inset 0 0 0 max(2px,5cqmin) currentColor}.cue.hd svg.sg{width:60cqw;height:44cqh}
+.cue .up{display:grid;place-items:center;margin-bottom:20cqh}.cue .up>svg:not(.sg){width:min(44cqw,50cqh);height:min(44cqw,50cqh)}.cue .sb{position:absolute;left:0;right:0;bottom:8%;text-align:center}
 .cue u{display:grid;place-items:center;text-decoration:none;min-height:0}.cue.ban{background:light-dark(#f4f0ec,#e9e2da);grid-auto-flow:column;grid-auto-columns:1fr;place-items:stretch}.cue.ban u{font-size:min(30cqw,54cqh)}.cue.ban svg{width:min(22cqw,44cqh);height:min(22cqw,44cqh)}
 .cue.quad{background:light-dark(#f4f0ec,#e9e2da);grid-template:1fr 1fr/1fr 1fr;place-items:stretch}.cue.quad u{font-size:min(30cqw,36cqh)}.cue.quad svg{width:min(26cqw,32cqh);height:min(26cqw,32cqh)}
 .cue .dot{width:10cqmin;height:10cqmin;border-radius:50%;background:#1f1814}.cue .edge{position:absolute;width:30cqmin;height:30cqmin;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center}.cue .edge svg{width:100%;height:100%}
-/* hollow = go the other way; lowc = a pale word on a pale page gets a dark edge */
-.hollow{color:transparent!important;-webkit-text-stroke:5px var(--hc)}.cue .hollow{-webkit-text-stroke-width:max(1.5px,2.6cqmin)}#chip.hollow{-webkit-text-stroke-width:3px}
-.lowc{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}.cue .lowc{-webkit-text-stroke:max(1.5px,2.4cqmin) #1f1814}.hollow.lowc{-webkit-text-stroke:5px var(--ink)}
 .stage{display:block;position:relative;margin:0 calc(-1*var(--side));width:calc(100% + 2*var(--side))}.stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .card{position:absolute;right:20px;top:0;width:min(84px,14dvh);height:min(84px,14dvh);border-radius:var(--r2);pointer-events:none;box-shadow:0 6px 18px -6px #0005;z-index:1}
 .stage.big .card{left:50%;right:auto;translate:-50% 0;width:min(128px,18dvh);height:min(128px,18dvh);border-radius:var(--r3);top:8px}

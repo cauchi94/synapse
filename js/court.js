@@ -28,7 +28,7 @@ const CONE=[[1,0],[1,.03],[.955,.065],[.88,.12],[.79,.2],[.71,.3],[.635,.405],[.
   SIDES=56,TURN=[...Array(SIDES+1)].map((_,i)=>[Math.cos(i*2*Math.PI/SIDES),Math.sin(i*2*Math.PI/SIDES)]),
   LIGHT=(v=>{const l=Math.hypot(...v);return v.map(a=>a/l)})([-.55,.25,.9]),
   EYE=3.3,HOME_PITCH=.86,TOP_PITCH=1.5;
-const COURT_FONT="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif";
+const COURT_FONT="'Stack Sans Notch',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif";
 
 class Court{
   /* centre: 'puck' (the Start button), 'ball' (you) or none; maxw = widest the court is drawn for; feet = a ring under every place */
@@ -39,7 +39,9 @@ class Court{
     this.txt='';this.arc=null;this.arcEvery=0;this.measure=false;this.off=false;courts.push(this);
     new ResizeObserver(()=>this.size()).observe(cv);this.size()}
   size(){const d=Math.min(2.5,devicePixelRatio||1),w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h)return;
-    this.w=w;this.h=h;this.cv.width=w*d;this.cv.height=h*d;this.d=d;this.draw();this.wake()}
+    this.w=w;this.h=h;this.cv.width=w*d;this.cv.height=h*d;this.d=d;this.refit();this.draw();this.wake()}
+  /* fit = how far the widest place is: the court follows when its picture gets lower or higher */
+  refit(){if(this.fit)this.scale.to(Math.min(1,.86/this.fit,this.h/265))}
   /* P = places: {x,y, rgb = its cone's colour or null, arrow = a direction rather than a cone, label, hot = its label in orange, gone = only its foot shows}. drop: the cones fall in. */
   lay(P,drop){const still=calm();
     while(this.slots.length<P.length){const p=P[this.slots.length];this.slots.push({x:new Spring(p.x,110,.82),y:new Spring(p.y,110,.82),z:new Spring(still?0:1.6,150,.55),s:new Spring(p.gone?0:1,160),col:null,wait:0})}
@@ -51,10 +53,11 @@ class Court{
   clear(){this.slots=[]}
   wake(){if(!this.on){this.on=true;this.last=0;requestAnimationFrame(t=>this.tick(t))}}
   tick(t){if(!this.cv.clientWidth||!this.w){this.on=false;return}
-    const h=this.last?Math.min(.032,(t-this.last)/1000):.016;this.last=t;
+    const raw=this.last?(t-this.last)/1000:.016,h=Math.min(.032,raw);this.last=t;
     for(let s=0;s<4;s++){this.springs.forEach(a=>a.step(h/4));
       this.slots.forEach(c=>{if(c.wait>0){c.wait-=h/4;return}for(const a of[c.x,c.y,c.z,c.s])a.step(h/4);if(c.z.x<0){c.z.x=0;c.z.v*=-.32}})}
-    let busy=this.springs.some(a=>!a.rest);
+    if(this.man){if(this.man.busy)FIG.pace(raw);this.man.step(h)}
+    let busy=this.springs.some(a=>!a.rest)||!!(this.man&&this.man.busy);
     this.slots.forEach(c=>{if(c.to&&c.col)c.col=c.col.map((v,i)=>v+(c.to[i]-v)*(calm()?1:Math.min(1,h*9)));
       if(c.wait>0||![c.x,c.y,c.z,c.s].every(a=>a.rest)||(c.to&&c.col&&c.to.some((v,i)=>Math.abs(v-c.col[i])>.6)))busy=true});
     this.draw();
@@ -70,7 +73,7 @@ class Court{
     this.f=Math.min(this.w,this.maxw)*.415*this.scale.x;this.oy=this.h*this.cy.x;
     g.setTransform(this.d,0,0,this.d,0,0);g.clearRect(0,0,this.w,this.h);this.lines();
     const c=Math.cos(this.yaw.x),s=Math.sin(this.yaw.x),k=this.far.x,at=(x,y)=>({X:x*c-y*s,Y:x*s+y*c});
-    const you={...at(this.youX.x,this.youY.x),you:true},L=this.slots.filter(o=>o.s.x>.01||o.gone).map(o=>({o,...at(o.x.x*k,o.y.x*k)}));
+    const m=this.man,you={...(m?at(m.x,m.y):at(this.youX.x,this.youY.x)),you:true},L=this.slots.filter(o=>o.s.x>.01||o.gone).map(o=>({o,...at(o.x.x*k,o.y.x*k)}));
     if(this.measure&&L.length)this.ruler(L);
     L.forEach(p=>{if(p.o.arrow)this.arrow(p);else if(this.feet||!p.o.col)this.foot(p)});
     L.forEach(p=>{if(p.o.label&&p.o.arrow)this.label(p,p.o.label,T.ink,.2)});
@@ -78,10 +81,10 @@ class Court{
     stand.forEach(p=>this.shadow(p.X,p.Y,R*p.o.s.x,p.o.z.x));
     if(this.centre)stand.push(you);
     stand.sort((a,b)=>(b.you&&this.centre==='puck'?0:b.Y)-(a.you&&this.centre==='puck'?0:a.Y));
-    stand.forEach(p=>p.you?(this.centre==='puck'?this.puck():this.ball(p)):this.cone(p.X,p.Y,R*p.o.s.x,p.o));
+    stand.forEach(p=>p.you?(this.centre==='puck'?this.puck():m&&FIG.ok?FIG.draw(this):this.ball(p)):this.cone(p.X,p.Y,R*p.o.s.x,p.o));
     L.forEach(p=>{if(p.o.label&&!p.o.arrow)this.label(p,p.o.label,p.o.hot?T.acc:T.ink,-.3,p.o.hot)})}
   /* the floor's lines fade into the distance */
-  lines(){const g=this.g,T=theme,top=this.world(0,1.7,0)[1],bot=Math.max(this.oy+1,this.world(0,-1.3,0)[1]),gr=g.createLinearGradient(0,top,0,bot),ln=a=>`rgba(${T.line},${a})`;
+  lines(){const g=this.g,T=theme,top=this.flat(0,1.7,0)[1],bot=Math.max(this.oy+1,this.flat(0,-1.3,0)[1]),gr=g.createLinearGradient(0,top,0,bot),ln=a=>`rgba(${T.line},${a})`;
     gr.addColorStop(0,ln(0));gr.addColorStop(.3,ln(1));gr.addColorStop(.72,ln(1));gr.addColorStop(1,ln(0));g.strokeStyle=gr;g.lineWidth=2;g.lineJoin='round';
     const run=p=>{g.beginPath();p.forEach((a,i)=>{const b=this.world(a[0],a[1],0);i?g.lineTo(b[0],b[1]):g.moveTo(b[0],b[1])});g.stroke()};
     run([[-1.35,-1.6],[-1.35,1.6],[1.35,1.6],[1.35,-1.6],[-1.35,-1.6]]);run([[-1.35,0],[1.35,0]]);this.path(this.disc(0,0,.6,0));g.stroke();
@@ -127,15 +130,17 @@ class Court{
     t.addColorStop(0,rgbCss(A.map(v=>Math.min(255,v*1.06+8))));t.addColorStop(1,rgbCss(A));g.fillStyle=rgbCss(A.map(v=>v+(255-v)*.3));g.fill();this.path(this.disc(0,0,r*.955,h));g.fillStyle=t;g.fill();
     g.save();g.translate(c[0],c[1]);g.scale(1,.35+.65*this.sp);g.fillStyle=g.strokeStyle=rgbCss(this.off?theme.ink:theme.onacc);g.lineCap=g.lineJoin='round';
     if(this.txt==='✓'){g.lineWidth=R*.13;g.beginPath();g.moveTo(-R*.34,R*.02);g.lineTo(-R*.08,R*.27);g.lineTo(R*.36,-R*.24);g.stroke()}
-    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>3?.64:this.txt.length>2?.78:1.15):R*.5}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
+    else if(this.txt){const num=/^\d/.test(this.txt);g.font=`${num?800:700} ${num?R*(this.txt.length>3?.56:this.txt.length>2?.68:this.txt.length>1?.96:1.1):R*.5}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(this.txt);
       g.fillText(this.txt,0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
     if(this.arc){g.lineWidth=R*.07;g.beginPath();g.arc(0,0,R*.86,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(this.arc(),0,1));g.stroke()}g.restore()}
-  /* you run to a place and stop just short of its cone; home() is the middle */
-  run(x,y){const k=this.far.x,l=Math.hypot(x,y),q=l?(l*k-.25)/l:0;this.youX.to(x*q);this.youY.to(y*q);this.wake()}
-  /* an exercise on the spot, and standing still where you are */
+  /* you run to a place and stop just short of its cone; home() is the middle. With a person (js/figure.js) instead of the ball, how = the move, and both give the seconds it takes. */
+  run(x,y,how){const k=this.far.x,l=Math.hypot(x,y),q=l?(l*k-.25)/l:0;if(this.man){const s=this.man.go(x*q,y*q,how);this.wake();return s}this.youX.to(x*q);this.youY.to(y*q);this.wake()}
+  /* something on the spot; gives the seconds it takes */
+  act(move,n,side){const s=this.man.act(move,n,side);this.wake();return s}
+  /* the ball's exercise on the spot, and standing still where you are */
   bob(){if(!calm()){this.youZ.v=5;this.wake()}}
-  stop(){this.youX.to(this.youX.x);this.youY.to(this.youY.x);this.wake()}
-  home(){this.youX.to(0);this.youY.to(0);this.wake()}
+  stop(){if(this.man)return void this.act('plant',1,1);this.youX.to(this.youX.x);this.youY.to(this.youY.x);this.wake()}
+  home(){if(this.man){const s=this.man.go(0,0,'sprint',this.front||0);this.wake();return s}this.youX.to(0);this.youY.to(0);this.wake()}
   /* a cone that is tapped hops */
   hop(px,py){const c=this.slots.find(o=>o.at&&o.s.x>.5&&Math.hypot(o.at[0]-px,o.at[1]-py)<34);if(c&&!calm()){c.z.v=3.4;this.wake()}return!!c}
 }

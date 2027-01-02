@@ -34,9 +34,9 @@ function openSes(x){se=x;disarmDel();$('sesname').value=x.name;renderSes();showP
 function closeSes(){if(se&&!se.items.length)db.sessions=db.sessions.filter(x=>x!==se);se=null;persist();hidePage('sess');redraw()}
 const nums=(a,x)=>[...new Set([...a,x])].sort((p,q)=>p-q);
 const setsOpt=(o,i)=>({k:'sets-'+i,title:'Sets',cur:String(o.c.sets),opts:nums([1,2,3,4,5,6],o.c.sets).map(n=>[String(n),String(n)])});
-const brkOpt=()=>({k:'brk',title:'Break between drills',cur:String(se.brk),opts:nums([15,30,45,60,90,120,180],se.brk).map(n=>[String(n),n+' s'])});
+const brkOpt=()=>({k:'brk',title:'Rest between drills',pic:ICON('rest'),cur:String(se.brk),opts:nums([15,30,45,60,90,120,180],se.brk).map(n=>[String(n),n+' s'])});
 function renderSes(){if(!se)return;se.items=se.items.filter(it=>itemDrill(it));const R=sesRuns(se),short=R.find(o=>needCones(o.c)>db.cones.length);
-  $('sesbody').innerHTML=R.map((o,i)=>{const n=esc(shortName(o.d));return`<div class="nrow sesrow">${poster(o.c).replace('class="cue','class="tile cue')}<span class="nl"><button data-nm="${i}" aria-label="${n}. Open">${n}</button>${o.d.kind==='timer'?`<small>${o.c.sets} set${o.c.sets>1?'s':''}, ${mins(timerSec(o.c))}</small>`:`<button class="sets" data-o="sets-${i}" aria-label="${n}: ${o.c.sets} sets. Change">${o.c.sets} set${o.c.sets>1?'s':''} of ${o.c.test?o.c.reps+' taps':o.c.work+' s'}</button>`}</span><button class="icbtn" data-up="${i}" aria-label="Move ${n} up"${i?'':' disabled'}>${ICON('up')}</button><button class="icbtn" data-rm="${i}" aria-label="Remove ${n}">${ICON('close')}</button></div>`}).join('')
+  $('sesbody').innerHTML=R.map((o,i)=>{const n=esc(shortName(o.d));return`<div class="nrow sesrow">${poster(o.c).replace('class="cue','class="tile cue')}<span class="nl"><button data-nm="${i}" aria-label="${n}. Open">${n}</button>${o.d.kind==='timer'?`<small>${parts([['sets',o.c.sets],['time',mins(timerSec(o.c))]])}</small>`:`<button class="sets" data-o="sets-${i}" aria-label="${n}: ${o.c.sets} sets. Change">${parts([['sets',o.c.sets],o.c.test?['taps',o.c.reps]:['work',o.c.work+' s']])}</button>`}</span><button class="icbtn" data-up="${i}" aria-label="Move ${n} up"${i?'':' disabled'}>${ICON('up')}</button><button class="icbtn" data-rm="${i}" aria-label="Remove ${n}">${ICON('minus')}</button></div>`}).join('')
     +(R.length<SMAX?row('id="sesadd"',`<span class="tile">${ICON('plus')}</span>`+nl('Add a drill'),''):'')+(R.length>1?optHtml([brkOpt()]):'')
     +(short?`<p class="need">${esc(`${shortName(short.d)} needs ${needCones(short.c)} cones, you have ${db.cones.length}.`)}</p>`:'');
   $('sesgo').disabled=!R.length||!!short;$('sesgo').textContent=R.length?`Start, ${sesMin(se,R)}`:'Start'}
@@ -51,7 +51,7 @@ $('sesname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()})
 $('sesback').onclick=closeSes;
 $('sesdel').onclick=()=>{if(!sesDelArm){sesDelArm=true;$('sesdel').classList.add('arm');$('sesdel').setAttribute('aria-label','Tap again to delete');setTimeout(disarmDel,3000);return}
   disarmDel();se.items=[];closeSes()};
-$('sesgo').onclick=()=>{const x=se;closeSes();tab('home');careful(sesRuns(x).map(o=>o.c),()=>launch(()=>runSession(x)))};
+$('sesgo').onclick=()=>{const x=se;closeSes();tab('home');{const C=sesRuns(x).map(o=>o.c);careful(C,()=>meetMoves(C,()=>launch(()=>runSession(x))))}};
 /* drill picker: a type, then its drills. Tap to add, as many as fit; the tick goes back to the session. */
 const PKG=()=>[...LIB.map(G=>({g:G.g,l:G.items.map(x=>libDrill(x,G))})),{g:'Levels',l:LEVELS.map((_,i)=>levelDrill(i+1))},{g:'Tap tests',l:TESTS.map(testDrill)},...(db.saved.length?[{g:'Saved',l:db.saved.map(savedDrill)}]:[]),...(db.timers.length?[{g:'Timers',l:db.timers.map(timerDrill)}]:[])];
 function renderPick(){const G=PKG(),g=pkg==null?null:G[pkg],full=se.items.length>=SMAX;

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Synapse</title>
-<link rel="icon" type="image/svg+xml" href="synapse-app-icon.svg">
-<link rel="apple-touch-icon" href="synapse-icon-180.png">
+<link rel="icon" type="image/svg+xml" href="synapse-app-icon.svg?v=2">
+<link rel="apple-touch-icon" href="synapse-icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,16 +14,20 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1512">
 <meta name="claude:search" content="Synapse: reaction and agility training app for the phone: coloured cones, arrows, numbers, letters, maths and sequence cues called out loud for footwork drills, a 10-level progression ladder, a drill builder, a tap test that measures reaction time and accuracy, session summaries and progress charts. Similar to reaction light and cognitive agility training apps.">
-<link rel="stylesheet" href="css/base.css?v=994dc7cb">
-<link rel="stylesheet" href="css/shell.css?v=e3d3303d">
-<link rel="stylesheet" href="css/cue.css?v=f5fe1854">
-<link rel="stylesheet" href="css/home.css?v=ddc7ceb9">
-<link rel="stylesheet" href="css/drills.css?v=455ea0d2">
-<link rel="stylesheet" href="css/progress.css?v=0baf3a67">
+<link rel="voice" id="voicefile" href="voice/calls.bin?v=bb005dd1">
+<link rel="preload" href="fonts/stack-sans-notch.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/stack-sans-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css?v=2e1dfe5e">
+<link rel="stylesheet" href="css/shell.css?v=d3e9f2dc">
+<link rel="stylesheet" href="css/cue.css?v=4a275c4a">
+<link rel="stylesheet" href="css/home.css?v=4825eaac">
+<link rel="stylesheet" href="css/drills.css?v=80a6adfb">
+<link rel="stylesheet" href="css/progress.css?v=a48c508a">
 <link rel="stylesheet" href="css/settings.css?v=7d082596">
-<link rel="stylesheet" href="css/run.css?v=89dfb30a">
-<link rel="stylesheet" href="css/landscape.css?v=9406285b">
-<link rel="stylesheet" href="css/tablet.css?v=db188d9d">
+<link rel="stylesheet" href="css/run.css?v=9de6e196">
+<link rel="stylesheet" href="css/welcome.css?v=026cf0ab">
+<link rel="stylesheet" href="css/landscape.css?v=9ff8e412">
+<link rel="stylesheet" href="css/tablet.css?v=6bc8ef97">
 </head>
 <body>
 <!-- icons: Phosphor (MIT), see README -->
@@ -48,34 +52,50 @@
   <symbol id="i-right" viewBox="0 0 256 256"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"/></symbol>
   <symbol id="i-down" viewBox="0 0 256 256"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></symbol>
-  <symbol id="i-chair" viewBox="0 0 256 256"><path d="M220,78.53V72a44.05,44.05,0,0,0-44-44H80A44.05,44.05,0,0,0,36,72v6.53a52,52,0,0,0,0,99V200a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V177.51a52,52,0,0,0,0-99ZM80,52h96a20,20,0,0,1,20,20v4.62A52.09,52.09,0,0,0,152.17,124H103.83A52.09,52.09,0,0,0,60,76.62V72A20,20,0,0,1,80,52ZM206.81,155.86A12,12,0,0,0,196,167.8V196H60V167.8a12,12,0,0,0-10.81-11.94A28,28,0,1,1,80,128v36a12,12,0,0,0,24,0V148h48v16a12,12,0,0,0,24,0V128a28,28,0,1,1,30.81,27.86Z"/></symbol>
-  <symbol id="i-stand" viewBox="0 0 256 256"><path d="M128,84A36,36,0,1,0,92,48,36,36,0,0,0,128,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,128,36ZM234.29,138.17a12,12,0,0,1-16.47,4.12c-.32-.19-32.37-18.92-77.82-21.88v27L201,216A12,12,0,1,1,183,232l-55-61.91L73,232A12,12,0,1,1,55,216l61-68.59v-27c-45.72,2.95-77.48,21.68-77.82,21.89a12,12,0,1,1-12.35-20.58C27.58,120.66,69.35,96,128,96s100.42,24.66,102.17,25.71A12,12,0,0,1,234.29,138.17Z"/></symbol>
-  <symbol id="i-steady" viewBox="0 0 256 256"><path d="M128,84A36,36,0,1,0,92,48,36,36,0,0,0,128,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,128,36Zm100,72a12,12,0,0,1-12,12H140v16.09L188.73,157A12,12,0,0,1,196,168v48a12,12,0,0,1-24,0V175.91l-41.67-17.86L56,224.92A12,12,0,0,1,40,207.08l76-68.42V120H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,108Z"/></symbol>
   <symbol id="i-run" viewBox="0 0 256 256"><path d="M152,92a36,36,0,1,0-36-36A36,36,0,0,0,152,92Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,152,44Zm76,93.4a12,12,0,0,1-7,10.91,66,66,0,0,1-21.47,3.78c-14,0-34.25-3.82-59.77-19a177,177,0,0,1-10.27,21C153.12,162.83,188,183.8,188,232a12,12,0,0,1-24,0c0-18.69-6.95-33.06-21.26-43.94-9.16-7-19.55-11-27.43-13.34-.81,1-1.64,2-2.5,2.95-20,22.87-44.82,34.76-72.25,34.76a97.33,97.33,0,0,1-9.75-.49,12,12,0,1,1,2.39-23.88c52.3,5.22,77.48-45.92,85.79-67.75C84.8,102.46,63.74,118.78,63.51,119a12,12,0,0,1-15-18.72C50.08,99,88,69.44,142.75,106.62c43.1,29.31,68.1,19.92,68.5,19.76a12,12,0,0,1,16.75,11Z"/></symbol>
   <symbol id="i-tap" viewBox="0 0 256 256"><path d="M228,156v36c0,13.85-1.63,26.52-4.58,35.68a12,12,0,1,1-22.84-7.36c2.14-6.65,3.42-17.24,3.42-28.32V156a8,8,0,0,0-16,0v4a12,12,0,0,1-24,0V140a8,8,0,0,0-16,0v12a12,12,0,0,1-24,0V84a8,8,0,0,0-16,0V192a12,12,0,0,1-22.18,6.34l-18.68-30-.21-.34A8,8,0,0,0,53,175.92L78.27,217.8a12,12,0,0,1-20.56,12.39l-25.31-42-.12-.2A32,32,0,0,1,84,150.83V84a32,32,0,0,1,64,0v25a32,32,0,0,1,36.78,17A32,32,0,0,1,228,156ZM56,96A12,12,0,0,0,68,84a48,48,0,0,1,96,0,12,12,0,0,0,24,0A72,72,0,0,0,44,84,12,12,0,0,0,56,96Z"/></symbol>
   <symbol id="i-up" viewBox="0 0 256 256"><path d="M208.49,120.49a12,12,0,0,1-17,0L140,69V216a12,12,0,0,1-24,0V69L64.49,120.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0l72,72A12,12,0,0,1,208.49,120.49Z"/></symbol>
   <symbol id="i-warn" viewBox="0 0 256 256"><path d="M240.26,186.1,152.81,34.23h0a28.74,28.74,0,0,0-49.62,0L15.74,186.1a27.45,27.45,0,0,0,0,27.71A28.31,28.31,0,0,0,40.55,228h174.9a28.31,28.31,0,0,0,24.79-14.19A27.45,27.45,0,0,0,240.26,186.1Zm-20.8,15.7a4.46,4.46,0,0,1-4,2.2H40.55a4.46,4.46,0,0,1-4-2.2,3.56,3.56,0,0,1,0-3.73L124,46.2a4.77,4.77,0,0,1,8,0l87.44,151.87A3.56,3.56,0,0,1,219.46,201.8ZM116,136V104a12,12,0,0,1,24,0v32a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,176Z"/></symbol>
   <symbol id="i-offline" viewBox="0 0 256 256"><path d="M160,36A92.09,92.09,0,0,0,79,84.36,68,68,0,1,0,72,220h88a92,92,0,0,0,0-184Zm0,160H72a44,44,0,0,1-1.82-88A91.86,91.86,0,0,0,68,128a12,12,0,0,0,24,0,68,68,0,1,1,68,68Zm40.49-92.49a12,12,0,0,1,0,17l-48,48a12,12,0,0,1-17,0l-24-24a12,12,0,1,1,17-17L144,143l39.51-39.52A12,12,0,0,1,200.49,103.51Z"/></symbol>
+  <symbol id="i-sets" viewBox="0 0 256 256"><path d="M234.36,170A12,12,0,0,1,230,186.37l-96,56a12,12,0,0,1-12.1,0l-96-56a12,12,0,0,1,12.09-20.74l90,52.48L218,165.63A12,12,0,0,1,234.36,170ZM218,117.63,128,170.11,38.05,117.63A12,12,0,0,0,26,138.37l96,56a12,12,0,0,0,12.1,0l96-56A12,12,0,0,0,218,117.63ZM20,80a12,12,0,0,1,6-10.37l96-56a12.06,12.06,0,0,1,12.1,0l96,56a12,12,0,0,1,0,20.74l-96,56a12,12,0,0,1-12.1,0l-96-56A12,12,0,0,1,20,80Zm35.82,0L128,122.11,200.18,80,128,37.89Z"/></symbol>
+  <symbol id="i-rounds" viewBox="0 0 256 256"><path d="M20,128A76.08,76.08,0,0,1,96,52h99l-3.52-3.51a12,12,0,1,1,17-17l24,24a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L195,76H96a52.06,52.06,0,0,0-52,52,12,12,0,0,1-24,0Zm204-12a12,12,0,0,0-12,12,52.06,52.06,0,0,1-52,52H61l3.52-3.51a12,12,0,1,0-17-17l-24,24a12,12,0,0,0,0,17l24,24a12,12,0,1,0,17-17L61,204h99a76.08,76.08,0,0,0,76-76A12,12,0,0,0,224,116Z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 256 256"><path d="M219.71,117.38a12,12,0,0,0-7.25-8.52L161.28,88.39l10.59-70.61a12,12,0,0,0-20.64-10l-112,120a12,12,0,0,0,4.31,19.33l51.18,20.47L84.13,238.22a12,12,0,0,0,20.64,10l112-120A12,12,0,0,0,219.71,117.38ZM113.6,203.55l6.27-41.77a12,12,0,0,0-7.41-12.92L68.74,131.37,142.4,52.45l-6.27,41.77a12,12,0,0,0,7.41,12.92l43.72,17.49Z"/></symbol>
+  <symbol id="i-rest" viewBox="0 0 256 256"><path d="M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z"/></symbol>
+  <symbol id="i-reps" viewBox="0 0 256 256"><path d="M120.49,167.51a12,12,0,0,1,0,17l-32,32a12,12,0,0,1-17,0l-32-32a12,12,0,1,1,17-17L68,179V48a12,12,0,0,1,24,0V179l11.51-11.52A12,12,0,0,1,120.49,167.51Zm96-96-32-32a12,12,0,0,0-17,0l-32,32a12,12,0,0,0,17,17L164,77V208a12,12,0,0,0,24,0V77l11.51,11.52a12,12,0,0,0,17-17Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z"/></symbol>
+  <symbol id="i-warmup" viewBox="0 0 256 256"><path d="M177.62,159.6a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2ZM220,144a92,92,0,0,1-184,0c0-28.81,11.27-58.18,33.48-87.28a12,12,0,0,1,17.9-1.33L107.07,74.5,127,19.89a12,12,0,0,1,18.94-5.12C168.2,33.25,220,82.85,220,144Zm-24,0c0-41.71-30.61-78.39-52.52-99.29l-20.21,55.4a12,12,0,0,1-19.63,4.5L80.71,82.36C67,103.38,60,124.06,60,144a68,68,0,0,0,136,0Z"/></symbol>
+  <symbol id="i-cooldown" viewBox="0 0 256 256"><path d="M227.65,149.14a12,12,0,0,1-8.79,14.51l-20.67,5.08,5.4,20.16a12,12,0,0,1-23.18,6.22l-7.29-27.2L140,148.78V187l20.48,20.48a12,12,0,0,1-17,17L128,209l-15.51,15.52a12,12,0,0,1-17-17L116,187V148.78L82.88,167.91l-7.29,27.2a12,12,0,0,1-23.18-6.22l5.4-20.16-20.67-5.08a12,12,0,1,1,5.72-23.3l27.89,6.85L104,128,70.75,108.8l-27.89,6.85A11.8,11.8,0,0,1,40,116a12,12,0,0,1-2.85-23.65l20.67-5.08-5.4-20.16a12,12,0,0,1,23.18-6.22l7.29,27.2L116,107.21V69L95.52,48.48a12,12,0,0,1,17-17L128,47l15.51-15.52a12,12,0,1,1,17,17L140,69v38.24l33.12-19.12,7.29-27.2a12,12,0,0,1,23.18,6.22l-5.4,20.16,20.67,5.08A12,12,0,0,1,216,116a11.8,11.8,0,0,1-2.87-.35l-27.89-6.85L152,128l33.25,19.2,27.89-6.85A12,12,0,0,1,227.65,149.14Z"/></symbol>
+  <symbol id="i-gapmin" viewBox="0 0 256 256"><path d="M140,40V216a12,12,0,0,1-24,0V40a12,12,0,0,1,24,0ZM64.49,87.51a12,12,0,0,0-17,17L59,116H16a12,12,0,0,0,0,24H59L47.51,151.51a12,12,0,0,0,17,17l32-32a12,12,0,0,0,0-17ZM240,116H197l11.52-11.51a12,12,0,0,0-17-17l-32,32a12,12,0,0,0,0,17l32,32a12,12,0,0,0,17-17L197,140h43a12,12,0,0,0,0-24Z"/></symbol>
+  <symbol id="i-gapmax" viewBox="0 0 256 256"><path d="M140,40V216a12,12,0,0,1-24,0V40a12,12,0,0,1,24,0ZM88,116H45l11.52-11.51a12,12,0,0,0-17-17l-32,32a12,12,0,0,0,0,17l32,32a12,12,0,0,0,17-17L45,140H88a12,12,0,0,0,0-24Zm160.49,3.51-32-32a12,12,0,0,0-17,17L211,116H168a12,12,0,0,0,0,24h43l-11.52,11.51a12,12,0,0,0,17,17l32-32A12,12,0,0,0,248.49,119.51Z"/></symbol>
+  <symbol id="i-ready" viewBox="0 0 256 256"><path d="M204,75.64V40a20,20,0,0,0-20-20H72A20,20,0,0,0,52,40V76a20.1,20.1,0,0,0,8,16l48,36L60,164a20.1,20.1,0,0,0-8,16v36a20,20,0,0,0,20,20H184a20,20,0,0,0,20-20V180.36a20.13,20.13,0,0,0-7.94-16L147.9,128l48.16-36.4A20.13,20.13,0,0,0,204,75.64ZM180,44V72H76V44Zm-52,69L105.33,96h45.1Zm52,99H76V182l40-30v16a12,12,0,0,0,24,0V152.11l40,30.24Z"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 256 256"><path d="M251,123.13c-.37-.81-9.13-20.26-28.48-39.61C196.63,57.67,164,44,128,44S59.37,57.67,33.51,83.52C14.16,102.87,5.4,122.32,5,123.13a12.08,12.08,0,0,0,0,9.75c.37.82,9.13,20.26,28.49,39.61C59.37,198.34,92,212,128,212s68.63-13.66,94.48-39.51c19.36-19.35,28.12-38.79,28.49-39.61A12.08,12.08,0,0,0,251,123.13Zm-46.06,33C183.47,177.27,157.59,188,128,188s-55.47-10.73-76.91-31.88A130.36,130.36,0,0,1,29.52,128,130.45,130.45,0,0,1,51.09,99.89C72.54,78.73,98.41,68,128,68s55.46,10.73,76.91,31.89A130.36,130.36,0,0,1,226.48,128,130.45,130.45,0,0,1,204.91,156.12ZM128,84a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,84Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,148Z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z"/></symbol>
   <symbol id="i-home-on" viewBox="0 0 256 256"><path d="M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z"/></symbol>
   <symbol id="i-drills-on" viewBox="0 0 256 256"><path d="M232,208H213.69L153.42,34.75A16,16,0,0,0,138.31,24H117.69a16,16,0,0,0-15.11,10.74L42.31,208H24a8,8,0,0,0,0,16H232a8,8,0,0,0,0-16ZM95.43,104h65.14l16.7,48H78.73Z"/></symbol>
   <symbol id="i-progress-on" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM200,192H56a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v76.69l34.34-34.35a8,8,0,0,1,11.32,0L128,132.69,172.69,88H144a8,8,0,0,1,0-16h48a8,8,0,0,1,8,8v48a8,8,0,0,1-16,0V99.31l-50.34,50.35a8,8,0,0,1-11.32,0L104,131.31l-40,40V176H200a8,8,0,0,1,0,16Z"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 256 256"><path d="M220,78.53V72a44.05,44.05,0,0,0-44-44H80A44.05,44.05,0,0,0,36,72v6.53a52,52,0,0,0,0,99V200a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V177.51a52,52,0,0,0,0-99ZM80,52h96a20,20,0,0,1,20,20v4.62A52.09,52.09,0,0,0,152.17,124H103.83A52.09,52.09,0,0,0,60,76.62V72A20,20,0,0,1,80,52ZM206.81,155.86A12,12,0,0,0,196,167.8V196H60V167.8a12,12,0,0,0-10.81-11.94A28,28,0,1,1,80,128v36a12,12,0,0,0,24,0V148h48v16a12,12,0,0,0,24,0V128a28,28,0,1,1,30.81,27.86Z"/></symbol>
+  <symbol id="i-stand" viewBox="0 0 256 256"><path d="M128,84A36,36,0,1,0,92,48,36,36,0,0,0,128,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,128,36ZM234.29,138.17a12,12,0,0,1-16.47,4.12c-.32-.19-32.37-18.92-77.82-21.88v27L201,216A12,12,0,1,1,183,232l-55-61.91L73,232A12,12,0,1,1,55,216l61-68.59v-27c-45.72,2.95-77.48,21.68-77.82,21.89a12,12,0,1,1-12.35-20.58C27.58,120.66,69.35,96,128,96s100.42,24.66,102.17,25.71A12,12,0,0,1,234.29,138.17Z"/></symbol>
+  <symbol id="i-steady" viewBox="0 0 256 256"><path d="M128,84A36,36,0,1,0,92,48,36,36,0,0,0,128,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,128,36Zm100,72a12,12,0,0,1-12,12H140v16.09L188.73,157A12,12,0,0,1,196,168v48a12,12,0,0,1-24,0V175.91l-41.67-17.86L56,224.92A12,12,0,0,1,40,207.08l76-68.42V120H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,108Z"/></symbol>
   <symbol id="i-save-on" viewBox="0 0 256 256"><path d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></symbol>
 </svg>
 
 <canvas id="court" aria-hidden="true"></canvas>
 
 <main class="wrap">
-  <!-- HOME: your week, your drill on its court, Start -->
+  <!-- HOME: your week, the path of your levels, Start -->
   <section class="tab show" id="tab-home">
     <header class="top"><button id="wk"></button><button class="icbtn" id="gear" data-me aria-label="Settings"><svg class="ph" aria-hidden="true"><use href="#i-gear"/></svg></button></header>
     <div id="what">
-      <div id="strip"><div id="trk"></div></div>
-      <h1 id="upt" hidden></h1><p class="mute" id="upn" hidden></p>
+      <h1 id="upt"></h1>
       <button id="trsetup"><span id="trmeta"></span><svg class="ph" aria-hidden="true"><use href="#i-right"/></svg></button>
+      <p class="mute" id="upn"></p>
       <p class="need" id="trneed" hidden></p>
     </div>
     <div id="swipe"></div>
-    <div class="duo" id="duo"><button id="toprog"></button><button class="key" id="totest"><svg class="ph" aria-hidden="true"><use href="#i-timer"/></svg>Tap test</button></div>
+    <div id="cells" role="group" aria-label="Your path"></div>
+    <button class="key" id="tohere" aria-label="Back to your level" hidden><svg class="ph" aria-hidden="true"><use href="#i-up"/></svg></button>
+    <button class="key" id="again" hidden></button>
+    <div id="stpick" role="group" aria-label="Steady drills" hidden></div>
     <div class="duo" id="up" hidden><button class="go" id="upMove"></button><button class="key" id="upNot">Not yet</button></div>
     <button id="trstart"></button>
   </section>
@@ -109,10 +129,10 @@
     <div id="conehome"><div id="conecard"><p class="mute">Tap the cones you own</p><div id="shelf"><canvas id="rack" aria-hidden="true"></canvas><div id="cpick" role="group" aria-label="Your cones"></div></div><p id="cwarn" class="small" role="status"></p></div></div>
     <div id="pready"></div><div id="pflash"></div>
     <div class="rows">
-      <div class="nrow"><label class="nl" for="psteady"><svg class="ph" aria-hidden="true"><use href="#i-steady"/></svg><span>Steady mode<small>Slow drills for older adults</small></span></label><input type="checkbox" role="switch" class="sw" id="psteady"></div>
       <div class="nrow"><label class="nl" for="pvoice"><svg class="ph" aria-hidden="true"><use href="#i-voice"/></svg>Voice</label><span id="pvname"></span><input type="checkbox" role="switch" class="sw" id="pvoice"></div>
       <div class="nrow"><label class="nl" for="pbeep"><svg class="ph" aria-hidden="true"><use href="#i-beep"/></svg>Beeps</label><input type="checkbox" role="switch" class="sw" id="pbeep"></div>
       <div class="nrow" id="vibrow"><label class="nl" for="pvib"><svg class="ph" aria-hidden="true"><use href="#i-vibrate"/></svg>Vibration</label><input type="checkbox" role="switch" class="sw" id="pvib"></div>
+      <div class="nrow"><label class="nl" for="psteady"><svg class="ph" aria-hidden="true"><use href="#i-steady"/></svg><span>Steady mode<small>Slow drills for older adults</small></span></label><input type="checkbox" role="switch" class="sw" id="psteady"></div>
     </div>
     <p class="mute small" id="pvmsg"></p>
     <div class="two"><button class="key" id="go-guide">How it works</button><button class="key" id="go-backup">Back up</button></div>
@@ -177,8 +197,11 @@
 <div class="full" id="summary" role="dialog" aria-label="Results"><div id="sumbody"></div></div>
 
 <!-- first run -->
+<!-- the welcome -->
+<div class="full" id="hello" role="dialog" aria-label="Synapse"><canvas id="brain" aria-hidden="true"></canvas><h1>Synapse</h1><p>Train the moment between seeing and moving.</p><button class="go" id="hellogo">Get started</button></div>
+
 <div class="full fit" id="onb" role="dialog" aria-label="Welcome to Synapse">
-  <div class="onbstep" id="onb1"><div class="stage big"><canvas id="onbcourt" aria-hidden="true"></canvas><div class="card" id="onbcard" aria-hidden="true"></div></div><h1>See it. Decide. Move.</h1><p class="mute">Synapse calls the cue. You run to the cone.</p><div class="foot"><button class="go" id="onbgo1">Get started</button></div></div>
+  <div class="onbstep" id="onb1"><div class="stage big"><canvas id="onbcourt" aria-hidden="true"></canvas><div class="card" id="onbcard" aria-hidden="true"></div></div><h1>See it. Decide. Move.</h1><p class="mute">Synapse calls the cue. You run to the cone.</p><div class="foot"><button class="go" id="onbgo1">Next</button></div></div>
   <div class="onbstep" id="onb2" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><h1>Your cones</h1></header><div id="onbcones"></div><div class="foot"><button class="go" id="onbgo2">Next</button><button class="key" id="onbnocones">I have no cones</button></div></div>
   <div class="onbstep" id="onb3" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><h1>Your first test</h1></header><div class="stage big"><canvas id="onbcourt3" aria-hidden="true"></canvas><div class="card" id="onbcard3" aria-hidden="true"></div></div><p id="onbtestlead"></p><div class="foot"><button class="go" id="onbgo3">Take the test</button><button class="key" id="onbskip">Skip</button></div></div>
 </div>
@@ -195,6 +218,9 @@
 
 <!-- sets, work and rest of a drill -->
 <div class="sheetbg" id="timebg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tmtitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="tmtitle"></h2><button class="icbtn" id="tmclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div id="tmbody"></div><div class="foot"><button class="go" id="tmdone">Done</button></div></div></div>
+
+<!-- how a move is done -->
+<div class="sheetbg" id="mvbg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mvtitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="mvtitle"></h2><button class="icbtn" id="mvclose" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div class="stage" id="mvstage"><canvas id="mvcourt" aria-hidden="true"></canvas><span class="card" id="mvcard" aria-hidden="true"></span></div><p id="mvline" aria-live="polite"></p><div id="mvlist" role="group" aria-label="Moves"></div><div class="foot duo"><button class="key" id="mvskip" hidden>Skip</button><button class="go" id="mvdone">Done</button></div></div></div>
 
 <!-- pick a tap test -->
 <div class="sheetbg" id="testpick"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tptitle"><div class="grab" aria-hidden="true"></div><header class="top"><h2 id="tptitle">Tap test</h2><button class="icbtn" id="tpback" aria-label="Close"><svg class="ph" aria-hidden="true"><use href="#i-close"/></svg></button></header><div id="tests"></div></div></div>
@@ -218,42 +244,49 @@
 <!-- run: the countdown and rests are on the court behind; cues cover the screen -->
 <div id="run" role="dialog" aria-live="assertive">
   <div id="guides"></div>
-  <div id="rhead"><div id="segs" aria-hidden="true"></div><div id="meta" class="vh"></div><div id="secs"></div></div>
-  <div id="centre"><div id="tag"></div><div id="rule" hidden></div><div id="brktx"></div><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rt" cx="50" cy="50" r="48"/><circle id="rarc" cx="50" cy="50" r="48" pathLength="1" transform="rotate(-90 50 50)"/></svg><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="sub"></div><div id="skiphint" hidden>Tap to skip</div></div>
+  <div id="rhead"><div id="segs" aria-hidden="true"></div><div id="meta" class="vh"></div><div id="secs" class="vh"></div></div>
+  <div id="centre"><div id="tag"></div><div id="rule" hidden></div><div id="brktx"></div><div id="ring"><div id="word"></div><div id="clock"></div></div><div id="fb"></div><div id="sub"></div><div id="skiphint" hidden>Tap to skip</div></div>
   <div id="fix" hidden><i></i><span>Keep your eyes here</span></div>
   <div id="chip"></div>
+  <div id="left" aria-hidden="true"></div>
   <button class="key" id="more15" hidden>+15 s</button>
   <button id="stop" aria-label="Pause"></button>
   <div id="paused" hidden><div id="pword">Paused</div><button id="presume" aria-label="Resume"></button><div id="pinfo"></div><button class="key" id="pend">End</button></div>
 </div>
 
-<script src="js/base.js?v=461faeaa"></script>
-<script src="js/controls.js?v=c75a3662"></script>
-<script src="js/drill-data.js?v=ef34019d"></script>
-<script src="js/store.js?v=14655b6a"></script>
+<script src="js/base.js?v=1c7eb730"></script>
+<script src="js/controls.js?v=3f7ae3ca"></script>
+<script src="js/nerve.js?v=55f92de1"></script>
+<script src="js/drill-data.js?v=3dba6e32"></script>
+<script src="js/store.js?v=cb90c28f"></script>
 <script src="js/cones.js?v=e6d32102"></script>
-<script src="js/describe.js?v=89d95812"></script>
-<script src="js/setup-map.js?v=93bca36a"></script>
-<script src="js/steady.js?v=b6e655a9"></script>
-<script src="js/run.js?v=5df5c061"></script>
+<script src="js/describe.js?v=013a7801"></script>
+<script src="js/setup-map.js?v=6179b1d3"></script>
+<script src="js/voice.js?v=9955f5b2"></script>
+<script src="js/steady.js?v=78484071"></script>
+<script src="js/run.js?v=06a42b32"></script>
 <script src="js/tap-test.js?v=3e449bae"></script>
-<script src="js/court.js?v=36ab5740"></script>
-<script src="js/acting.js?v=4c9eff55"></script>
-<script src="js/drills.js?v=aea8f5e6"></script>
-<script src="js/home.js?v=83af4cd0"></script>
+<script src="js/court.js?v=cb9d3eae"></script>
+<script src="js/figure.js?v=f8fc05b5"></script>
+<script src="js/acting.js?v=b9f7145b"></script>
+<script src="js/drills.js?v=4ef39dd7"></script>
+<script src="js/path.js?v=ec0ceaba"></script>
+<script src="js/home.js?v=20561686"></script>
+<script src="js/brain.js?v=33bc98bc"></script>
 <script src="js/drill-list.js?v=e57f1358"></script>
-<script src="js/sessions.js?v=99225ec4"></script>
-<script src="js/timer.js?v=5321b17f"></script>
-<script src="js/tabs.js?v=3a45c1d2"></script>
-<script src="js/drill-setup.js?v=fe9c857f"></script>
+<script src="js/sessions.js?v=a9845db9"></script>
+<script src="js/timer.js?v=42a83700"></script>
+<script src="js/tabs.js?v=40798e18"></script>
+<script src="js/drill-setup.js?v=c5650dca"></script>
+<script src="js/moves.js?v=ea83182a"></script>
 <script src="js/guide.js?v=53a615bc"></script>
-<script src="js/builder.js?v=32712a7c"></script>
-<script src="js/run-control.js?v=97e000f4"></script>
+<script src="js/builder.js?v=922aaebf"></script>
+<script src="js/run-control.js?v=0a5ba27b"></script>
 <script src="js/results.js?v=eeb674bb"></script>
 <script src="js/charts.js?v=1b494b74"></script>
 <script src="js/progress.js?v=e6fb4817"></script>
-<script src="js/settings.js?v=010c6b5f"></script>
+<script src="js/settings.js?v=e3380db4"></script>
 <script src="js/cone-settings.js?v=b0fff595"></script>
-<script src="js/main.js?v=468afd62"></script>
+<script src="js/main.js?v=33e51ee9"></script>
 </body>
 </html>

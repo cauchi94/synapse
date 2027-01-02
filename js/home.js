@@ -1,16 +1,9 @@
-/* ---------- Home: your week, your drill on its court, Start ---------- */
-const big=new Court($('court'),{centre:'puck'}),low=()=>innerHeight<720;
+/* ---------- Home: the path of your ten levels, and Start on the one you are at ---------- */
+const big=new Path($('court'),{centre:'puck'}),low=()=>innerHeight<720;
 Object.defineProperty(big,'maxw',{get:()=>innerWidth>=700&&innerHeight>=600?640:430});/* wider on a tablet */
-/* the drills a swipe away: your level, what you ran last, what you saved, then a few to try. The order only changes after a run. */
-const QUICK=6,SUGGEST=['l-arr','l-odd','l-nogo','l-memcol','l-per'];
-let quick=[];
 const keyDrill=k=>{const t=TESTS.find(x=>x.id===k);if(t)return testDrill(t);return itemDrill({kind:/^prog-/.test(k)?'prog':/^i-/.test(k)?'timer':'lib',id:k})||itemDrill({kind:'saved',id:k})};
-const sameDrill=(a,b)=>a.kind===b.kind&&a.id===b.id;
-function fillQuick(){const L=[],add=d=>{if(d&&!d.cfg.test&&L.length<QUICK&&!L.some(x=>sameDrill(x,d)||shortName(x)===shortName(d)))L.push(d)},cur=curDrill();
-  if(db.steady){LIB.filter(G=>G.slow).forEach(G=>G.items.forEach(it=>add(libDrill(it,G))));add(cur);quick=L;return}
-  add(levelDrill(db.level));add(cur);for(let i=db.hist.length-1;i>=0&&L.length<QUICK-2;i--)if(!db.hist[i].test)add(keyDrill(db.hist[i].key));
-  db.saved.slice(-2).reverse().forEach(s=>add(savedDrill(s)));SUGGEST.forEach(k=>add(keyDrill(k)));quick=L}
-const quickAt=()=>{const c=curDrill();let i=quick.findIndex(x=>sameDrill(x,c));if(i<0){quick.splice(1,0,c);quick.length=Math.min(quick.length,QUICK);i=1}return i};
+/* where Home stands after something changed: back at your level */
+function fillQuick(){if(db.steady)return;big.cam.to(db.level-1)}
 
 /* days trained in the week that starts w weeks before this one: Monday first */
 const dayStart=(w,i=0)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7+7*w+i).getTime()};
@@ -22,56 +15,64 @@ function renderWeekStack(){const n=weekDays(0).filter(Boolean).length,drop=shown
 
 /* how big the drill's court is drawn, so its widest cone stays on the screen */
 const courtFit=P=>Math.min(1.03,.86/Math.max(.1,...P.map(p=>Math.abs(p.x))),low()?.82:9);
-const HOME_CY=()=>low()?.505:.5;
+const HOME_CY=()=>db.steady&&innerHeight>=500?.5:innerHeight<500?.6:low()?.66:.625;
 let homeP=[];
 function layHome(c,drop){homeP=courtPlaces(c);big.lay(homeP,drop)}
-function homeView(){big.pitch.to(HOME_PITCH);big.yaw.set(120).to(0);big.scale.to(courtFit(homeP));big.cy.to(HOME_CY());big.puckR.to(.33);big.puckH.to(.13);big.txt='Start';big.arc=null;$('trstart').style.top=HOME_CY()*100+'dvh';big.wake()}
+function homeView(){if(db.steady)big.nerve.jump(0);else big.nerve.to(1);big.pitch.to(db.steady?HOME_PITCH:PATH_PITCH);big.yaw.set(120).to(0);big.scale.to(db.steady?courtFit(homeP):low()?.86:1);big.cy.to(HOME_CY());big.puckR.to(.33);big.puckH.to(.13);big.txt='Start';big.arc=null;big.ring.to(0);$('trstart').style.top=HOME_CY()*100+'dvh';big.wake()}
 
-let trackX=0;
-function renderStrip(at){const t=$('trk'),names=quick.map(shortName);t.classList.remove('drag');
-  if([...t.children].map(b=>b.textContent).join('|')!==names.join('|'))t.innerHTML=names.map((n,j)=>`<button data-j="${j}">${esc(n)}</button>`).join('');
-  [...t.children].forEach((b,j)=>{if(j===at)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
-  trackX=t.children[0].offsetLeft-t.children[at].offsetLeft;t.style.transform=`translateX(${trackX}px)`}
-function renderHome(drop){const t=ready(curDrill()),c=t.run,a=advice(),need=needCones(c),bad=need>db.cones.length,mine=t.kind==='prog'&&t.level===db.level,ask=mine&&a.dir;
-  if(!quick.length)fillQuick();renderWeekStack();layHome(c,drop);homeView();
-  /* the line round Start: half full after one sharp session at your level, full when the next level is ready */
-  const last=db.hist.filter(e=>e.level===db.level&&(e.test||e.worst!=null)).pop();
-  big.ring.to(!mine?0:a.t==='up'?1:db.level<10&&last&&sharp(last)?.5:0);big.off=bad;
-  $('trstart').disabled=bad;$('trstart').setAttribute('aria-label',`Start ${shortName(t)}`);
-  $('strip').hidden=$('trsetup').hidden=$('duo').hidden=!!ask;$('upt').hidden=$('upn').hidden=$('up').hidden=!ask;
-  if(ask){$('upt').textContent=a.dir>0?`Level ${db.level+1} is ready`:`Drop to level ${db.level-1}?`;$('upn').textContent=a.dir>0?LEVELS[db.level].name:'Your last session was rough. That’s normal.';$('upMove').textContent=a.dir>0?'Move up':'Move down';$('upNot').textContent=a.dir>0?'Not yet':'Stay here'}
-  else renderStrip(quickAt());
-  $('trmeta').textContent=`${t.kind==='prog'?'Level '+t.level:t.kind==='saved'?'Yours':t.group}, ${c.sets} set${c.sets>1?'s':''}, ${mins(totalSec(c))}`;$('trsetup').setAttribute('aria-label',`${$('trmeta').textContent}. Change`);
+/* how far your level's fibre has grown towards the next one: half way after one sharp session, connected after two in a row */
+const linkNow=()=>{const last=db.hist.filter(e=>e.level===db.level&&(e.test||e.worst!=null)).pop(),a=advice();return a.t==='up'||(db.snooze&&db.snooze.startsWith(db.level+'u')&&last&&sharp(last))?1:db.level<10&&last&&sharp(last)?.5:0};
+const here=()=>clamp(Math.round(big.cam.t),0,9)+1;
+let shownAt=0;
+function renderHome(){renderWeekStack();$('stpick').hidden=!db.steady;$('cells').hidden=$('swipe').inert=!!db.steady;if(db.steady)return steadyHome();big.link.to(linkNow());homeView();renderHere()}
+/* the words on top belong to the level under Start */
+function renderHere(){if(db.steady)return;const n=here(),t=ready(levelDrill(n)),c=t.run,a=advice(),mine=n===db.level,ask=mine&&a.dir,need=needCones(c),bad=need>db.cones.length;
+  const w=$('what');if(shownAt&&shownAt!==n&&!calm())w.animate([{opacity:0,transform:`translateY(${n>shownAt?-10:10}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'});shownAt=n;
+  big.off=bad;big.ask=!!ask;$('trstart').disabled=bad;$('trstart').setAttribute('aria-label',`Start level ${n}, ${LEVELS[n-1].name}`);
+  $('upt').textContent=ask?(a.dir>0?`Level ${n+1} is ready`:`Drop to level ${n-1}?`):LEVELS[n-1].name;
+  $('trsetup').hidden=!!ask;$('trmeta').innerHTML=`Level ${n}`+parts([['sets',c.sets],['time',mins(totalSec(c))]]);$('trsetup').setAttribute('aria-label',`Level ${n}, ${c.sets} sets, ${mins(totalSec(c))}. Change`);
+  $('upn').textContent=ask?(a.dir>0?'You made the connection':'Your last session was rough. That’s normal.'):!mine?(n<db.level?'Connected':''):n===10?'The last level':linkNow()>=.5?`One more sharp session to level ${n+1}`:`Two sharp sessions to level ${n+1}`;
+  $('up').hidden=!ask;if(ask){$('upMove').textContent=a.dir>0?'Move up':'Move down';$('upNot').textContent=a.dir>0?'Not yet':'Stay here'}
+  const o=ask?null:alsoDrill();$('again').hidden=!o;if(o){const nm=esc(shortName(o));$('again').innerHTML=(o.kind==='timer'?ICON('timer'):poster(o.cfg))+`<span>${nm}</span>`;$('again').setAttribute('aria-label',`${nm}, your last pick. Open`)}
+  $('tohere').hidden=mine;$('tohere').classList.toggle('dn',n>db.level);
+  $('trneed').hidden=!bad;if(bad)$('trneed').innerHTML=`Needs ${need} cones, you have ${db.cones.length}. <button data-cones>Add cones</button>`;big.headY=w.getBoundingClientRect().bottom;big.wake()}
+/* steady mode has no levels: the drill you picked stands on its court, and the others are one tap away */
+function steadyHome(){const d=ready(steadyDrill()),c=d.run,need=needCones(c),bad=need>db.cones.length;shownAt=0;layHome(c);homeView();big.off=bad;big.ask=false;
+  $('trstart').disabled=bad;$('trstart').setAttribute('aria-label',`Start ${d.name}`);$('upt').textContent=d.name;$('trsetup').hidden=false;$('trmeta').innerHTML=parts([['sets',c.sets],['time',mins(totalSec(c))]]);
+  $('trsetup').setAttribute('aria-label',`${c.sets} sets, ${mins(totalSec(c))}. Change`);$('upn').textContent=seated(c)?'Sitting':'Standing at a worktop';for(const k of['up','again','tohere'])$(k).hidden=true;
   $('trneed').hidden=!bad;if(bad)$('trneed').innerHTML=`Needs ${need} cones, you have ${db.cones.length}. <button data-cones>Add cones</button>`;
-  const key=sharpKey(),s=key&&steady(key);$('duo').classList.toggle('first',s==null);if(s!=null){if(!$('toprog').firstChild)$('toprog').innerHTML='<b></b><span>Sharpness</span>';
-    if(s!==shownSharp){rollTo($('toprog').firstChild,s,shownSharp??s);shownSharp=s}}}
-/* Sharpness on Home is the Reaction test's, or your latest test when you never took that one */
+  $('stpick').innerHTML=LIB.find(G=>G.slow).items.map(it=>`<button class="key" data-s="${it.id}" aria-pressed="${it.id===d.id}">${esc(it.name)}</button>`).join('');big.headY=$('what').getBoundingClientRect().bottom;big.wake()}
+$('stpick').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;setCur(itemDrill({kind:'lib',id:b.dataset.s}));renderHome();$('stpick').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+/* Sharpness is the Reaction test's, or your latest test when you never took that one */
 const sharpKey=()=>{const R=db.hist.filter(e=>e.test&&e.done>=1&&e.acc!=null);return R.some(e=>e.key===TESTS[0].id)?TESTS[0].id:R.length?R[R.length-1].key:null};
 
-function turnTo(j,dir){big.yaw.v=dir*6;setCur(quick[(j+quick.length)%quick.length]);renderHome()}
-$('trk').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const j=+b.dataset.j,at=quickAt();if(j!==at)turnTo(j,j>at?1:-1)};
-/* the court turns under the finger; far enough, or fast enough, and the next drill comes round */
+function walkTo(n){if(db.steady)return;big.cam.set(42).to(clamp(n,1,10)-1);renderHere()}
+/* a finger walks you along the path; let go and the nearest level comes under Start */
 {const sw=$('swipe');let g=null;
-  sw.onpointerdown=e=>{if($('strip').hidden)return;g={x:e.clientX,yaw:big.yaw.x,h:[[e.timeStamp,e.clientX]]};grip(sw,e)};
-  sw.onpointermove=e=>{if(!g)return;const dx=e.clientX-g.x;g.h=[...g.h,[e.timeStamp,e.clientX]].slice(-5);big.yaw.jump(g.yaw-dx/210);big.wake();$('trk').classList.add('drag');$('trk').style.transform=`translateX(${trackX+dx*.7}px)`};
-  sw.onpointerup=sw.onpointercancel=e=>{if(!g)return;const dx=e.clientX-g.x,a=g.h[0],b=g.h[g.h.length-1],v=b[0]>a[0]&&e.timeStamp-b[0]<60?(b[1]-a[1])/(b[0]-a[0]):0,up=e.type==='pointerup';g=null;
-    if(up&&Math.abs(dx)<6)big.hop(e.clientX,e.clientY);
-    big.yaw.to(0);big.yaw.v=-v*4.5;
-    if(up&&(Math.abs(dx)>70||(Math.abs(v)>.4&&v*dx>0))){setCur(quick[(quickAt()+(dx<0?1:-1)+quick.length)%quick.length]);renderHome()}else renderStrip(quickAt());big.wake()}}
-addEventListener('keydown',e=>{if(document.body.dataset.tab!=='home'||openPages.length||running||$('strip').hidden||!/^Arrow(Left|Right)$/.test(e.key))return;const d=e.key==='ArrowRight'?1:-1;turnTo(quickAt()+d,d)});
+  sw.onpointerdown=e=>{if(db.steady)return;g={y:e.clientY,x:e.clientX,at:big.cam.x,h:[[e.timeStamp,e.clientY]]};grip(sw,e)};
+  sw.onpointermove=e=>{if(!g)return;const dy=e.clientY-g.y;if(!g.on&&Math.abs(dy)<6)return;g.on=true;g.h=[...g.h,[e.timeStamp,e.clientY]].slice(-5);const was=here();big.cam.jump(clamp(g.at+dy/big.stepPx(),-.25,9.25));big.wake();if(here()!==was)renderHere()};
+  sw.onpointerup=sw.onpointercancel=e=>{if(!g)return;const a=g.h[0],b=g.h[g.h.length-1],v=b[0]>a[0]&&e.timeStamp-b[0]<60?(b[1]-a[1])/(b[0]-a[0]):0,on=g.on;g=null;
+    if(!on){const x=e.clientX,y=e.clientY,b=[...$('cells').children].find(o=>{if(+o.style.opacity<.3)return false;const r=o.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});if(b)return b.click();const n=big.hit(e.clientX-big.cv.offsetLeft,e.clientY);if(n&&n!==here())walkTo(n);return}
+    walkTo(Math.round(big.cam.x+clamp(v*1.1,-2.4,2.4))+1)}}
+$('swipe').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<8||big.wheelT>e.timeStamp)return;big.wheelT=e.timeStamp+260;walkTo(here()-Math.sign(e.deltaY))},{passive:true});
+addEventListener('keydown',e=>{if(document.body.dataset.tab!=='home'||openPages.length||running||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();walkTo(here()+(e.key==='ArrowUp'?1:-1))});
 /* Start goes down under the finger */
 $('trstart').addEventListener('pointerdown',()=>{if($('trstart').disabled)return;big.puckH.to(.02);big.wake()});
 for(const t of['pointerup','pointercancel','pointerleave'])$('trstart').addEventListener(t,()=>{if(!running){big.puckH.to(.13);big.wake()}});
-$('trstart').onclick=()=>go(curDrill());
-$('trsetup').onclick=()=>openSheet(curDrill(),'home');
+$('trstart').onclick=()=>go(db.steady?steadyDrill():levelDrill(here()));
+$('trsetup').onclick=()=>openSheet(db.steady?steadyDrill():levelDrill(here()),'home');
+$('again').onclick=()=>{const d=alsoDrill();if(d)openSheet(d,'home')};
 $('trneed').onclick=e=>{if(e.target.closest('[data-cones]'))openSettings()};
-$('wk').onclick=()=>{prView='weeks';tab('progress')};$('toprog').onclick=()=>{prView='speed';pKey=sharpKey();tab('progress')};$('totest').onclick=()=>openTests();
-$('upMove').onclick=()=>{big.yaw.v=7;setLevel(db.level+advice().dir);fillQuick();renderHome()};
+$('wk').onclick=()=>{prView='weeks';tab('progress')};$('tohere').onclick=()=>walkTo(db.level);
+$('cells').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n)walkTo(+b.dataset.n);else openSheet(testDrill(TESTS[0]),'home')};
+$('cells').addEventListener('focusin',e=>{const n=+e.target.dataset.n;if(n&&e.target.matches(':focus-visible')&&n!==here())walkTo(n)});
+/* the spark jumps the gap, and the next cell lights up */
+$('upMove').onclick=()=>{const up=advice().dir>0;setLevel(db.level+advice().dir);big.link.jump(0);if(up)big.spark(db.level-1);walkTo(db.level);renderHome()};
 $('upNot').onclick=()=>{db.snooze=advice().key;persist();renderHome()};
 addEventListener('resize',()=>{if(document.body.dataset.tab==='home'&&!running)homeView()});
 
 /* ---------- the same court during a run: from above in the countdown, lower and turning in a rest ---------- */
-function courtCount(kind,sec,end){const P=homeP;big.off=false;big.ring.to(0);big.cy.to(.53);big.puckH.to(.1);
+function courtCount(kind,sec,end){const P=homeP;big.off=false;big.ask=false;big.nerve.to(0);big.ring.to(0);big.cy.to(.53);big.puckH.to(.1);
   if(kind==='rest'){big.pitch.to(.72);big.scale.to(courtFit(P)*.97);big.puckR.to(.5);big.yaw.set(2).to(.5)}
   else{big.pitch.to(TOP_PITCH);big.yaw.set(120).to(0);big.scale.to(courtFit(P)*1.1);big.puckR.to(.56)}
   big.arc=()=>(end-rnow())/1000/sec;big.arcEvery=calm()?500:50;big.wake()}

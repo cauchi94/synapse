@@ -1,7 +1,7 @@
 /* ---------- controls shared by every screen ---------- */
 /* a slider whose handle is a cone: name on the left, value on the right. text(v) writes the value. */
-function slider(k,label,v,[min,max,step=1],text=x=>x){const n=Math.round((max-min)/step)+1;
-  return`<label class="rl"><span>${esc(label)}</span><b>${esc(text(v))}</b><input class="rg${n>12?' many':''}" type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${esc(label)}" aria-valuetext="${esc(text(v))}" style="--n:${n};--p:${(v-min)/(max-min||1)}"></label>`}
+function slider(k,label,v,[min,max,step=1],text=x=>x,means=MEANS[k]){const n=Math.round((max-min)/step)+1;
+  return`<label class="rl"><span>${means?ICON(means):''}${esc(label)}</span><b>${esc(text(v))}</b><input class="rg${n>12?' many':''}" type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${esc(label)}" aria-valuetext="${esc(text(v))}" style="--n:${n};--p:${(v-min)/(max-min||1)}"></label>`}
 /* while it slides: the line fills and the value follows, nothing else is drawn again */
 function slid(el,text=x=>x){const v=+el.value,t=String(text(v));el.style.setProperty('--p',(v-el.min)/(el.max-el.min||1));el.parentNode.querySelector('b').textContent=t;el.setAttribute('aria-valuetext',t);return v}
 /* a few small pictures to choose from: [value, picture, name] */

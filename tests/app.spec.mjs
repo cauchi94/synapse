@@ -7,7 +7,7 @@ let site;
 test.beforeAll(async () => { site = await serve(); });
 test.afterAll(() => site.close());
 
-// Opens the app with a clock the test moves by hand, and fails the test on any script error.
+// Opens the app with a clock the test moves by hand, without the recorded voice (so what is said goes to the phone's voice, which a test can listen to), and fails the test on any script error.
 const errors = [];
 test.beforeEach(async ({page}) => {
   errors.length = 0;
@@ -15,7 +15,11 @@ test.beforeEach(async ({page}) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-async function open(page, {db = {onboarded: true}, clock = false} = {}) {
+// The moves are marked as seen, or the first go at a drill would show them.
+const seen = Object.fromEntries(['sprint', 'shuffle', 'back', 'hop', 'touch', 'burpee', 'squat', 'knees', 'change', 'tap'].map(k => [k, 1]));
+async function open(page, {db = {onboarded: true}, clock = false, voice = false} = {}) {
+  if (!voice) await page.route('**/voice/*', r => r.abort());
+  db = db && {seen, ...db};
   await page.addInitScript(d => { if (d && !localStorage.reactionApp) localStorage.reactionApp = JSON.stringify(d); }, db);
   if (clock) await page.clock.install();
   await page.goto(site.url);
@@ -29,10 +33,23 @@ const leaveBuilder = async page => { while (await page.locator('#builder').isVis
 const running = page => expect(page.locator('#run')).toHaveClass(/show/);
 
 test.describe('files', () => {
-  test('every js and css file is in index.html with an up-to-date stamp', () => {
+  test('every js, css and voice file is in index.html with an up-to-date stamp', () => {
     const html = readIndex();
-    for (const dir of ['js', 'css']) for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) expect(html).toContain(`"${dir}/${f}?v=`);
+    for (const dir of ['js', 'css', 'voice']) for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) expect(html).toContain(`"${dir}/${f}?v=`);
     expect(html === stamped(html), 'run "npm run stamp"').toBe(true);
+  });
+});
+
+test.describe('nerve letters', () => {
+  test('every letter, number and colour name is drawn, inside its box', async ({page}) => {
+    await open(page);
+    const bad = await page.evaluate(() => { const bad = [], d = document.createElement('div'); d.style.width = '346px'; document.body.append(d);
+      for (const t of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+−', ...Object.values(PAL).map(p => p[0]), 'HOLD', 'GO', '8 + 7', 'High|knees']) for (const [w, h] of [[346, 440], [450, 262]]) {
+        for (const c of t.toUpperCase().replace(/[ |]/g, '')) if (!GLYPH[c]) bad.push(c);
+        d.innerHTML = sign(t, w, h); const p = d.querySelector('path'), b = p.getBBox(), s = p.getAttribute('stroke-width') / 2;
+        if (/NaN/.test(d.innerHTML) || b.x - s < -1 || b.y - s < -1 || b.x + b.width + s > w + 1 || b.y + b.height + s > h + 1) bad.push(`${t} ${w}`); }
+      d.remove(); return bad; });
+    expect(bad).toEqual([]);
   });
 });
 
@@ -43,8 +60,8 @@ test.describe('a phone on its side', () => {
   for (const size of [{width: 667, height: 375}, {width: 812, height: 375}]) test(`nothing covers anything at ${size.width} wide`, async ({page}) => {
     await page.setViewportSize(size);
     await open(page, {clock: true});
-    const [what, duo, start, gear] = await boxes(page, '#what', '#duo', '#trstart', '#gear');
-    expect([apart(what, start), apart(duo, start), apart(what, duo), apart(gear, start)]).toEqual([true, true, true, true]);
+    const [what, again, start, gear] = await boxes(page, '#what', '#again', '#trstart', '#gear');
+    expect([apart(what, start), apart(again, start), apart(what, again), apart(gear, start)]).toEqual([true, true, true, true]);
     await page.click('#trstart'); await running(page); await page.clock.runFor(1000);
     const [tag, hint, puck] = await boxes(page, '#tag', '#skiphint', '#trstart');
     expect([apart(tag, puck), apart(hint, puck), apart(tag, hint)]).toEqual([true, true, true]);
@@ -78,6 +95,13 @@ test.describe('sizes', () => {
     }
   });
 
+  test('every icon that is used is drawn, and no two are the same picture', async ({page}) => {
+    await open(page);
+    const [gone, twins] = await page.evaluate(() => { const S = [...document.querySelectorAll('symbol')], P = S.map(s => s.innerHTML);
+      return [[...Object.values(MEANS)].filter(n => !document.getElementById('i-' + n)), P.filter((x, i) => P.indexOf(x) !== i).length]; });
+    expect([gone, twins]).toEqual([[], 0]);
+  });
+
   test('every level name fits on one line', async ({page}) => {
     for (const width of [360, 375, 820]) {
       await page.setViewportSize({width, height: 812}); await open(page); await tab(page, 'drills');
@@ -89,7 +113,7 @@ test.describe('sizes', () => {
     await page.setViewportSize({width: 820, height: 1180});
     await open(page);
     const left = s => page.locator(s).evaluate(e => { e.getAnimations().forEach(a => a.finish()); return Math.round(e.getBoundingClientRect().left); });
-    const edge = await left('#trk [aria-current]');
+    const edge = await left('#upt');
     expect(edge).toBe(90);
     await page.click('#trsetup'); await expect(page.locator('#setup')).toHaveClass(/show/);
     const [top, bottom] = await page.locator('#setup .sheet').evaluate(e => { e.getAnimations().forEach(a => a.finish()); const r = e.getBoundingClientRect(); return [r.top, innerHeight - r.bottom]; });
@@ -106,7 +130,7 @@ test.describe('sizes', () => {
 test.describe('screens', () => {
   test('first run goes through its three steps to Home', async ({page}) => {
     await open(page, {db: null});
-    await page.click('#onbgo1'); await page.click('#onbgo2'); await page.click('#onbskip');
+    await page.click('#hellogo'); await page.click('#onbgo1'); await page.click('#onbgo2'); await page.click('#onbskip');
     await expect(page.locator('#onb')).toBeHidden();
     await expect(page.locator('#tab-home')).toBeVisible();
     expect((await store(page)).onboarded).toBe(true);
@@ -117,14 +141,16 @@ test.describe('screens', () => {
     for (const t of ['drills', 'progress', 'home']) { await tab(page, t); await expect(page.locator('#tab-' + t)).toBeVisible(); }
   });
 
-  test('every level and every drill opens its page, acts itself out, and starts', async ({page}) => {
-    await page.addInitScript(() => { speechSynthesis.speak = () => {}; }); // the test browser has no voice, and the app would ask about it
-    await open(page, {clock: true});
-    await tab(page, 'drills');
-    for (const [view, sel] of [['levels', '#lib [data-l]'], ['all', '#lib [data-i]']]) {
-      const n = await page.locator(sel).count();
+  // in five parts: each one plays many drills
+  for (const [view, sel, part] of [['levels', '#lib [data-l]', 0], ['all', '#lib [data-i]', 0], ['all', '#lib [data-i]', 1], ['all', '#lib [data-i]', 2], ['all', '#lib [data-i]', 3]])
+    test(`every level and every drill opens its page, acts itself out, and starts: ${view} ${part + 1}`, async ({page}) => {
+      test.slow(); // without a graphics chip, as on GitHub, each frame of the 3D person takes long
+      await page.addInitScript(() => { speechSynthesis.speak = () => {}; }); // the test browser has no voice, and the app would ask about it
+      await open(page, {clock: true});
+      await tab(page, 'drills'); await page.click(`#drview [data-v="${view}"]`);
+      const n = await page.locator(sel).count(), size = view === 'all' ? Math.ceil(n / 4) : n;
       expect(n).toBeGreaterThan(9);
-      for (let i = 0; i < n; i++) {
+      for (let i = part * size; i < Math.min(n, (part + 1) * size); i++) {
         await page.click(`#drview [data-v="${view}"]`);
         await page.locator(sel).nth(i).click();
         await expect(page.locator('#shname')).not.toBeEmpty(); await expect(page.locator('#shline')).not.toBeEmpty();
@@ -135,16 +161,15 @@ test.describe('screens', () => {
         await page.evaluate(() => halt());
         await tab(page, 'drills'); await page.click('#drview [data-v="all"]');
       }
-      await page.click('#drview [data-v="all"]');
-    }
-  });
+    });
 
   test('sets, work and rest change from a drill’s page, and the run uses them', async ({page}) => {
     await open(page, {db: {onboarded: true, saved: [{id: 'u-1', name: 'Mine', cfg: {mode: 'colour', sets: 6}}]}});
     await page.click('#trsetup'); await page.click('#shtime');
     await slide(page, '#tmbody [data-k="sets"]', 3); await slide(page, '#tmbody [data-k="work"]', 30); await slide(page, '#tmbody [data-k="rest"]', 90);
     await page.click('#tmdone');
-    await expect(page.locator('#shtime')).toContainText('3 sets of 30 s, rest 90 s');
+    await expect(page.locator('#shtime')).toHaveAccessibleName('3 sets of 30 s, rest 90 s. Change');
+    expect(await page.locator('#shtime .parts use').evaluateAll(L => L.map(u => u.getAttribute('href')))).toEqual(['#i-sets', '#i-work', '#i-rest']);
     await page.reload();
     await page.click('#trstart'); await running(page);
     expect(await page.evaluate(() => [cfg.sets, cfg.work, cfg.rest])).toEqual([3, 30, 90]);
@@ -153,13 +178,27 @@ test.describe('screens', () => {
     expect((await store(page)).saved[0].cfg.sets).toBe(9);
   });
 
-  test('a swipe or a tap on Home brings the next drill, and it is still there after a reload', async ({page}) => {
+  test('a swipe walks along the path, a name on it can be tapped, and the arrow brings you back', async ({page}) => {
     await open(page);
-    await page.click('#trk [data-j="1"]');
-    const name = await page.locator('#trk [aria-current]').textContent();
-    expect(name).not.toBe('Colours');
+    await expect(page.locator('#hello')).toBeHidden();
+    const at = page.locator('#trmeta'); await expect(at).toContainText('Level 1');
+    await page.mouse.move(195, 250); await page.mouse.down(); await page.mouse.move(195, 420, {steps: 8}); await page.waitForTimeout(120); await page.mouse.up();
+    await expect(at).not.toContainText('Level 1');
+    await expect(page.locator('#tohere')).toBeVisible(); await page.click('#tohere');
+    await expect(at).toContainText('Level 1'); await expect(page.locator('#tohere')).toBeHidden();
+    await page.waitForTimeout(900);
+    const b = await page.locator('#cells [data-n="2"]').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(at).toContainText('Level 2');
+  });
+
+  test('the last drill you picked stays on Home, after a level and a reload too', async ({page}) => {
+    await page.addInitScript(() => { speechSynthesis.speak = () => {}; speechSynthesis.getVoices = () => [{name: 'x', lang: 'en-GB'}]; });
+    await open(page);
+    await expect(page.locator('#again')).toBeHidden();
+    await page.evaluate(() => { const d = LIB[0].items[0]; go(libDrill(d, LIB[0])); }); await running(page); await page.evaluate(() => { halt(); go(levelDrill(1)); }); await running(page); await page.evaluate(() => halt());
     await page.reload();
-    await expect(page.locator('#trk [aria-current]')).toHaveText(name);
+    await expect(page.locator('#again')).toBeVisible(); const name = await page.locator('#again > span').last().textContent();
+    await page.click('#again'); await expect(page.locator('#shname')).toHaveText(name);
   });
 
   test('two sharp sessions ask about the next level on Home', async ({page}) => {
@@ -232,7 +271,7 @@ test.describe('screens', () => {
       {t: 1e12, key: 'prog-4', name: 'Level 4: Letters: vowel left, consonant right + Opposite', level: 4, sets: 6, done: 6, calls: 9, worst: 1},
       {t: 1.1e12, key: 't-react', name: 'Reaction', test: true, sets: 2, done: 2, avg: 450, best: 300, acc: 1, miss: 0, wrong: 0, holdErr: 0, holds: 0, tr: [[450, 1, 0]]}]};
     await open(page, {db});
-    await expect(page.locator('#trk [aria-current]')).toHaveText('Opposite vowels');
+    await expect(page.locator('#upt')).toHaveText('Opposite vowels');
     await yours(page); await expect(page.locator('#savedlist [data-s]')).toHaveCount(1);
     await tab(page, 'progress'); await expect(page.locator('#prog')).toContainText('450');
     await page.click('#prview [data-v="weeks"]'); await page.click('#phist'); await expect(page.locator('#histbody')).toContainText('Level 4: Opposite vowels');
@@ -329,9 +368,40 @@ test.describe('with motion on', () => {
     expect(await page.evaluate(() => shapes.at(-1) === twoD(TWO.pause, TWO.pause, 1))).toBe(true);
   });
 
+  test('the opening: the S runs into the path, a tap skips it, and the brain comes once a day', async ({page}) => {
+    await open(page, {db: {onboarded: true, level: 4}, clock: true});
+    const hello = page.locator('#hello');
+    await page.clock.runFor(300); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(false);
+    /* the S is really there, whole and standing still, for the better part of a second */
+    let still = 0;
+    for (let i = 0; i < 60; i++) { await page.clock.runFor(100); if (await page.evaluate(() => brain.live && brain.part(brain.m) === 1 && !brain.part(brain.x))) still++; }
+    expect(still).toBeGreaterThan(6);
+    await expect(hello).toBeHidden(); expect(await page.evaluate(() => big.grow.t)).toBeGreaterThan(3.9);
+    await page.reload(); await page.clock.runFor(100); await expect(hello).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
+    await page.mouse.click(195, 300); await page.clock.runFor(500); await expect(hello).toBeHidden();
+    await expect(page.locator('#trmeta')).toContainText('Level 4');
+  });
+
+  test('the first opening: the brain turns into the S by itself, then waits for Get started', async ({page}) => {
+    await open(page, {db: {}, clock: true});
+    await page.clock.runFor(500); expect(await page.evaluate(() => brain.part(brain.m))).toBe(0);
+    for (let i = 0; i < 90; i++) await page.clock.runFor(100);
+    expect(await page.evaluate(() => [brain.part(brain.m), brain.part(brain.j)])).toEqual([1, 1]);
+    await expect(page.locator('#hellogo')).toBeVisible(); await page.click('#hellogo'); await page.clock.runFor(1500);
+    await expect(page.locator('#hello')).toBeHidden(); await expect(page.locator('#onb')).toBeVisible();
+  });
+
+  test('the opening with reduced motion still shows the S', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await open(page, {db: {}, clock: true});
+    await page.clock.runFor(300); await page.click('#hellogo'); await page.clock.runFor(300);
+    await expect(page.locator('#hello')).toBeVisible(); expect(await page.evaluate(() => brain.sOnly)).toBe(true);
+    await page.clock.runFor(2000); await expect(page.locator('#hello')).toBeHidden(); await expect(page.locator('#onb')).toBeVisible();
+  });
+
   test('a walk through the app: drills, a run, results, Progress, settings', async ({page}) => {
     await open(page);
-    await page.click('#trk [data-j="1"]'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
+    await expect(page.locator('#hello')).toBeHidden({timeout: 15000}); await page.keyboard.press('ArrowUp'); await expect(page.locator('#trmeta')).toContainText('Level 2'); await page.click('#trsetup'); await page.waitForTimeout(900); await page.click('#shstart');
     await running(page); await page.click('#stop'); await page.click('#pend');
     await expect(page.locator('#trstart')).toBeVisible();
     await page.evaluate(() => { setsDone = 1; drill = levelDrill(1); cfg = ready(drill).run; ses = null; finish(true); });
@@ -373,7 +443,7 @@ test.describe('running', () => {
     expect(rec.done).toBe(rec.sets);
   });
 
-  // The Pause button moves to where "Tap to skip" was as the countdown ends, so a real touch is needed to catch it landing there.
+  // In a tap test the Stop button moves to where "Tap to skip" was as the countdown ends, so a real touch is needed to catch it landing there.
   for (const kind of ['cone drill', 'tap test']) test(`Tap to skip ends only the countdown: ${kind}`, async ({page}) => {
     await open(page, {clock: true});
     if (kind === 'tap test') { await tab(page, 'progress'); await page.click('#ptest'); await page.locator('#tests [data-t]').first().click(); }
@@ -386,7 +456,7 @@ test.describe('running', () => {
     await expect(page.locator('#paused')).toBeHidden();
     expect(await page.evaluate(() => inSet)).toBe(1);
     await page.clock.runFor(1500);
-    await page.touchscreen.tap(x, y); // later on, the same spot is the real button
+    const s = await page.locator('#stop').boundingBox(); await page.touchscreen.tap(s.x + s.width / 2, s.y + s.height / 2); // later on, the real button works
     if (kind === 'tap test') await expect(page.locator('#run')).not.toHaveClass(/show/);
     else await expect(page.locator('#paused')).toBeVisible();
   });
@@ -396,7 +466,7 @@ test.describe('running', () => {
     await page.click('#trstart'); await running(page); await page.clock.runFor(8000);
     await page.evaluate(() => show({t: 'colour', v: 'blue', bg: T.blue.bg, text: 'BLUE', sub: 'Shuffle'}));
     await expect(page.locator('#sub')).toHaveText('Shuffle');
-    expect(await page.evaluate(() => { const a = document.getElementById('sub').getBoundingClientRect(), b = document.getElementById('stop').getBoundingClientRect(); return a.bottom < b.top; })).toBe(true);
+    expect(await page.evaluate(() => { const a = document.getElementById('sub').getBoundingClientRect(), b = document.getElementById('stop').getBoundingClientRect(); return a.bottom < b.top || a.top > b.bottom || a.right < b.left; })).toBe(true); // clear of Pause
     await page.evaluate(() => show(HOLD_CUE));
     await expect(page.locator('#sub')).toBeEmpty();
   });
@@ -538,6 +608,52 @@ test.describe('on the move', () => {
     expect(turns).toBe(2);
   });
 
+  test('See the moves: the right moves for each drill, and back to the drill', async ({page}) => {
+    test.slow(); // about ten seconds of 3D figure, drawn without a graphics card
+    await quiet(page); await open(page, {clock: true});
+    for (const [name, moves] of [['Move calls', ['Sprint', 'Shuffle', 'Backpedal', 'Hop', 'Touch floor']], ['Work, then react', ['Burpees']], ['Change of mind', ['Change of mind']]]) {
+      await openDrill(page, name); await page.click('#shmoves');
+      await expect(page.locator('#mvlist .key')).toHaveText(moves.length > 1 ? moves : [moves[0]]);
+      for (const m of moves) { if (moves.length > 1) await page.click(`#mvlist .key:text-is("${m}")`); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvline')).not.toBeEmpty(); await page.clock.runFor(1500); }
+      expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await page.click('#mvdone'); await expect(page.locator('#mvbg')).toBeHidden(); await expect(page.locator('#shname')).toHaveText(name); await page.click('#suback');
+    }
+    await openDrill(page, 'Edge colours'); await expect(page.locator('#shmoves')).toHaveCount(0);
+  });
+
+  test('the first go at a drill shows its moves first, and only once', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, seen: {hop: 1}}, clock: true});
+    await openDrill(page, 'Move calls'); await page.click('#shstart');
+    for (const m of ['Sprint', 'Shuffle', 'Backpedal']) { expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvdone')).toHaveText('Next'); await page.click('#mvdone'); }
+    await expect(page.locator('#mvtitle')).toHaveText('Touch floor'); await expect(page.locator('#mvskip')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+    await expect(page.locator('#mvdone')).toHaveText('Start'); await page.click('#mvdone'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Move calls'); await page.click('#shstart'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Work, then react'); await page.click('#shstart');
+    await expect(page.locator('#mvtitle')).toHaveText('Burpees'); await page.click('#mvclose'); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  });
+
+  test('a foot on the floor never slides, and every move gets where it is going', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'}); await open(page);
+    const bad = await page.evaluate(() => { const out = [];
+      for (const k of ['sprint', 'shuffle', 'back', 'hop']) for (const [x, y] of [[.8, 0], [-.5, .6]]) { const m = new Man(.56), M = MOVE3D[k];
+        const a = Math.atan2(x, y); m.face = M.turn === 'go' ? a : M.turn === 'back' ? a + Math.PI : a - Math.PI / 2; if (k === 'shuffle' && Math.cos(m.face) < 0) m.face += Math.PI;
+        m.go(x, y, k); m.mix = 1; let was = null, far = 0;
+        const at = f => { const [s, g, z] = m.pose[f], c = Math.cos(m.face), n = Math.sin(m.face); return {x: m.x + (s * c + g * n) * m.tall, y: m.y + (-s * n + g * c) * m.tall, z}; };
+        for (let i = 0; i < 2000 && m.way; i++) { m.step(.005); if (!m.way) break; const now = {L: at('L'), R: at('R')};
+          if (was) for (const f of ['L', 'R']) if (was[f].z < 1e-6 && now[f].z < 1e-6) far = Math.max(far, Math.hypot(now[f].x - was[f].x, now[f].y - was[f].y)); was = now; }
+        if (far > .0015) out.push([k, 'slides', far]); if (Math.hypot(m.x - x, m.y - y) > 1e-6) out.push([k, 'not there']); }
+      return out; });
+    expect(bad).toEqual([]);
+  });
+
+  test('a phone that cannot draw the person shows the ball', async ({page}) => {
+    await page.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl' ? null : f.call(this, t, ...a); }; });
+    await quiet(page); await open(page, {clock: true}); await openDrill(page, 'Change of mind'); await page.clock.runFor(4000);
+    expect(await page.evaluate(() => !!suCourt.man)).toBe(false);
+    await expect(page.locator('#sucard > *')).not.toHaveCount(0);
+    await page.click('#shmoves'); await expect(page.locator('#mvstage')).toBeHidden(); await expect(page.locator('#mvline')).not.toBeEmpty();
+  });
+
   test('the builder saves the new rules; a move call and an edge cue exclude each other', async ({page}) => {
     await open(page);
     await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click('#bbody [data-v="arrow"]'); await page.click('#bnext');
@@ -549,71 +665,105 @@ test.describe('on the move', () => {
   });
 });
 
-test.describe('steady', () => {
-  // the spoken words and the big word on the screen, with the second each came
-  const watch = page => page.evaluate(() => { window.said = []; speak = t => { if (t.trim()) said.push([Math.round(rnow() / 1000), t]); }; });
-  const begin = async (page, db = {}) => { await open(page, {db: {onboarded: true, steady: true, voice: true, ...db}, clock: true}); await page.evaluate(() => { voiceOk = true; }); await watch(page); await page.click('#trstart'); };
+test.describe('first step, hands and feet, two back', () => {
+  const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+  const begin = async (page, name) => { await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: name}).click(); await page.click('#shstart'); await running(page); };
+  // what the running screen shows, each time it changes: [ms, word or picture, tag]
+  const watch = async (page, ms, step = 100) => { const out = []; for (let t = 0; t < ms; t += step) { await page.clock.runFor(step);
+    const x = await page.evaluate(() => inSet ? [setEnd - rnow(), document.getElementById('word').innerHTML.replace(/<\/?div>/g, ' ').trim(), document.getElementById('tag').textContent] : null);
+    if (x && x[1] && (!out.length || x[1] !== out.at(-1)[1])) out.push([t, x[1], x[2], x[0]]); } return out; };
 
-  test('the switch leaves only steady drills and your own, and off brings everything back', async ({page}) => {
+  test('First step: cues keep coming after a random time, each one fresh, and never one without time to run', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'First step');
+    expect(await page.evaluate(() => { const r = [hasBurst(cfg), cfg.mode]; halt(); const d = savedDrill({id: 'u', name: 'x', cfg: {...cfg, work: 120}}); start(d, ready(d).run); return r; })).toEqual([true, 'arrow']);
+    const at = []; let was = '', blank = 0;
+    for (let t = 0; t < 124_000; t += 100) { await page.clock.runFor(100);
+      const [w, left] = await page.evaluate(() => [inSet ? document.getElementById('word').innerHTML : null, setEnd - rnow()]);
+      if (w === null) continue; if (!w) blank++; if (w && !was) at.push([t, left]); was = w; }
+    const gaps = at.slice(1).map((x, i) => x[0] - at[i][0]);
+    expect(gaps.length).toBeGreaterThan(18); expect(Math.min(...gaps)).toBeGreaterThan(2800); expect(Math.max(...gaps)).toBeLessThan(5800);
+    expect(new Set(gaps.map(w => Math.round(w / 300))).size).toBeGreaterThan(2); expect(blank).toBeGreaterThan(300);
+    for (const x of at) expect(x[1]).toBeGreaterThan(1800); // time left for the burst
+    expect((await page.evaluate(() => said)).filter(w => /set|walk/i.test(w))).toEqual([]);
+  });
+
+  // a slow voice: every call takes this long to say
+  const slow = (page, ms) => page.addInitScript(ms => { window.said = []; window.cut = []; let end = 0; speechSynthesis.speak = u => { if (u.text.trim()) { said.push(u.text); end = Date.now() + ms; } };
+    speechSynthesis.cancel = () => { if (Date.now() < end) cut.push(said.at(-1)); end = 0; };
+    Object.defineProperty(speechSynthesis, 'speaking', {get: () => Date.now() < end}); Object.defineProperty(speechSynthesis, 'pending', {get: () => false}); }, ms);
+  const fast = {work: 20, sets: 2, rest: 5, gmin: .5, gmax: .6};
+  for (const [name, cfg] of Object.entries({'hands and feet': {mode: 'limbs'}, 'move calls': {moves: true}, 'work, then react': {ex: 'mix', ...fast, gmax: .5}, 'remember three': {mode: 'sequence', seqlen: '3'}, 'two back': {mode: 'nback'}, 'first step': {mode: 'arrow', burst: true}, 'follow the rule': {mode: 'multi', rulemode: 'call'}}))
+    test(`the next call waits until the voice has finished: ${name}`, async ({page}) => {
+      await slow(page, 1900); await open(page, {clock: true});
+      await page.evaluate(c => { const d = savedDrill({id: 'u', name: 'x', cfg: {...BASE, ...c}}); start(d, ready(d).run); }, {...fast, ...cfg});
+      await page.clock.runFor(8000); await page.evaluate(() => { said.length = 0; cut.length = 0; }); await page.clock.runFor(18_000);
+      const [n, c] = await page.evaluate(() => [said.length, cut]); expect(c).toEqual([]); expect(n).toBeGreaterThan(name === 'follow the rule' ? 0 : 3);
+    });
+
+  test('a voice that never says it is done holds up one call, not all of them', async ({page}) => {
+    await slow(page, 1e9); await open(page, {clock: true});
+    await page.evaluate(() => { const d = savedDrill({id: 'u', name: 'x', cfg: {...BASE, mode: 'limbs', work: 60, gmin: 2, gmax: 2}}); start(d, ready(d).run); });
+    await page.clock.runFor(8000); await page.evaluate(() => { said.length = 0; }); await page.clock.runFor(20_000);
+    expect(await page.evaluate(() => said.length)).toBeGreaterThan(8);
+  });
+
+  test('Hands and feet shows the move before the first go, and the hand reaches the foot', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, seen: {}}});
+    await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: 'Hands and feet'}).click(); await page.click('#shstart');
+    await expect(page.locator('#mvtitle')).toHaveText('Hand to foot'); await page.click('#mvdone'); await running(page); await page.evaluate(() => halt());
+    const r = await page.evaluate(() => ['LL', 'LR', 'RL', 'RR'].map(v => { const J = joints(MOVE3D.tap.pose(.47, v)), w = J['ha' + v[0]], e = J['el' + v[0]], h = w.map((x, i) => x + (x - e[i]) / .145 * .045), a = J['an' + v[1]], t = J['toe' + v[1]], o = v[1] === 'L' ? 'R' : 'L';
+      return [Math.hypot(...h.map((x, i) => x - (a[i] + t[i]) / 2)) < .062, J['an' + v[1]][2] > .3, J['an' + o][2] < .06]; }));
+    expect(r).toEqual(Array(4).fill([true, true, true]));
+    expect(await page.evaluate(() => movesOf({...BASE, mode: 'limbs'}))).toEqual(['tap']);
+  });
+
+  test('Hands and feet: every pair comes up, never twice in a row, and the words match the picture', async ({page}) => {
     await open(page);
-    const before = await page.locator('#trk').textContent();
-    await page.click('#gear'); await page.locator('#psteady').check(); await page.click('#setback');
-    expect(await page.locator('#trk button').allTextContents()).toEqual(['Left or right', 'Step and hold', 'Seated march']);
-    await tab(page, 'drills');
-    await expect(page.locator('#drview [data-v="levels"]')).toBeHidden();
-    await expect(page.locator('#lib .po')).toHaveCount(3);
-    await page.click('#qopen'); await page.fill('#q', 'burpees'); await expect(page.locator('#lib .nrow')).toHaveCount(0);
-    await page.click('#qclose'); await page.reload();
-    await expect(page.locator('#trk [aria-current]')).toHaveText('Left or right');
-    await page.click('#gear'); await page.locator('#psteady').uncheck(); await page.click('#setback');
-    expect(await page.locator('#trk').textContent()).toBe(before);
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'limbs', opp: '0.5'}), seen = new Set(); let last = '', bad = [];
+      for (let i = 0; i < 300; i++) { const q = makeCall(last, null, null, g); if (q.key === last) bad.push('twice'); last = q.key; seen.add(q.sub);
+        const d = document.createElement('div'); d.innerHTML = q.html; const on = [...d.querySelectorAll('path')].map(p => !p.hasAttribute('opacity')), L = q.sub.startsWith('left hand'), F = q.sub.endsWith('left foot');
+        if (String(on) !== String([L, !L, F, !F])) bad.push(q.sub); if (!!d.querySelector('[stroke]') !== q.opp) bad.push('outline'); }
+      return [seen.size, bad, needCones(g), courtPlaces(g).length, canTest(g)]; });
+    expect(r).toEqual([4, [], 0, 0, false]);
   });
 
-  test('the safety page comes first, once a day for sitting and once for standing', async ({page}) => {
-    await begin(page);
-    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#run')).not.toHaveClass(/show/);
-    await expect(page.locator('#bfpos [aria-pressed="true"]')).toHaveText('Sitting');
-    await page.click('#bfgo'); await running(page); await page.evaluate(() => halt());
-    await page.click('#trstart'); await running(page); await page.evaluate(() => halt());
-    await page.click('#trsetup'); await page.click('#shopts [data-v="stand"]'); await expect(page.locator('#shline')).toContainText('Step to the colour');
-    await page.click('#shstart'); await expect(page.locator('#bflist')).toContainText('both hands on it');
-    await page.click('#bfback'); await expect(page.locator('#before')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  test('Hands and feet fits clear of Pause, on small phones and on its side', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Hands and feet'); await page.clock.runFor(8000);
+    for (const size of [{width: 320, height: 568}, {width: 375, height: 812}, {width: 667, height: 375}]) { await page.setViewportSize(size);
+      const r = await page.evaluate(() => { const b = s => { const e = document.querySelector(s); e.getAnimations().forEach(a => a.finish()); return e.getBoundingClientRect(); }, p = (b('#ring'), b('#word svg')), x = b('#stop'), t = document.createRange(); b('#sub'); t.selectNodeContents(document.querySelector('#sub')); const w = t.getBoundingClientRect(); // the words, not their full-width box
+        return [p.bottom <= w.top + 1, w.bottom <= x.top || w.top >= x.bottom || w.right <= x.left || x.right <= w.left, document.querySelector('#sub').scrollWidth <= document.querySelector('#sub').clientWidth, p.top >= 0]; });
+      expect(r, `${size.width}`).toEqual([true, true, true, true]); }
   });
 
-  test('Step and hold: 4 s to step, a 5 s hold, time to come back, both sides equally, and no step is cut off', async ({page}) => {
-    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, seat: false});
-    await page.click('#bfgo'); await running(page);
-    await expect(page.locator('#rule')).toHaveText('Both hands on the worktop');
-    await page.clock.runFor(95_000);
-    const said = await page.evaluate(() => said), at = said.map(x => x[0]), words = said.map(x => x[1]);
-    expect(words[0]).toBe('Both hands on the worktop');
-    const end = words.indexOf('Well done. Rest'), set = words.slice(1, end);
-    expect(end).toBeGreaterThan(0);
-    expect(set.length % 3).toBe(0); // every call has its hold and its way back
-    for (let i = 1; i < end; i += 3) {
-      expect(words.slice(i + 1, i + 3)).toEqual(['Hold', 'Step back']);
-      expect(at[i + 1] - at[i]).toBeGreaterThanOrEqual(3); expect(at[i + 2] - at[i + 1]).toBeGreaterThanOrEqual(4); expect(at[i + 3] - at[i + 2]).toBeGreaterThanOrEqual(3);
-    }
-    const first = set.filter((_, i) => i % 3 === 0).slice(0, 4).sort();
-    expect([first[0] === first[1], first[2] === first[3], first[1] !== first[2]]).toEqual([true, true, true]);
-    await expect(page.locator('#more15')).toBeVisible();
+  test('Two back: two to watch, then always the cone from two cues ago, and a pause starts over', async ({page}) => {
+    await quiet(page); await open(page, {clock: true}); await begin(page, 'Two back');
+    const S = await watch(page, 20_000);
+    expect(S.slice(0, 4).map(x => x[2])).toEqual(['Remember', 'Remember', 'Two back', 'Two back']);
+    await page.click('#stop'); await page.click('#presume');
+    await expect.poll(async () => { await page.clock.runFor(200); return page.evaluate(() => paused); }).toBe(false);
+    await page.clock.runFor(500); expect(await page.textContent('#tag')).toBe('Remember');
+    const r = await page.evaluate(() => { const g = prepare({...BASE, mode: 'nback'}), h = []; let same = 0, twice = 0; for (let i = 0; i < 2000; i++) { const q = backCue(h, g); if (h.at(-1)?.key === q.key) twice++; if (h.at(-2)?.key === q.key) same++; h.push(q); } return [same / 2000, twice]; });
+    expect(r[1]).toBe(0); expect(r[0]).toBeGreaterThan(.15); expect(r[0]).toBeLessThan(.25);
   });
 
-  test('a steady run asks nothing at the end, and the longer hold he picked is used', async ({page}) => {
-    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, setup: {'l-stay': {stay: 8, sets: 1, work: 30}}});
-    await page.click('#bfgo'); await page.clock.runFor(20_000);
-    expect(await page.evaluate(() => cfg.stay)).toBe(8);
-    await page.clock.runFor(60_000);
-    await expect(page.locator('#sumbody h1')).toHaveText('Well done'); await expect(page.locator('#worst')).toHaveCount(0);
-    expect((await store(page)).hist[0]).toMatchObject({key: 'l-stay', slow: true, done: 1});
+  test('Two back needs three cones and says so', async ({page}) => {
+    await open(page, {db: {onboarded: true, cones: ['red', 'blue']}});
+    await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: 'Two back'}).click();
+    await expect(page.locator('#shneed')).toContainText('Needs 3 cones, you have 2'); await expect(page.locator('#shstart')).toBeDisabled();
   });
 
-  test('the march is only done sitting, and a drill in a session has the safety page too', async ({page}) => {
-    await open(page, {db: {onboarded: true, seat: false, sessions: [{id: 's-1', name: 'Mix', brk: 15, items: [{kind: 'lib', id: 'l-march', name: 'Seated march', test: false, sets: 1}]}]}, clock: true});
-    await page.evaluate(() => { voiceOk = true; openSes(db.sessions[0]); });
-    await page.click('#sesgo');
-    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#bfpos')).toBeHidden(); await expect(page.locator('#bflist')).toContainText('without wheels');
-    await page.click('#bfgo'); await running(page);
+  test('the builder makes all three, and First step stands alone', async ({page}) => {
+    await open(page);
+    const make = async cue => { await yours(page); await page.click('#plus'); await page.click('#optlist [data-v="drill"]'); await page.click(`#bbody [data-v="${cue}"]`); };
+    await make('colour'); await page.click('#bnext');
+    await page.click('#sw-flip'); await page.click('#bbody [data-o="ex"]'); await page.click('#optlist [data-v="squat"]');
+    await page.click('#sw-burst'); await expect(page.locator('#sw-burst')).toBeChecked(); await expect(page.locator('#sw-flip')).not.toBeChecked(); await expect(page.locator('#bbody [data-o="ex"]')).toContainText('Off');
+    await page.click('#sw-moves'); await expect(page.locator('#sw-burst')).not.toBeChecked(); await page.click('#sw-burst');
+    await lastStep(page); await expect(page.locator('#bbody')).toContainText('Longest gap'); await page.click('#bsave');
+    await make('limbs'); await expect(page.locator('#bstepname')).toHaveText('Extra rules?'); await expect(page.locator('#sw-periph')).toHaveCount(0); await lastStep(page); await page.click('#bsave');
+    await make('nback'); await lastStep(page); await page.click('#bsave');
+    const c = (await store(page)).saved.map(s => s.cfg);
+    expect([c[0].burst, c[0].moves, c[0].flip, c[0].ex, c[0].work, c[1].mode, c[2].mode, c[2].work]).toEqual([true, false, false, '', 30, 'limbs', 'nback', 30]);
   });
 });
 
@@ -621,7 +771,7 @@ test.describe('interval timer', () => {
   const B = (name, x) => ({name, by: 'time', work: 20, reps: 5, pace: 0, sets: 1, rest: 10, ...x});
   const T = {id: 'i-1', name: 'Mine', warm: 30, cool: 30, rounds: 2, brk: 60, blocks: [B('Burpees', {sets: 2}), B('Squats', {by: 'reps', pace: 2}), B('Lunges', {by: 'reps'})]};
   const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
-  const tag = page => page.evaluate(() => document.getElementById('tag').firstChild?.textContent || '');
+  const tag = page => page.evaluate(() => [...document.getElementById('tag').childNodes].find(n => n.nodeType === 3)?.textContent || '');
   const start = async page => { await yours(page); await page.click('#ivlist [data-iv]'); await page.click('#ivgo'); await running(page); };
   const tapRun = page => page.evaluate(() => document.getElementById('run').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true})));
 
@@ -632,16 +782,17 @@ test.describe('interval timer', () => {
     await page.click('#plus'); await page.click('#optlist [data-v="timer"]');
     await page.click('#ivbody [data-b="0"]'); await page.click('#exq >> text=Squats'); await page.click('#exf [data-v="reps"]');
     for (const [k, v] of [['sets', 4], ['reps', 12], ['rest', 90]]) await slide(page, `#exf [data-k="${k}"]`, v);
-    await page.click('#exdone'); await expect(page.locator('#ivbody [data-b="0"]')).toHaveText(/4×Squats12 reps, rest 1:30 min/);
+    await page.click('#exdone'); await expect(page.locator('#ivbody [data-b="0"]')).toHaveAccessibleName('Squats, 4 sets of 12 reps, rest 1:30 min. Change');
     await page.click('#ivadd'); await page.fill('#exname', 'Box jumps'); await page.click('#exdone'); await page.click('#ivbody [data-up="1"]');
     await page.click('#ivmore'); await slide(page, '#ivxf [data-k="rounds"]', 3); await page.click('#ivxdone');
     await page.reload(); await yours(page); await expect(page.locator('#ivlist button')).toContainText('3 rounds: Box jumps, Squats');
     const [t] = (await store(page)).timers;
     expect([t.rounds, t.blocks.map(b => [b.name, b.by, b.sets, b.reps, b.rest])]).toEqual([3, [['Box jumps', 'reps', 4, 12, 90], ['Squats', 'reps', 4, 12, 90]]]);
     await page.click('#ivlist button'); await page.click('#ivgo'); await running(page); await page.evaluate(() => halt());
-    await expect(page.locator('#trmeta')).toContainText('Timer, 24 sets'); // and it is the drill on Home now
+    await expect(page.locator('#again')).toHaveAccessibleName(/your last pick/); // Home keeps it within reach
+    await page.click('#again'); await expect(page.locator('#ivgo')).toBeVisible(); await page.click('#ivback');
     await yours(page); await page.click('#ivlist button'); await page.click('#ivdel'); await page.click('#ivdel');
-    expect((await store(page)).timers).toEqual([]); await tab(page, 'home'); await expect(page.locator('#trmeta')).toContainText('Level 1');
+    expect((await store(page)).timers).toEqual([]); await tab(page, 'home'); await expect(page.locator('#again')).toBeHidden(); await expect(page.locator('#trmeta')).toContainText('Level 1');
   });
 
   test('runs in order, at the right lengths, and ends with the time', async ({page}) => {
@@ -762,6 +913,134 @@ test.describe('progress', () => {
   });
 });
 
+test.describe('steady', () => {
+  // the spoken words and the big word on the screen, with the second each came
+  const watch = page => page.evaluate(() => { window.said = []; speak = t => { if (t.trim()) said.push([Math.round(rnow() / 1000), t]); }; });
+  const begin = async (page, db = {}) => { await open(page, {db: {onboarded: true, steady: true, voice: true, ...db}, clock: true}); await page.evaluate(() => { voiceOk = true; }); await watch(page); await page.click('#trstart'); };
+
+  test('the switch leaves only steady drills and your own, and off brings the path back', async ({page}) => {
+    await open(page);
+    const before = await page.locator('#upt').textContent();
+    await page.click('#gear'); await page.locator('#psteady').check(); await page.click('#setback');
+    expect(await page.locator('#stpick button').allTextContents()).toEqual(['Left or right', 'Step and hold', 'Seated march']);
+    await expect(page.locator('#upt')).toHaveText('Left or right'); await expect(page.locator('#cells')).toBeHidden();
+    await page.keyboard.press('ArrowUp'); await expect(page.locator('#upt')).toHaveText('Left or right'); // no levels to walk to
+    await page.click('#stpick >> text=Seated march'); await expect(page.locator('#upt')).toHaveText('Seated march');
+    await tab(page, 'drills');
+    await expect(page.locator('#drview [data-v="levels"]')).toBeHidden();
+    await expect(page.locator('#lib .po')).toHaveCount(3);
+    await page.click('#qopen'); await page.fill('#q', 'burpees'); await expect(page.locator('#lib .nrow')).toHaveCount(0);
+    await page.click('#qclose'); await page.reload();
+    await expect(page.locator('#stpick [aria-pressed="true"]')).toHaveText('Seated march');
+    await page.click('#gear'); await page.locator('#psteady').uncheck(); await page.click('#setback');
+    await expect(page.locator('#upt')).toHaveText(before); await expect(page.locator('#stpick')).toBeHidden(); await expect(page.locator('#again')).toBeHidden();
+    expect(await page.evaluate(() => big.nerve.t)).toBe(1);
+  });
+
+  test('the safety page comes first, once a day for sitting and once for standing', async ({page}) => {
+    await begin(page);
+    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+    await expect(page.locator('#bfpos [aria-pressed="true"]')).toHaveText('Sitting');
+    await page.click('#bfgo'); await running(page); await page.evaluate(() => halt());
+    await page.click('#trstart'); await running(page); await page.evaluate(() => halt());
+    await page.click('#trsetup'); await page.click('#shopts [data-v="stand"]'); await expect(page.locator('#shline')).toContainText('Step to the colour');
+    await page.click('#shstart'); await expect(page.locator('#bflist')).toContainText('both hands on it');
+    await page.click('#bfback'); await expect(page.locator('#before')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  });
+
+  test('Step and hold: 4 s to step, a 5 s hold, time to come back, both sides equally, and no step is cut off', async ({page}) => {
+    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, seat: false});
+    await page.click('#bfgo'); await running(page);
+    await expect(page.locator('#rule')).toHaveText('Both hands on the worktop');
+    await page.clock.runFor(95_000);
+    const said = await page.evaluate(() => said), at = said.map(x => x[0]), words = said.map(x => x[1]);
+    expect(words[0]).toBe('Both hands on the worktop');
+    const end = words.indexOf('Well done. Rest'), set = words.slice(1, end);
+    expect(end).toBeGreaterThan(0);
+    expect(set.length % 3).toBe(0); // every call has its hold and its way back
+    for (let i = 1; i < end; i += 3) {
+      expect(words.slice(i + 1, i + 3)).toEqual(['Hold', 'Step back']);
+      expect(at[i + 1] - at[i]).toBeGreaterThanOrEqual(3); expect(at[i + 2] - at[i + 1]).toBeGreaterThanOrEqual(4); expect(at[i + 3] - at[i + 2]).toBeGreaterThanOrEqual(3);
+    }
+    const first = set.filter((_, i) => i % 3 === 0).slice(0, 4).sort();
+    expect([first[0] === first[1], first[2] === first[3], first[1] !== first[2]]).toEqual([true, true, true]);
+    await expect(page.locator('#more15')).toBeVisible();
+  });
+
+  test('a steady run asks nothing at the end, and the longer hold he picked is used', async ({page}) => {
+    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, setup: {'l-stay': {stay: 8, sets: 1, work: 30}}});
+    await page.click('#bfgo'); await page.clock.runFor(20_000);
+    expect(await page.evaluate(() => cfg.stay)).toBe(8);
+    await page.clock.runFor(60_000);
+    await expect(page.locator('#sumbody h1')).toHaveText('Well done'); await expect(page.locator('#worst')).toHaveCount(0);
+    expect((await store(page)).hist[0]).toMatchObject({key: 'l-stay', slow: true, done: 1});
+  });
+
+  test('the march is only done sitting, and a drill in a session has the safety page too', async ({page}) => {
+    await open(page, {db: {onboarded: true, seat: false, sessions: [{id: 's-1', name: 'Mix', brk: 15, items: [{kind: 'lib', id: 'l-march', name: 'Seated march', test: false, sets: 1}]}]}, clock: true});
+    await page.evaluate(() => { voiceOk = true; openSes(db.sessions[0]); });
+    await page.click('#sesgo');
+    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#bfpos')).toBeHidden(); await expect(page.locator('#bflist')).toContainText('without wheels');
+    await page.click('#bfgo'); await running(page);
+  });
+});
+
+test.describe('the recorded voice', () => {
+  const loaded = async (page, o) => { await page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); }); await open(page, {voice: true, ...o}); await page.waitForFunction(() => !!calls1); };
+  const sound = page => page.evaluate(async () => { ac = new AudioContext(); await ac.resume(); });
+
+  test('every call the app makes up has a recording', async ({page}) => {
+    await loaded(page);
+    const missing = await page.evaluate(() => {
+      const out = new Set(), need = t => { if (t && !clipParts(t)) out.add(t); };
+      const drills = [...LEVELS, ...LIB.flatMap(g => g.items), ...TESTS];
+      const extra = [{mode: 'number', numrange: '99'}, {mode: 'maths'}, {mode: 'letter'}, {mode: 'colour', moves: true}, {mode: 'arrow', dirs: 8, moves: true}, {mode: 'colour', nogo: true}];
+      for (const cones of [['red', 'blue', 'green', 'yellow'], ['orange', 'purple', 'pink', 'white', 'black']]) { db.cones = cones; applyCones();
+        for (const s of [...drills.map(d => d.s), ...extra]) { const g = prepare({...BASE, ...s}); let last = ''; for (let i = 0; i < 1500; i++) { const q = makeCall(last, 'colour', null, g); last = q.key; need(q.speak); } } }
+      drills.forEach(d => need('Next: ' + d.name.replace(/\s*\/\s*/g, ' ')));
+      Object.values(EX).forEach(e => need(e[0])); Object.values(RL).forEach(r => { need('Rule, ' + r); need('Switch, ' + r); });
+      [...QUICKEX, 'Work', 'Exercise 2'].forEach(n => { need(n); need('First, ' + n); need('Rest. Next, ' + n); need(n + ', 10 reps'); need(n + ', 23 reps'); });
+      for (let n = 1; n <= 100; n++) need(String(n));
+      ['Go', 'Stop', 'Done', 'Switch', 'Half way', 'Rest', 'Warm up', 'Cool down', 'Blue. Up right. 7.'].forEach(need);
+      ['Hold', 'Foot back', 'Step back', 'And down', 'Well done. Rest', ...[{sit: true}, {}].flatMap(c => [true, false].map(s => { db.seat = s; return slowReady(c); })).flatMap(t => [t, 'Ten seconds. ' + t])].forEach(t => { if (!clipParts(t, true)?.every(k => k[0] === '~')) out.add('slow: ' + t); });
+      return [...out]; });
+    expect(missing, 'add them to tools/make-voice.py').toEqual([]);
+  });
+
+  test('each recording starts with the call, not with silence, and is short', async ({page}) => {
+    await loaded(page); await sound(page);
+    const odd = await page.evaluate(() => Object.keys(calls1.at).filter(k => { const b = clipSound(k), x = b.getChannelData(0), top = x.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+      return top < .15 || top > 1 || x.findIndex(v => Math.abs(v) > top * .02) > 24 * 30 || b.duration > (k[0] === '~' ? 2.2 : 1.7) || b.duration < .2; }));
+    expect(odd).toEqual([]);
+  });
+
+  test('a drill speaks with it, a new call cuts off the old one, and the app knows when it has finished', async ({page}) => {
+    await loaded(page);
+    await page.evaluate(() => { window.played = []; const p = playClip; playClip = (t, s) => { const ok = p(t, s); if (ok) played.push(t); return ok; }; db.ready = 0; });
+    await page.click('#trstart'); await running(page);
+    await page.waitForFunction(() => played.length > 1, null, {timeout: 15_000});
+    expect(await page.evaluate(() => said.filter(t => t.trim()))).toEqual([]);
+    const r = await page.evaluate(async () => { halt(); const out = [talking()]; speak('Left hand, right foot'); const a = clipNow; out.push(talking()); speak('Blue'); out.push(a !== clipNow, talking());
+      const t = performance.now(); while (talking() && performance.now() - t < 5000) await new Promise(r => setTimeout(r, 20)); out.push(performance.now() - t < 2000); speak('Stop'); hush(); out.push(talking()); return out; });
+    expect(r).toEqual([false, true, true, true, true, false]);
+  });
+
+  test('a name with no recording, or a phone voice picked in Settings, is said by the phone', async ({page}) => {
+    await loaded(page); await sound(page);
+    expect(await page.evaluate(() => { speak('Rest. Next, Bulgarian splits'); speak('Blue'); db.voiceName = 'phone'; speak('Red'); return said; })).toEqual(['Rest. Next, Bulgarian splits', 'Red']);
+  });
+
+  test('a phone voice picked before the recorded one came is dropped once, a later pick is kept', async ({page}) => {
+    await loaded(page, {db: {onboarded: true, voiceName: 'Daniel'}});
+    await page.click('#avatar, [aria-label="Settings"]');
+    await expect(page.locator('#pvname')).toContainText('Heart');
+    await page.click('#pvname button'); await page.click('#optlist [data-v="phone"]');
+    await expect(page.locator('#pvname')).toContainText('Phone’s voice');
+    await page.reload(); expect((await store(page)).voiceName).toBe('phone');
+    expect(await page.evaluate(() => db.voiceName)).toBe('phone');
+  });
+});
+
 test.describe('offline', () => {
   const ready = async page => { await page.goto(site.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); };
   // A new version of the app: changed js/main.js, and an index.html that names it.
@@ -779,6 +1058,7 @@ test.describe('offline', () => {
     site.down = true;
     await page.reload();
     await expect(page.locator('#trstart')).toBeVisible();
+    await page.waitForFunction(() => !!calls1); // the recorded voice too
   });
 
   test('an update arrives on the next open, and works offline', async ({page}) => {

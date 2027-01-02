@@ -5,8 +5,12 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /* keep getting a finger's moves when it leaves the element. A pointer that is already gone is no error. */
 const grip=(el,e)=>{try{el.setPointerCapture(e.pointerId)}catch(x){}};
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* icons: Phosphor, drawn once in index.html and used by name */
+/* icons: Phosphor, drawn once in index.html and used by name. One icon for one meaning, everywhere: the list is in README */
 const ICON=n=>`<svg class="ph" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+/* which icon a number has: by the name it has in a drill, a timer or the settings */
+const MEANS={sets:'sets',rounds:'rounds',work:'work',rest:'rest',brk:'rest',reps:'reps',taps:'tap',time:'clock',pace:'voice',warm:'warmup',cool:'cooldown',gmin:'gapmin',gmax:'gapmax',ready:'ready',flash:'flash'};
+/* numbers in a row, each with its icon: [meaning, value, word under it]. The button or row around it says it in words. */
+const parts=(L,cls='')=>`<span class="parts ${cls}" aria-hidden="true">${L.map(([k,v,l])=>`<span>${ICON(MEANS[k])}<span>${esc(v)}${l?`<small>${esc(l)}</small>`:''}</span></span>`).join('')}</span>`;
 const TICK=ICON('check'),CHEV=`<span class="chev">${ICON('right')}</span>`;
 
 /* ---------- pages and sheets open over the tabs. The one on top is the only one that can be reached; focus goes in, and back to where it was. ---------- */

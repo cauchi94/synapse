@@ -1,6 +1,6 @@
 function runSession(x){const items=sesRuns(x);if(!items.length)return;ses={x,items,i:0,recs:[],t0:Date.now()};start(items[0].d,items[0].c,true)}
 /* break screen: what comes next. When the cones have to move, they glide to their new places on the court behind. */
-const setKey=o=>o.c.test||o.c.mode==='timer'||isArr(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
+const setKey=o=>o.c.test||o.c.mode==='timer'||noCones(o.c)?'':setupGeo(o.c).G+'|'+o.c.dist+'|'+(isColLay(o.c)||needCones(o.c)?'c':'m');
 function breakInfo(){const o=ses.items[ses.i],k=setKey(o),prev=ses.items.slice(0,ses.i).map(setKey).filter(Boolean).pop();
   $('brktx').textContent=(ses.i&&k&&k!==prev?`Move your cones: ${fmtM(o.c.dist)} away. `:'')+(o.c.test?'On the phone: tap toward where you would go. ':'')+ruleLine(o.c)+'.';$('run').classList.add('brk')}
 let startNo=0;
@@ -10,7 +10,7 @@ async function start(d,c,inSes){const my=++startNo;if(!inSes)ses=null;const brk=
   try{if(ac&&ac.state==='closed')ac=null;ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=soundCut;
     await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){ac=null}
   if(my!==startNo)return;/* a second tap on Start took over */
-  running=true;runT0=rnow();keepAwake();const tm=cfg.mode==='timer';$('run').classList.toggle('tm',tm);$('run').classList.toggle('slow',!!cfg.slow);if(tm)timerStart();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
+  running=true;runT0=rnow();keepAwake();const tm=cfg.mode==='timer';$('run').classList.toggle('tm',tm);if(tm)timerStart();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
   segInit();stopLabel();secTick();
   cfg.ready=cfg.slow?10:tm&&cfg.warm?0:Math.min(+cfg.ready||0,readyCap());
   if(ses){breakInfo();const m=`Drill ${ses.i+1} of ${ses.items.length}`;if(brk)say('Next: '+shortName(d).replace(/\s*\/\s*/g,' ').replace(/\+/g,'and'));
@@ -33,7 +33,7 @@ const endRun=()=>{if(setsDone>0||trials.length>=3)finish(true);else if(ses&&ses.
 function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';turnIcon($('presume'),'pause','play','Resume');
   const s=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):0;$('pinfo').textContent=inSet?`Set ${inSet} of ${cfg.sets}${s?`, ${s} s left`:''}`:''}
 function pauseRun(at){if(!canPause())return;pauseAt=at||Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
-  try{speechSynthesis.cancel()}catch(e){}pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
+  hush();pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
 function goOn(){cinT=0;skew+=Date.now()-pauseAt;paused=false;$('paused').hidden=true;$('run').classList.remove('paused');
   if(inSet&&resumeCue){/* mid-set: drop the half-shown cue and start with a fresh one */timers=[];clearCall();paint();$('fix').hidden=true;$('tag').textContent='';
     beep(990,.25);secTick();later(resumeCue,400)}
