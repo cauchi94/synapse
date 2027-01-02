@@ -4,7 +4,7 @@
 #court{left:40vw;width:60vw}
 #trstart{left:70vw}
 #what,#tab-home .duo{width:38vw}
-#trk button,#upt{font-size:var(--f4)}
+#upt{font-size:var(--f4)}
 #run{--d:min(56vw,76dvh)}
 #run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
 #sub{font-size:min(48px,calc((100vw - 40px)/var(--sl,1)))}

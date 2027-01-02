@@ -17,13 +17,14 @@
 <link rel="stylesheet" href="css/base.css?v=994dc7cb">
 <link rel="stylesheet" href="css/shell.css?v=e3d3303d">
 <link rel="stylesheet" href="css/cue.css?v=f5fe1854">
-<link rel="stylesheet" href="css/home.css?v=ddc7ceb9">
+<link rel="stylesheet" href="css/home.css?v=2b711e9d">
 <link rel="stylesheet" href="css/drills.css?v=455ea0d2">
 <link rel="stylesheet" href="css/progress.css?v=0baf3a67">
 <link rel="stylesheet" href="css/settings.css?v=251b2624">
 <link rel="stylesheet" href="css/run.css?v=8f9eee39">
-<link rel="stylesheet" href="css/landscape.css?v=9406285b">
-<link rel="stylesheet" href="css/tablet.css?v=db188d9d">
+<link rel="stylesheet" href="css/welcome.css?v=cff3db88">
+<link rel="stylesheet" href="css/landscape.css?v=f6c47dbc">
+<link rel="stylesheet" href="css/tablet.css?v=6bc8ef97">
 </head>
 <body>
 <!-- icons: Phosphor (MIT), see README -->
@@ -62,17 +63,18 @@
 <canvas id="court" aria-hidden="true"></canvas>
 
 <main class="wrap">
-  <!-- HOME: your week, your drill on its court, Start -->
+  <!-- HOME: your week, the path of your levels, Start -->
   <section class="tab show" id="tab-home">
     <header class="top"><button id="wk"></button><button class="icbtn" id="gear" data-me aria-label="Settings"><svg class="ph" aria-hidden="true"><use href="#i-gear"/></svg></button></header>
     <div id="what">
-      <div id="strip"><div id="trk"></div></div>
-      <h1 id="upt" hidden></h1><p class="mute" id="upn" hidden></p>
+      <h1 id="upt"></h1>
       <button id="trsetup"><span id="trmeta"></span><svg class="ph" aria-hidden="true"><use href="#i-right"/></svg></button>
+      <p class="mute" id="upn"></p>
       <p class="need" id="trneed" hidden></p>
     </div>
     <div id="swipe"></div>
-    <div class="duo" id="duo"><button id="toprog"></button><button class="key" id="totest"><svg class="ph" aria-hidden="true"><use href="#i-timer"/></svg>Tap test</button></div>
+    <div id="cells" role="group" aria-label="Your path"></div>
+    <button class="key" id="tohere" aria-label="Back to your level" hidden><svg class="ph" aria-hidden="true"><use href="#i-up"/></svg></button>
     <div class="duo" id="up" hidden><button class="go" id="upMove"></button><button class="key" id="upNot">Not yet</button></div>
     <button id="trstart"></button>
   </section>
@@ -165,8 +167,11 @@
 <div class="full" id="summary" role="dialog" aria-label="Results"><div id="sumbody"></div></div>
 
 <!-- first run -->
+<!-- the welcome -->
+<div class="full" id="hello" role="dialog" aria-label="Synapse"><canvas id="brain" aria-hidden="true"></canvas><h1>Synapse</h1><p>Train the moment between seeing and moving.</p><button class="go" id="hellogo">Get started</button></div>
+
 <div class="full fit" id="onb" role="dialog" aria-label="Welcome to Synapse">
-  <div class="onbstep" id="onb1"><div class="stage big"><canvas id="onbcourt" aria-hidden="true"></canvas><div class="card" id="onbcard" aria-hidden="true"></div></div><h1>See it. Decide. Move.</h1><p class="mute">Synapse calls the cue. You run to the cone.</p><div class="foot"><button class="go" id="onbgo1">Get started</button></div></div>
+  <div class="onbstep" id="onb1"><div class="stage big"><canvas id="onbcourt" aria-hidden="true"></canvas><div class="card" id="onbcard" aria-hidden="true"></div></div><h1>See it. Decide. Move.</h1><p class="mute">Synapse calls the cue. You run to the cone.</p><div class="foot"><button class="go" id="onbgo1">Next</button></div></div>
   <div class="onbstep" id="onb2" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><h1>Your cones</h1></header><div id="onbcones"></div><div class="foot"><button class="go" id="onbgo2">Next</button><button class="key" id="onbnocones">I have no cones</button></div></div>
   <div class="onbstep" id="onb3" hidden><header class="top"><button class="icbtn back" data-onbback aria-label="Back"><svg class="ph" aria-hidden="true"><use href="#i-back"/></svg></button><h1>Your first test</h1></header><div class="stage big"><canvas id="onbcourt3" aria-hidden="true"></canvas><div class="card" id="onbcard3" aria-hidden="true"></div></div><p id="onbtestlead"></p><div class="foot"><button class="go" id="onbgo3">Take the test</button><button class="key" id="onbskip">Skip</button></div></div>
 </div>
@@ -227,7 +232,9 @@
 <script src="js/court.js?v=36ab5740"></script>
 <script src="js/acting.js?v=dada9610"></script>
 <script src="js/drills.js?v=78ced496"></script>
-<script src="js/home.js?v=df7ade81"></script>
+<script src="js/path.js?v=17f5562f"></script>
+<script src="js/home.js?v=4c77d3ce"></script>
+<script src="js/brain.js?v=d84391a7"></script>
 <script src="js/drill-list.js?v=9e323874"></script>
 <script src="js/sessions.js?v=f1e8e158"></script>
 <script src="js/timer.js?v=5321b17f"></script>
@@ -241,6 +248,6 @@
 <script src="js/progress.js?v=c325d27d"></script>
 <script src="js/settings.js?v=ccb83e1f"></script>
 <script src="js/cone-settings.js?v=b0fff595"></script>
-<script src="js/main.js?v=468afd62"></script>
+<script src="js/main.js?v=7fc16173"></script>
 </body>
 </html>
