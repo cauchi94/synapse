@@ -65,6 +65,8 @@ const EXT={sets:5,work:40,rest:60,gmin:5,gmax:9};/* with an exercise, the gap is
 const BURST={sets:5,work:30,rest:60,gmin:3,gmax:5.5};/* from one cue to the next: time to burst and come back, and wide, so the next one cannot be guessed */
 const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasBurst=g=>!!g.burst&&goTo(g)&&!g.periph,hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph&&!hasBurst(g),hasFlip=g=>!!g.flip&&goTo(g)&&!hasBurst(g),
   hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence'&&g.mode!=='nback'&&!hasBurst(g);
+/* only two places to go: each call is a coin toss, so the same one can come again (in all other drills a cue never comes twice in a row) */
+const canRepeat=g=>['colour','arrow','mixed','multi','sequence'].includes(g.mode)?LAYOUTS[layoutOf(g)].n===2:g.mode==='number'&&g.numrule==='cones'&&g.cones==='2';
 /* drills without cones and without a distance */
 const noCones=g=>isArr(g)||g.mode==='limbs';
 /* Hands and feet: your own body seen from behind, two hands above two feet. The two that are called are solid, the others faint; outlined = opposite. */

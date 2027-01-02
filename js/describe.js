@@ -9,6 +9,7 @@ function ruleLine(c){if(c.mode==='timer')return timerLine(c);const m=c.mode,cone
   if(hasEx(c))more.push(c.ex==='mix'?'Do the exercise until the cue comes':`Do ${EX[c.ex][0].toLowerCase()} until the cue comes`);
   if(hasMoves(c))more.push('The word below says how to get there');
   if(hasFlip(c))more.push('If the cue changes on your way, follow it');
+  if(cones&&canRepeat(c)&&m!=='sequence'&&!hasBurst(c))more.push('Back to the middle each time, calls can repeat');
   if(c.periph)more.push('Keep your eyes on the dot');
   if(c.nogo)more.push('Stay still on HOLD');
   if(+c.opp&&m!=='sequence')more.push(+c.opp>=1?m==='limbs'?'Always use the other hand and foot':'Always go the other way':m==='limbs'?'Outlined means the other hand and foot':'Hollow means the other way');

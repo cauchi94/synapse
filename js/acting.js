@@ -63,7 +63,7 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
   for(let k=0;k<times;k++){if(!live())return;
     const rule=c.mode==='multi'?(k%2?'arrow':'colour'):null,as=kinds&&kinds[k%kinds.length];
     if(c.mode==='sequence'){const L=[];for(let i=0;i<seqLen(c);i++){const q=sampleCue(c,last);last=q.key;L.push(q)}
-      for(const q of L){if(!live())return;putCard(card,cardHtml(c,q));await wait(650)}
+      for(const q of L){if(!live())return;putCard(card,cardHtml(c,q));await wait(canRepeat(c)?500:650);if(canRepeat(c)){if(!live())return;card.style.visibility='hidden';await wait(150)}}
       if(!live())return;putCard(card,cardHtml(c,{text:'GO',bg:''}));for(const q of L){if(!live())return;go(cueTarget(P,c,q));await wait(560)}}
     /* Two back: nobody moves for the first two cues; after that, to the cone from two cues ago */
     else if(c.mode==='nback'){const q=backCue(seen,c);seen.push(q);putCard(card,cardHtml(c,q));await wait(900);if(!live())return;if(seen.length<3)continue;go(cueTarget(P,c,seen[seen.length-3]));await wait(700)}
