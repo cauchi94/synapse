@@ -15,7 +15,10 @@ test.beforeEach(async ({page}) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+// The moves are marked as seen, or the first go at a drill would show them.
+const seen = Object.fromEntries(['sprint', 'shuffle', 'back', 'hop', 'touch', 'burpee', 'squat', 'knees', 'change'].map(k => [k, 1]));
 async function open(page, {db = {onboarded: true}, clock = false} = {}) {
+  db = db && {seen, ...db};
   await page.addInitScript(d => { if (d && !localStorage.reactionApp) localStorage.reactionApp = JSON.stringify(d); }, db);
   if (clock) await page.clock.install();
   await page.goto(site.url);
@@ -550,6 +553,17 @@ test.describe('on the move', () => {
     await openDrill(page, 'Edge colours'); await expect(page.locator('#shmoves')).toHaveCount(0);
   });
 
+  test('the first go at a drill shows its moves first, and only once', async ({page}) => {
+    await quiet(page); await open(page, {db: {onboarded: true, seen: {hop: 1}}, clock: true});
+    await openDrill(page, 'Move calls'); await page.click('#shstart');
+    for (const m of ['Sprint', 'Shuffle', 'Backpedal']) { expect(await page.locator('#mvbg .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0); await expect(page.locator('#mvtitle')).toHaveText(m); await expect(page.locator('#mvdone')).toHaveText('Next'); await page.click('#mvdone'); }
+    await expect(page.locator('#mvtitle')).toHaveText('Touch floor'); await expect(page.locator('#mvskip')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+    await expect(page.locator('#mvdone')).toHaveText('Start'); await page.click('#mvdone'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Move calls'); await page.click('#shstart'); await running(page);
+    await page.evaluate(() => halt()); await openDrill(page, 'Work, then react'); await page.click('#shstart');
+    await expect(page.locator('#mvtitle')).toHaveText('Burpees'); await page.click('#mvclose'); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  });
+
   test('a foot on the floor never slides, and every move gets where it is going', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'}); await open(page);
     const bad = await page.evaluate(() => { const out = [];
@@ -568,7 +582,8 @@ test.describe('on the move', () => {
     await page.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl' ? null : f.call(this, t, ...a); }; });
     await quiet(page); await open(page, {clock: true}); await openDrill(page, 'Change of mind'); await page.clock.runFor(4000);
     expect(await page.evaluate(() => !!suCourt.man)).toBe(false);
-    await expect(page.locator('#shmoves')).toHaveCount(0); await expect(page.locator('#sucard > *')).not.toHaveCount(0);
+    await expect(page.locator('#sucard > *')).not.toHaveCount(0);
+    await page.click('#shmoves'); await expect(page.locator('#mvstage')).toBeHidden(); await expect(page.locator('#mvline')).not.toBeEmpty();
   });
 
   test('the builder saves the new rules; a move call and an edge cue exclude each other', async ({page}) => {

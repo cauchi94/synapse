@@ -51,7 +51,7 @@ $('sesname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()})
 $('sesback').onclick=closeSes;
 $('sesdel').onclick=()=>{if(!sesDelArm){sesDelArm=true;$('sesdel').classList.add('arm');$('sesdel').setAttribute('aria-label','Tap again to delete');setTimeout(disarmDel,3000);return}
   disarmDel();se.items=[];closeSes()};
-$('sesgo').onclick=()=>{const x=se;closeSes();tab('home');launch(()=>runSession(x))};
+$('sesgo').onclick=()=>{const x=se;closeSes();tab('home');meetMoves(sesRuns(x).map(o=>o.c),()=>launch(()=>runSession(x)))};
 /* drill picker: a type, then its drills. Tap to add, as many as fit; the tick goes back to the session. */
 const PKG=()=>[...LIB.map(G=>({g:G.g,l:G.items.map(x=>libDrill(x,G))})),{g:'Levels',l:LEVELS.map((_,i)=>levelDrill(i+1))},{g:'Tap tests',l:TESTS.map(testDrill)},...(db.saved.length?[{g:'Saved',l:db.saved.map(savedDrill)}]:[]),...(db.timers.length?[{g:'Timers',l:db.timers.map(timerDrill)}]:[])];
 function renderPick(){const G=PKG(),g=pkg==null?null:G[pkg],full=se.items.length>=SMAX;
