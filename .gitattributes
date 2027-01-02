@@ -3,3 +3,4 @@ css/** text eol=lf
 tools/** text eol=lf
 tests/** text eol=lf
 *.mjs text eol=lf
+voice/** binary

@@ -5,25 +5,32 @@ const wakeAudio=()=>{try{const p=ac&&ac.resume();if(p)p.catch(()=>{});return p}c
 /* a beep while the sound is off is dropped, not saved up to sound late */
 function beep(f,d){if(db.beep===false||!ac)return;if(ac.state!=='running'){wakeAudio();return}try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function buzz(p){if(db.vib===false||!p||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
-/* voice: his pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
+/* voice: the recorded one (voice.js) unless a phone voice is picked in Settings. The phone's: the pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
 function enVoices(){try{return('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^en([-_]|$)/i.test(v.lang))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db.voiceName&&vs.find(v=>v.name===db.voiceName);if(mine)return mine;
   /* iPhones also list joke and robot voices: only when there is nothing else */
   const sc=v=>(/^(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i.test(v.name)?-9:0)+(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 /* no voice on this phone: asked once before a drill, never in the middle of one */
-let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>!('speechSynthesis' in window)||voiceErr;
+let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>(!calls1||db.voiceName)&&(!('speechSynthesis' in window)||voiceErr);
+/* stop talking at once */
+function hush(){hushClip();try{speechSynthesis.cancel()}catch(e){}}
 function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('novoice')}else fn()}
 $('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
-function speak(t){if(!t||!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
-  u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
+let spoken=null,spokeAt=0,mute=false;/* the call being said, and a voice that never reports back */
+function speak(t){if(!t)return;if(playClip(t,running&&cfg&&cfg.slow)){try{speechSynthesis.cancel()}catch(e){}return}hushClip();if(!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
+  u.rate=1.05;u.pitch=1;spoken=u;spokeAt=Date.now();u.onend=()=>{if(u===spoken)mute=false};u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
+/* is a call still being said? A phone that never says it is done is not waited for again until it does. */
+function talking(){if(clipTalking())return true;const S=window.speechSynthesis;if(db.voice===false||mute||!S||voiceErr||!(S.speaking||S.pending))return false;if(Date.now()-spokeAt>3500){mute=true;return false}return true}
 /* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
 let paused=false,pauseAt=0,skew=0,inSet=0,resumeCue=null,cinT=0;
 const rnow=()=>(paused?pauseAt:Date.now())-skew;
 /* a timer more than 2 s late means the phone froze the page (locked, or a call): pause at the moment it froze */
 const arm=e=>{e.id=setTimeout(()=>{if(rnow()-e.due>2000&&canPause()){pauseRun(Math.min(...timers.map(x=>x.due))+skew);return}timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
 const later=(fn,ms)=>{const e={fn,due:rnow()+ms,id:0};timers.push(e);if(!paused)arm(e);return e};
+/* the next call: after ms, but never over a call that is still being said; if it had to wait, there is half a second to act on that call first */
+const laterCall=(fn,ms)=>later(()=>{if(!talking())return fn();const hold=()=>later(()=>talking()?hold():later(fn,500),150);hold()},ms);
 const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
 /* the screen's colour and its ink; no colour = the page's own (white, or near black in the dark) */
 const INK='#1d1a08';
@@ -45,7 +52,7 @@ function idle(meta,tag,clock){paint();clearCall();$('fix').hidden=true;$('meta')
 let cdSkip=null,cdMore=null;/* cdMore: 15 s more, in a timer's rests */
 /* the Opposite rule, shown once before each set (get ready, rest), never per call.
    In a countdown the page is see-through: the number stands on the big button of the court behind it. */
-const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Always go the other way':'Hollow means the other way'):'';
+const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?g.mode==='limbs'?'Always use the other hand and foot':'Always go the other way':g.mode==='limbs'?'Outlined means the other hand and foot':'Hollow means the other way'):'';
 function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
 function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
   cdMore=skip==='rest'&&cfg.mode==='timer'?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
@@ -53,7 +60,7 @@ function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*10
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
   const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
+function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];hush();$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
   document.body.classList.remove('away');big.off=false;if(document.body.dataset.tab==='home')renderHome();else homeView()}
 /* the last screen of a run: a tick on the button */
 function doneView(meta){idle(meta,'Done','');$('run').classList.add('idle');courtCount('ready',1,rnow());big.arc=null;big.txt='✓'}
@@ -75,8 +82,8 @@ function show(c){clk('');clearCall();$('rule').hidden=true;$('fb').textContent='
     if(!c.html){w.classList.add('hollow');if(fill)w.style.setProperty('--hc','var(--ink)');else w.style.setProperty('--hc',c.ink||'var(--ri)')}
     if(edge){w.style.background='none';w.classList.remove('yel');w.classList.add('neu');w.style.boxShadow=fill?`inset 0 0 0 9px ${c.bg},inset 0 0 0 11px var(--ink)`:'inset 0 0 0 5px var(--ink)'}
     else if(fill){paint();$('run').style.boxShadow=`inset 0 0 0 28px ${c.bg},inset 0 0 0 31px var(--ink)`;$('run').classList.add('framed')}}}
-/* the exercise, one word to a line */
-function showEx(k){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=EX[k][0].split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),.84)}
+/* an exercise or an instruction, one word to a line */
+function showWords(t,box=.84){clk('');clearCall();paint();$('fix').hidden=true;$('rule').hidden=true;$('tag').textContent='';const W=t.split(' '),w=$('word');w.innerHTML=W.map(t=>`<div>${t}</div>`).join('');fit(w,W.reduce((a,b)=>b.length>a.length?b:a),box)}
 const pageBg=()=>matchMedia('(prefers-color-scheme: dark)').matches?'#1b1512':'#ffffff';
 const HOLD_CUE={key:'hold',t:'hold',bg:HOLD_BG,text:'HOLD',speak:'Hold'};
 /* a drill as it runs: gaps in order, and the cone count its layout asks for */
@@ -86,10 +93,13 @@ let lastMove='';
 function wayOf(q,g){let p;if(q.t==='arrow')p=rad(D[q.v].rot);else{const at=setupGeo(g).pts.find(x=>x.t&&x.t.k===q.v);p=at?at.u:[1,0]}return q.opp?[-p[0],-p[1]]:p}
 function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
   lastMove=pick(Object.keys(MOVES).filter(k=>k!==lastMove&&(k!=='back'||y<-.3)&&(k!=='shuffle'||Math.abs(x)>.3)));const[t,s]=MOVES[lastMove];
-  return{...q,sub:t,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
+  return{...q,sub:t,move:lastMove,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
 /* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
 function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}
+/* Two back: h = the cues so far. One in five repeats the cue from two ago, so going to the colour you see is wrong most of the time. Too few cones for that: any but the last. */
+function backCue(h,g){const last=h[h.length-1],two=h[h.length-2],want=two&&LAYOUTS[layoutOf(g)].n>3?Math.random()<.2:null;
+  let q,i=0;do{q=makeCue(last?last.key:'',null,null,g)}while(want!=null&&(q.key===two.key)!==want&&++i<200);return q}
 function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
     two=g.cones==='2',oppOn=Math.random()<+g.opp,runLay=layoutOf(g);
   if(!forceKind&&g.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return HOLD_CUE;
@@ -99,6 +109,8 @@ function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
   const opp=forceKind?false:oppOn,pre='';/* speech never says "Opposite": the rule shows before the set, and an opposite call is drawn hollow */
   if(kind==='maths'){let a,b;do{a=1+Math.floor(Math.random()*9);b=1+Math.floor(Math.random()*9)}while(`m${a}+${b}`===lastKey);
     return{key:`m${a}+${b}`,t:'maths',v:a+b,bg:'',text:`${a} + ${b}`,speak:`${pre}${a} plus ${b}`,opp}}
+  if(kind==='limbs'){let h,f;do{h=pick(['L','R']);f=pick(['L','R'])}while(h+f===lastKey);const S={L:'left',R:'right'},t=`${S[h]} hand, ${S[f]} foot`;
+    return{key:h+f,t:'limbs',v:h+f,bg:'',html:limbSvg(h,f,opp),sub:t,speak:t,opp}}
   if(kind==='letter'){const V='AEIOU',C='BCDFGHJKLMNPQRSTVWXYZ';let L;do{L=pick((Math.random()<(g.letrule==='half'?5/26:.5)?V:C).split(''))}while('l'+L===lastKey);
     return{key:'l'+L,t:'letter',v:L,bg:'',text:L,speak:pre+L,opp}}
   if(kind==='number'&&g.numrule!=='cones'){const max=+g.numrange;let n;do{n=1+Math.floor(Math.random()*max)}while('n'+n===lastKey);
@@ -121,16 +133,28 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
-      cues.forEach((c,i)=>later(()=>{if(!running)return;show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak)},i*1000));
-      later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go')},len*1000);
-      later(seq,len*1000+len*1700+gap())};
+      const cue=i=>{if(!running)return;if(i===len){idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go');later(seq,len*1700+gap());return}
+        const c=cues[i];show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak);laterCall(()=>cue(i+1),1000)};
+      cue(0)};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
+  if(cfg.mode==='nback'){let h=[];
+    const next=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);if(h.length&&left<1500)return later(next,left);
+      const c=backCue(h,cfg),watch=h.length<2;h.push(c);if(!watch)calls++;show(c);$('meta').textContent=meta;$('tag').textContent=watch?'Remember':'Two back';beep(watch?660:880,.09);say(c.speak);
+      laterCall(next,Math.min(watch?2000:gap(),Math.max(300,left)))};
+    /* after a pause nobody remembers the last two: start again with two to watch */
+    resumeCue=()=>{h=[];next()};beep(990,.25);later(resumeCue,400);return}
+  /* First step: a cue, a burst, and back to the middle by yourself. The cue goes after 1.5 s, so the next one is always new. None comes when there is no time left to run. */
+  if(hasBurst(cfg)){const far=600*Math.max(0,cfg.dist-3),run=2000;
+    const cue=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);if(last&&left<run)return later(cue,left);
+      const c=makeCall(last);last=c.key;calls++;show(c);$('meta').textContent=meta;if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:990,.15);say(c.speak)}
+      later(()=>{if(running){clearCall();paint();$('fix').hidden=true}},1500);laterCall(cue,Math.min(gap()+far,left))};
+    resumeCue=cue;beep(990,.25);later(cue,600+Math.random()*1500);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
   /* Work, then react: the exercise fills the gap, then the cue stays up while you run there and back */
   const ex=hasEx(cfg),back=2000+400*cfg.dist;let did='';
   const work=()=>{if(!running)return;if(end-rnow()<=0)return endSet(n);
-    did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showEx(did);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
-    later(call,Math.min(gap(),Math.max(300,end-rnow())))};
+    did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showWords(EX[did][0]);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
+    laterCall(call,Math.min(gap(),Math.max(300,end-rnow())))};
   const flip=q=>{if(!running)return;const c=flipCue(q,cfg);if(!c)return;last=c.key;show(c);$('tag').textContent='Change';beep(560,.1);later(()=>beep(c.t==='hold'?300:1040,.14),110);say(c.speak)};
   const call=()=>{if(!running)return;const left=Math.ceil((end-rnow())/1000);if(left<=0)return endSet(n);
     let sw=false;if(multi&&cfg.rulemode==='call'&&last&&Math.random()<.3){rule=rule==='colour'?'arrow':'colour';sw=true}
@@ -139,6 +163,6 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
     if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp){beep(240,.18);if(c.sub)say(c.speak)}else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
     /* the second cue comes when you are about half way there */
     const turn=600+90*cfg.dist+Math.random()*300,two=hasFlip(cfg)&&c.t!=='hold'&&Math.random()<.5&&end-rnow()>turn+1500;if(two)later(()=>flip(c),turn);
-    later(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
+    laterCall(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
   const first=ex?work:call;
-  resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(first,1400)}else later(first,400)}
+  resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);laterCall(first,1400)}else later(first,400)}

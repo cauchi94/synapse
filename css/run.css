@@ -8,7 +8,7 @@
 #ring{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);transform:translate(-50%,-50%);display:grid;place-items:center}
 #ring>*{grid-area:1/1}#ring svg{display:block}#ring>svg{width:100%;height:100%;overflow:visible}
 #ring circle{fill:none;stroke:currentColor}.rt{stroke-width:.6;opacity:.28}#rarc{stroke-width:4.6;stroke-dasharray:0 1}
-#word,#clock{font-weight:800;line-height:1;letter-spacing:-.01em;white-space:nowrap;text-transform:uppercase}#word{font-size:calc(var(--d)*var(--fs,.5))}#word svg{width:calc(var(--d)*.56);height:calc(var(--d)*.56)}
+#word,#clock{font-weight:800;line-height:1;letter-spacing:-.01em;white-space:nowrap;text-transform:uppercase}#word{font-size:calc(var(--d)*var(--fs,.5))}#word svg{width:calc(var(--d)*.56);height:calc(var(--d)*.56)}#word svg.limbs{width:calc(var(--d)*.72);height:calc(var(--d)*.72)}
 #clock{font-size:calc(var(--d)*.58)}#clock.res{font-size:calc(var(--d)*.2);text-transform:none}
 #run.hold #ring{background:#1a1a1a;border-radius:50%;box-shadow:0 0 0 6px #fff,0 0 0 11px #1a1a1a;color:#fff;width:calc(var(--d)*.92);height:calc(var(--d)*.92)}#run.hold #ring>svg,#run.hold #rhead{visibility:hidden}
 #tag{position:absolute;left:20px;right:20px;bottom:calc(50% + var(--d)/2 + 20px);font-size:40px;line-height:1.1;font-weight:500;text-wrap:balance}

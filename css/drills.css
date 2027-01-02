@@ -12,6 +12,8 @@
 
 #setup .stage{flex:1 1 236px;min-height:130px;touch-action:manipulation}#setup .sheet{min-height:0}#shline{min-height:24px}#setup .card{top:-4px}
 #shneed{margin:4px 0 0}#sufoot{margin-top:4px;padding-top:12px;position:sticky;background:var(--bg);z-index:1}
+/* one move close up */
+#mvstage{height:min(340px,36dvh);touch-action:pan-y;cursor:grab}#mvcard{top:8px}#mvline{min-height:72px;margin-top:8px}#mvlist{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}#mvlist[hidden],#mvstage[hidden],#mvskip[hidden]{display:none}#mvbg .foot{display:flex;gap:12px}#mvbg #mvskip{flex:0 0 32%}#mvlist .key{width:auto;min-height:46px;padding:0 16px;border-radius:var(--r2);margin:0 0 4px}
 /* the foot of a sheet also covers the space under it, and a slider handle that reaches past its sides */
 #sufoot,.sheet>.foot,.full>.foot{box-shadow:18px 0 var(--bg),-18px 0 var(--bg)}
 #sufoot,.sheet>.foot{bottom:calc(-24px - env(safe-area-inset-bottom));padding-bottom:calc(24px + env(safe-area-inset-bottom));margin-bottom:calc(-24px - env(safe-area-inset-bottom))}#sufoot .key{flex:1.1}
@@ -27,4 +29,5 @@
 #sesbody .nrow,#ivbody .nrow{min-height:70px}#ivbody .tile.n{font-size:var(--f3);font-weight:700}.nmb{flex:1;display:flex;align-items:center;gap:16px;text-align:left;min-height:60px}#ivbody .nmb .nl{font-weight:600}#ivbody .nmb small{font-weight:400;font-size:var(--f2)}#ivmore{margin-top:20px}
 #exq{display:flex;gap:12px;overflow-x:auto;margin:16px calc(-1*var(--side)) 4px;padding:0 var(--side) 2px;scrollbar-width:none}#exq .key{width:auto;flex:none;min-height:44px;padding:0 16px;border-radius:var(--r2)}
 #sesbody .need{margin-top:12px}.sesrow .icbtn:disabled{visibility:hidden}.sesrow .icbtn:last-child{margin-right:-9px}.sesrow .nl>button{font-weight:600;min-height:32px;text-align:left;display:block}
+@media(max-height:720px) and (orientation:portrait){#mvstage{height:30dvh}#mvline{min-height:48px}#mvlist{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1*var(--side)) 0;padding:0 var(--side) 2px}#mvlist .key{flex:none}}
 @media(max-height:720px){#setup .stage{flex-basis:150px;min-height:100px}.levels{gap:8px 16px;min-height:440px}.po{gap:4px}.rl{padding-top:0}#shopts .nrow,#bbody .nrow{min-height:50px}}

@@ -7,7 +7,7 @@
 #trk button,#upt{font-size:var(--f4)}
 #run{--d:min(56vw,76dvh)}
 #run:has(#sub:not(:empty)){--d:min(50vw,58dvh)}
-#sub{font-size:min(48px,calc((100vw - 40px)/var(--sl,1)))}
+#sub{font-size:min(48px,calc((100vw - 260px)/var(--sl,1)))}/* clear of Pause in the corner */
 #stop{left:auto;right:var(--r);bottom:24px;transform:none}
 #tag{left:var(--l);right:auto;bottom:auto;top:96px;width:calc(50vw - var(--d)/2 - 48px);font-size:var(--f4);text-align:left}
 #run.idle #tag{top:96px;width:36vw;font-size:var(--f5)}
@@ -23,6 +23,7 @@
 #setup .stage,#guide>.stage,#onb1>.stage,#onb3>.stage,#builder>.stage{grid-column:1!important;min-height:0;height:220px;margin:0;width:100%}
 #setup .stage{grid-row:4/span 3}#guide>.stage,#builder>.stage,#onb3>.stage{grid-row:2/span 3}#onb1>.stage{grid-row:1/span 4;height:300px}
 #setup #shneed,#setup #shopts,#setup #sufoot,#gtext,#gnext,#onb1>h1,#onb1>p,#onb1>.foot,#onb3>p,#onb3>.foot,#bbody,#builder>.foot{grid-column:2}
+#mvbg .sheet{display:grid;grid-template-columns:42% 1fr;column-gap:24px;align-content:start}#mvbg .sheet>*{grid-column:2}#mvbg .grab,#mvbg .top{grid-column:1/-1}#mvbg .stage{grid-column:1;grid-row:3/span 3;height:240px;margin:0;width:100%}#mvline{min-height:0;margin:0}#mvlist{gap:8px 12px;margin-top:12px}#mvbg .foot{padding-top:8px}
 #bbody{min-height:auto}
 /* the foot also covers the space under it, so nothing shows through there */
 .full>.foot{bottom:calc(-20px - env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));padding:12px 0 calc(20px + env(safe-area-inset-bottom))}

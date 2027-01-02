@@ -30,19 +30,21 @@ const ARROW_LAYS=['line2','sq4','star8'];
 /* a layout is chosen only where the call is "go to that colour" or an arrow direction, on cones; never for Edge drills or tap tests */
 /* sequence drills are all colours (on cones, like a colour drill) or all arrows (directions, no cones): cfg.seqkind */
 const seqKind=g=>g.seqkind==='arrow'?'arrow':'colour',isArr=g=>g.mode==='arrow'||(g.mode==='sequence'&&seqKind(g)==='arrow'),
-  isColLay=g=>g.mode==='colour'||(g.mode==='sequence'&&seqKind(g)==='colour');
+  isColLay=g=>g.mode==='colour'||g.mode==='nback'||(g.mode==='sequence'&&seqKind(g)==='colour');
 const layoutAllowed=g=>isColLay(g)&&!g.periph&&!g.test;
 /* arrows need no cones and no distance: just 2, 4 or 8 directions (cfg.dirs; 2 only for two-direction drills, which keep cones '2') */
 const dirsOf=g=>[2,4,8].includes(+g.dirs)?+g.dirs:g.cones==='2'?2:4,DIRLAY={2:'line2',4:'sq4',8:'star8'};
-const layoutOptions=g=>g.mode==='arrow'?ARROW_LAYS:Object.keys(LAYOUTS);
+/* two cones would give Two back away: with so few, the cue two ago is nearly always the one you see */
+const minCones=g=>g.mode==='nback'?3:2;
+const layoutOptions=g=>g.mode==='arrow'?ARROW_LAYS:Object.keys(LAYOUTS).filter(k=>LAYOUTS[k].n>=minCones(g));
 /* default count = how many cones he owns; default shape Around (cfg.shape 'line' = Line). Arrows: Around only, 8 owned = 8 directions, else 4.
    Two-target drills (cones '2') default to 2. A drill keeps an explicit cfg.layout he picked; without one it follows the default. */
-const layoutAuto=g=>{const n=g.cones==='2'?2:g.mode==='arrow'?(db.cones.length>=8?8:4):Math.min(8,Math.max(2,db.cones.length));return keyFor(n,g.mode!=='arrow'&&g.shape==='line'?'line':'around')};
+const layoutAuto=g=>{const n=g.mode!=='nback'&&g.cones==='2'?2:g.mode==='arrow'?(db.cones.length>=8?8:4):Math.min(8,Math.max(minCones(g),db.cones.length));return keyFor(n,g.mode!=='arrow'&&g.shape==='line'?'line':'around')};
 /* counts the control offers: colour drills only counts that fit the owned cones; arrows use zones, so 2, 4 and 8 */
 const layoutOf=g=>isArr(g)?DIRLAY[dirsOf(g)]:layoutAllowed(g)?(g.layout&&layoutOptions(g).includes(g.layout)?g.layout:layoutAuto(g)):(g.cones==='2'?'line2':'sq4');
 /* how many owned cones a drill needs on the ground (tap tests need none; arrows and side/front-back rules use zones, not cones) */
 function needCones(g){const m=g.mode;if(g.test)return 0;
-  if(m==='colour')return LAYOUTS[layoutOf(g)].n;
+  if(m==='colour'||m==='nback')return LAYOUTS[layoutOf(g)].n;
   if(m==='number')return g.numrule==='both'||g.numrule==='cones'?4:0;
   if(m==='letter')return g.letrule==='both'?4:0;
   if(m==='mixed')return g.cones==='2'&&!['both','cones'].includes(g.numrule)&&g.letrule!=='both'?2:4;
@@ -53,13 +55,26 @@ function needCones(g){const m=g.mode;if(g.test)return 0;
 const SEQT={2:{work:15,rest:60,gmin:1.2,gmax:1.8},3:{work:20,rest:45,gmin:1.0,gmax:1.5},4:{work:28,rest:45,gmin:1.2,gmax:1.8},5:{work:35,rest:50,gmin:1.2,gmax:1.8}};
 const seqLen=g=>Math.min(5,Math.max(2,Math.round(+g.seqlen||2)));
 const seqWork=g=>g.mode==='sequence'&&!g.test?{...g,seqlen:String(seqLen(g)),work:Math.max(+g.work||0,seqLen(g)>=4?SEQT[seqLen(g)].work:0)}:g;
-const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,moves:false,flip:false,ex:'',test:false,reps:10};
-/* three extras on top of a cue, each only where it makes sense:
-   moves = the call adds how to get there; flip = half the time a second cue sends you elsewhere on the way; ex = an exercise until the cue comes */
+const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,moves:false,flip:false,burst:false,ex:'',test:false,reps:10};
+/* four extras on top of a cue, each only where it makes sense:
+   moves = the call adds how to get there; flip = half the time a second cue sends you elsewhere on the way; ex = an exercise until the cue comes;
+   burst = First step: explode on the cue, come back by yourself, and the next cue can come any moment. It sets its own pace, so it goes with none of the others */
 const MOVES={sprint:['Sprint','sprint'],shuffle:['Shuffle','shuffle'],back:['Backpedal','backpedal'],hop:['Hop','hop'],floor:['Touch floor','touch the floor']};
 const EX={burpee:['Burpees','Burpee'],squat:['Squats','Squat'],knees:['High knees','High knees'],mix:['Mixed','']};
 const EXT={sets:5,work:40,rest:60,gmin:5,gmax:9};/* with an exercise, the gap is the exercise: it needs longer sets */
-const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph,hasFlip=g=>!!g.flip&&goTo(g),hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence';
+const BURST={sets:5,work:30,rest:60,gmin:3,gmax:5.5};/* from one cue to the next: time to burst and come back, and wide, so the next one cannot be guessed */
+const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasBurst=g=>!!g.burst&&goTo(g)&&!g.periph,hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph&&!hasBurst(g),hasFlip=g=>!!g.flip&&goTo(g)&&!hasBurst(g),
+  hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence'&&g.mode!=='nback'&&!hasBurst(g);
+/* drills without cones and without a distance */
+const noCones=g=>isArr(g)||g.mode==='limbs';
+/* Hands and feet: your own body seen from behind, two hands above two feet. The two that are called are solid, the others faint; outlined = opposite. */
+const HAND='M216,104v48a88,88,0,0,1-176,0V64a16,16,0,0,1,32,0v56a8,8,0,0,0,16,0V32a16,16,0,0,1,32,0v80a8,8,0,0,0,16,0V48a16,16,0,0,1,32,0v80.67A48.08,48.08,0,0,0,128,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V104a16,16,0,0,1,32,0Z',
+  FOOT='M104,160h-56a8,8,0,0,0-8,8v12A36,36,0,0,0,112,180V168A8,8,0,0,0,104,160ZM76,16C64.36,16,53.07,26.31,44.2,45c-13.93,29.38-18.56,73,.29,96a8,8,0,0,0,6.2,2.93h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C98.85,26.31,87.57,16,76,16Z';
+/* an arrow that shoots off */
+const burstSvg='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 50H88M58 20l30 30-30 30" fill="none" stroke="currentColor" stroke-width="14"/><path d="M10 50h14M22 27h18M22 73h18" fill="none" stroke="currentColor" stroke-width="8" opacity=".45"/></svg>';
+const limbSvg=(h,f,hollow)=>{const one=(d,cx,cy,x,y,k,flip,on)=>`<path d="${d}" transform="translate(${x} ${y}) scale(${flip?-k:k} ${k}) translate(${-cx} ${-cy})"${on?hollow?` fill="none" stroke="currentColor" stroke-width="${(3/k).toFixed(1)}"`:'':' opacity=".16"'}/>`;
+  return`<svg class="limbs" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${one(HAND,128,128,25,24,.2,0,h==='L')+one(HAND,128,128,75,24,.2,1,h==='R')+one(FOOT,76,116,25,76,.23,0,f==='L')+one(FOOT,76,116,75,76,.23,1,f==='R')}</svg>`};
+const BACK={work:30,rest:45,gmin:3,gmax:4};/* Two back: the first two cues of a set are only watched, so sets are longer */
 const LEVELS=[
  {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
  {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
@@ -74,7 +89,9 @@ const LEVELS=[
 const LIB=[
  {g:'Reaction',why:'See it, go.',items:[
   {id:'l-col',name:'Colours',alias:'two colours 2 colours two cones 2 cones',s:{mode:'colour'}},
-  {id:'l-arr',name:'Arrows',s:{mode:'arrow',gmin:2.0,gmax:3.0}}]},
+  {id:'l-arr',name:'Arrows',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
+  {id:'l-first',name:'First step',alias:'explosive burst sprint start acceleration quick no cones',s:{mode:'arrow',burst:true,...BURST}},
+  {id:'l-limbs',name:'Hands and feet',alias:'left hand right foot taps toe touch no cones no space indoors',s:{mode:'limbs',work:30,rest:30,gmin:3,gmax:4}}]},
  {g:'On the move',why:'Decide on your feet, when you are already moving or tired.',items:[
   {id:'l-move',name:'Move calls',alias:'shuffle sprint backpedal hop touch the floor footwork',s:{mode:'colour',moves:true,work:20,gmin:3,gmax:4}},
   {id:'l-ex',name:'Work, then react',alias:'burpees squats high knees tired fatigue conditioning',s:{mode:'colour',ex:'burpee',...EXT}},
@@ -91,7 +108,8 @@ const LIB=[
   {id:'l-opp',name:'Opposite',s:{mode:'arrow',opp:'0.5',gmin:1.8,gmax:2.6}}]},
  {g:'Memory',why:'Hold a plan while you move.',items:[
   {id:'l-memcol',name:'Colours',alias:'sequence memory sequence of 2 sequence of 3',s:{mode:'sequence',seqkind:'colour',seqlen:'2',gmin:1.2,gmax:1.8}},
-  {id:'l-memarr',name:'Arrows',alias:'sequence memory sequence of 2 sequence of 3',s:{mode:'sequence',seqkind:'arrow',seqlen:'2',gmin:1.2,gmax:1.8}}]},
+  {id:'l-memarr',name:'Arrows',alias:'sequence memory sequence of 2 sequence of 3',s:{mode:'sequence',seqkind:'arrow',seqlen:'2',gmin:1.2,gmax:1.8}},
+  {id:'l-back',name:'Two back',alias:'n-back 2 back two cues ago working memory',s:{mode:'nback',...BACK}}]},
  {g:'Vision',why:'Pick up the cue at the edge of your view.',items:[
   {id:'l-per',name:'Edge colours',s:{mode:'colour',periph:true}},
   {id:'l-perarr',name:'Edge arrows',s:{mode:'arrow',periph:true}}]},
@@ -102,4 +120,4 @@ const TESTS=[
  {id:'t-react',name:'Reaction',line:'Tap the colour you see',s:{mode:'colour',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-decide',name:'Decision',line:'Odd left, even right',s:{mode:'number',numrule:'parity',numrange:'20',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-hold',name:'Hold',line:'Tap fast, but never on HOLD',s:{mode:'colour',nogo:true,test:true,sets:2,reps:12,rest:20,ready:3}}];
-const MODES={colour:'Colours',arrow:'Arrows',number:'Numbers',letter:'Letters',maths:'Maths',sequence:'Sequence',mixed:'Mixed cues',multi:'Follow the rule'};
+const MODES={colour:'Colours',arrow:'Arrows',number:'Numbers',letter:'Letters',maths:'Maths',sequence:'Sequence',limbs:'Hands and feet',nback:'Two back',mixed:'Mixed cues',multi:'Follow the rule'};
