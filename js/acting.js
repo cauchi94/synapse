@@ -82,7 +82,7 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
     if(!live())return;await wait(Math.max(640,(court.home()||0)*1000+150))}}
 /* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
 function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;
-  const person=(hasMoves(c)||hasEx(c)||hasFlip(c)||c.mode==='limbs')&&!c.test&&FIG.ready();if(!person)court.man=null;else{if(!court.man)court.man=new Man;const spot=c.mode==='limbs';court.man.tall=spot?.9:.56;court.front=spot?2.7:0}/* on the spot: bigger, and facing you */
+  const person=(hasMoves(c)||hasEx(c)||hasFlip(c)||c.mode==='limbs')&&!c.test&&FIG.ready();if(!person)court.man=null;else{if(!court.man)court.man=new Man;const spot=c.mode==='limbs';court.man.tall=spot?.78:.56;court.front=spot?2.7:0}/* on the spot: bigger, and facing you */
   court.size();court.lay(P,drop);court.far.to(k);court.fit=person?x*k:0;if(person)court.refit();else court.scale.to(Math.min(1,.86/(x*k),court.h/330));court.measure=measure;
   clearTimeout(court.soon);stopActing(court);card.dataset.base=card.dataset.base||card.className;card.style.visibility='hidden';
   court.soon=setTimeout(()=>{court.measure=false;actOut(court,card,c,{...opt,delay:measure?0:delay})},measure?1100:0)}

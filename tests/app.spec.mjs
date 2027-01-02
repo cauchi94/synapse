@@ -121,15 +121,16 @@ test.describe('screens', () => {
     for (const t of ['drills', 'progress', 'home']) { await tab(page, t); await expect(page.locator('#tab-' + t)).toBeVisible(); }
   });
 
-  // in three parts: each one plays many drills
-  for (const [view, sel, part] of [['levels', '#lib [data-l]', 0], ['all', '#lib [data-i]', 0], ['all', '#lib [data-i]', 1]])
+  // in five parts: each one plays many drills
+  for (const [view, sel, part] of [['levels', '#lib [data-l]', 0], ['all', '#lib [data-i]', 0], ['all', '#lib [data-i]', 1], ['all', '#lib [data-i]', 2], ['all', '#lib [data-i]', 3]])
     test(`every level and every drill opens its page, acts itself out, and starts: ${view} ${part + 1}`, async ({page}) => {
+      test.slow(); // without a graphics chip, as on GitHub, each frame of the 3D person takes long
       await page.addInitScript(() => { speechSynthesis.speak = () => {}; }); // the test browser has no voice, and the app would ask about it
       await open(page, {clock: true});
       await tab(page, 'drills'); await page.click(`#drview [data-v="${view}"]`);
-      const n = await page.locator(sel).count(), half = view === 'all' ? Math.ceil(n / 2) : n;
+      const n = await page.locator(sel).count(), size = view === 'all' ? Math.ceil(n / 4) : n;
       expect(n).toBeGreaterThan(9);
-      for (let i = part * half; i < Math.min(n, (part + 1) * half); i++) {
+      for (let i = part * size; i < Math.min(n, (part + 1) * size); i++) {
         await page.click(`#drview [data-v="${view}"]`);
         await page.locator(sel).nth(i).click();
         await expect(page.locator('#shname')).not.toBeEmpty(); await expect(page.locator('#shline')).not.toBeEmpty();
