@@ -4,8 +4,9 @@ Reaction and decision drills with cones — voice-called, phone-based.
 ## Working on it
 No build step: `index.html` holds the markup and loads the files in `css/` and `js/` in order. The scripts share one scope, so a file can use anything from the files before it, and functions from later files once the page has loaded.
 
-- **Home and the court:** `home` (your drill, Start, the move-up question), `court` (draws the 3D court, cones and the Start button on a canvas), `acting` (a drill showing itself: a card gives a cue, the ball runs it)
+- **Home and the court:** `home` (your drill, Start, the move-up question), `court` (draws the 3D court, cones and the Start button on a canvas), `acting` (a drill showing itself: a card gives a cue, you run it: a ball, or a person in the drills about how you move)
 - **Drills, builder, cones and setup:** `drill-data`, `drills`, `describe`, `drill-list`, `drill-setup` (a drill's page, with sets and rest), `setup-map` (where cones stand), `builder`, `cones`, `cone-settings`, `sessions`
+- **How a move is done:** `figure` (the 3D person, drawn in a small WebGL program, and the table of moves `MOVE3D`), `moves` (one move close up, opened from a drill's page)
 - **Interval timer:** `timer` (its page, and how it runs: a timer is a drill of kind `timer`, so Home, sessions and the pause screen treat it like any other)
 - **Running a drill:** `run`, `run-control`
 - **Tap tests and Progress:** `tap-test`, `results`, `charts`, `progress`
@@ -19,6 +20,7 @@ No build step: `index.html` holds the markup and loads the files in `css/` and `
 - A new kind of cue needs an entry in `MODES`, a line in `ruleLine`, a case in `makeCall` and `answer`, and a picture in `poster`. The drill list and the builder then show it.
 - Three extras sit on top of a cue and can be combined: `moves` (how to get there), `flip` (a second cue on the way) and `ex` (an exercise until the cue). A fourth, `burst` (First step: a random wait, one burst, a walk back), sets its own pace, so it goes with none of the others. `hasMoves`, `hasFlip`, `hasEx` and `hasBurst` in `drill-data` say where each makes sense. None of them can be a tap test.
 - Hands and feet (`limbs`) has no cones and no distance, like arrows: `noCones`. Two back (`nback`) needs at least three cones, calls the cue from two ago one time in five, and starts over with two cues to watch after a pause.
+- A new move to show needs an entry in `MOVE3D` (its name, one line of coaching and its poses), a line in `SHOW` and a place in `movesOf`, both in `moves`. A pose is in body heights: hips, lean, two feet, two hands; knees and elbows follow. A foot on the floor must not slide, which a test checks. Without WebGL the ball is shown instead and the page has no "See the moves".
 - Timers are in `db.timers`: `{id, name, warm, cool, rounds, brk, blocks: [{name, by, work, reps, pace, sets, rest}]}`, times in seconds. `timerSteps` turns one into the list of sets and rests that is run. In history a timer has `timer: true` and `secs`.
 - In a timer a set fills the screen in ink and a rest is on the court, so the two look different from across the room.
 

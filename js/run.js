@@ -15,15 +15,20 @@ function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db
 let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>!('speechSynthesis' in window)||voiceErr;
 function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('novoice')}else fn()}
 $('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
+let spoken=null,spokeAt=0,mute=false;/* the call being said, and a voice that never reports back */
 function speak(t){if(!t||!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
-  u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
+  u.rate=1.05;u.pitch=1;spoken=u;spokeAt=Date.now();u.onend=()=>{if(u===spoken)mute=false};u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
+/* is a call still being said? A phone that never says it is done is not waited for again until it does. */
+function talking(){if(db.voice===false||mute||noVoice()||!(speechSynthesis.speaking||speechSynthesis.pending))return false;if(Date.now()-spokeAt>3500){mute=true;return false}return true}
 /* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
 let paused=false,pauseAt=0,skew=0,inSet=0,resumeCue=null,cinT=0;
 const rnow=()=>(paused?pauseAt:Date.now())-skew;
 /* a timer more than 2 s late means the phone froze the page (locked, or a call): pause at the moment it froze */
 const arm=e=>{e.id=setTimeout(()=>{if(rnow()-e.due>2000&&canPause()){pauseRun(Math.min(...timers.map(x=>x.due))+skew);return}timers=timers.filter(x=>x!==e);e.fn()},Math.max(0,e.due-rnow()))};
 const later=(fn,ms)=>{const e={fn,due:rnow()+ms,id:0};timers.push(e);if(!paused)arm(e);return e};
+/* the next call: after ms, but never over a call that is still being said; if it had to wait, there is half a second to act on that call first */
+const laterCall=(fn,ms)=>later(()=>{if(!talking())return fn();const hold=()=>later(()=>talking()?hold():later(fn,500),150);hold()},ms);
 const clearLater=e=>{if(!e)return;clearTimeout(e.id);timers=timers.filter(x=>x!==e)};
 /* the screen's colour and its ink; no colour = the page's own (white, or near black in the dark) */
 const INK='#1d1a08';
@@ -86,7 +91,7 @@ let lastMove='';
 function wayOf(q,g){let p;if(q.t==='arrow')p=rad(D[q.v].rot);else{const at=setupGeo(g).pts.find(x=>x.t&&x.t.k===q.v);p=at?at.u:[1,0]}return q.opp?[-p[0],-p[1]]:p}
 function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;const[x,y]=wayOf(q,g);
   lastMove=pick(Object.keys(MOVES).filter(k=>k!==lastMove&&(k!=='back'||y<-.3)&&(k!=='shuffle'||Math.abs(x)>.3)));const[t,s]=MOVES[lastMove];
-  return{...q,sub:t,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
+  return{...q,sub:t,move:lastMove,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
 /* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
 function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}
@@ -126,28 +131,28 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
   if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
-      cues.forEach((c,i)=>later(()=>{if(!running)return;show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak)},i*1000));
-      later(()=>{if(!running)return;idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go')},len*1000);
-      later(seq,len*1000+len*1700+gap())};
+      const cue=i=>{if(!running)return;if(i===len){idle(meta,'','');$('word').textContent='GO';fit($('word'),'GO',.7);beep(990,.3);say('Go');later(seq,len*1700+gap());return}
+        const c=cues[i];show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak);laterCall(()=>cue(i+1),1000)};
+      cue(0)};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
   if(cfg.mode==='nback'){let h=[];
     const next=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);if(h.length&&left<1500)return later(next,left);
       const c=backCue(h,cfg),watch=h.length<2;h.push(c);if(!watch)calls++;show(c);$('meta').textContent=meta;$('tag').textContent=watch?'Remember':'Two back';beep(watch?660:880,.09);say(c.speak);
-      later(next,Math.min(watch?2000:gap(),Math.max(300,left)))};
+      laterCall(next,Math.min(watch?2000:gap(),Math.max(300,left)))};
     /* after a pause nobody remembers the last two: start again with two to watch */
     resumeCue=()=>{h=[];next()};beep(990,.25);later(resumeCue,400);return}
-  /* First step: SET and a random wait, the cue and a burst, a walk back. No rep starts that the set cannot finish. */
-  if(hasBurst(cfg)){const walk=3000+1000*cfg.dist,run=2000;
-    const set=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);showWords('Set');$('meta').textContent=meta;beep(520,.12);say('Set');later(burst,Math.min(gap(),Math.max(600,left-run-200)))},
-      burst=()=>{if(!running)return;const c=makeCall(last);last=c.key;calls++;show(c);if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:990,.15);say(c.speak)}later(c.key==='hold'?set:back,run)},
-      back=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);showWords('Walk back',.7);say('Walk back');later(set,left<walk+cfg.gmin*1000+run+600?left:walk)};
-    resumeCue=set;beep(990,.25);later(set,400);return}
+  /* First step: a cue, a burst, and back to the middle by yourself. The cue goes after 1.5 s, so the next one is always new. None comes when there is no time left to run. */
+  if(hasBurst(cfg)){const far=600*Math.max(0,cfg.dist-3),run=2000;
+    const cue=()=>{if(!running)return;const left=end-rnow();if(left<=0)return endSet(n);if(last&&left<run)return later(cue,left);
+      const c=makeCall(last);last=c.key;calls++;show(c);$('meta').textContent=meta;if(c.opp)beep(240,.18);else{beep(c.key==='hold'?300:990,.15);say(c.speak)}
+      later(()=>{if(running){clearCall();paint();$('fix').hidden=true}},1500);laterCall(cue,Math.min(gap()+far,left))};
+    resumeCue=cue;beep(990,.25);later(cue,600+Math.random()*1500);return}
   const multi=cfg.mode==='multi';let rule=multi?(cfg.rulemode==='set'?(n%2?'colour':'arrow'):pick(['colour','arrow'])):null;
   /* Work, then react: the exercise fills the gap, then the cue stays up while you run there and back */
   const ex=hasEx(cfg),back=2000+400*cfg.dist;let did='';
   const work=()=>{if(!running)return;if(end-rnow()<=0)return endSet(n);
     did=cfg.ex==='mix'?pick(Object.keys(EX).filter(k=>k!=='mix'&&k!==did)):cfg.ex;showWords(EX[did][0]);$('meta').textContent=meta;beep(520,.12);say(EX[did][0]);
-    later(call,Math.min(gap(),Math.max(300,end-rnow())))};
+    laterCall(call,Math.min(gap(),Math.max(300,end-rnow())))};
   const flip=q=>{if(!running)return;const c=flipCue(q,cfg);if(!c)return;last=c.key;show(c);$('tag').textContent='Change';beep(560,.1);later(()=>beep(c.t==='hold'?300:1040,.14),110);say(c.speak)};
   const call=()=>{if(!running)return;const left=Math.ceil((end-rnow())/1000);if(left<=0)return endSet(n);
     let sw=false;if(multi&&cfg.rulemode==='call'&&last&&Math.random()<.3){rule=rule==='colour'?'arrow':'colour';sw=true}
@@ -156,6 +161,6 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
     if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp){beep(240,.18);if(c.sub)say(c.speak)}else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
     /* the second cue comes when you are about half way there */
     const turn=600+90*cfg.dist+Math.random()*300,two=hasFlip(cfg)&&c.t!=='hold'&&Math.random()<.5&&end-rnow()>turn+1500;if(two)later(()=>flip(c),turn);
-    later(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
+    laterCall(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
   const first=ex?work:call;
-  resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);later(first,1400)}else later(first,400)}
+  resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);laterCall(first,1400)}else later(first,400)}

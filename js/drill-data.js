@@ -58,11 +58,11 @@ const seqWork=g=>g.mode==='sequence'&&!g.test?{...g,seqlen:String(seqLen(g)),wor
 const BASE={mode:'colour',sets:6,work:15,rest:60,ready:5,gmin:2.2,gmax:3.2,opp:'0',cones:'4',numrule:'parity',numrange:'20',letrule:'vowel',seqlen:'2',rulemode:'set',nogo:false,stroop:false,periph:false,moves:false,flip:false,burst:false,ex:'',test:false,reps:10};
 /* four extras on top of a cue, each only where it makes sense:
    moves = the call adds how to get there; flip = half the time a second cue sends you elsewhere on the way; ex = an exercise until the cue comes;
-   burst = stand still for a random wait, explode on the cue, walk back. It sets its own pace, so it goes with none of the others */
+   burst = First step: explode on the cue, come back by yourself, and the next cue can come any moment. It sets its own pace, so it goes with none of the others */
 const MOVES={sprint:['Sprint','sprint'],shuffle:['Shuffle','shuffle'],back:['Backpedal','backpedal'],hop:['Hop','hop'],floor:['Touch floor','touch the floor']};
 const EX={burpee:['Burpees','Burpee'],squat:['Squats','Squat'],knees:['High knees','High knees'],mix:['Mixed','']};
 const EXT={sets:5,work:40,rest:60,gmin:5,gmax:9};/* with an exercise, the gap is the exercise: it needs longer sets */
-const BURST={sets:4,work:45,rest:60,gmin:1.5,gmax:5};/* with a burst, the gap is the wait: wide, so it cannot be guessed */
+const BURST={sets:5,work:30,rest:60,gmin:3,gmax:5.5};/* from one cue to the next: time to burst and come back, and wide, so the next one cannot be guessed */
 const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasBurst=g=>!!g.burst&&goTo(g)&&!g.periph,hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph&&!hasBurst(g),hasFlip=g=>!!g.flip&&goTo(g)&&!hasBurst(g),
   hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence'&&g.mode!=='nback'&&!hasBurst(g);
 /* drills without cones and without a distance */
@@ -70,6 +70,8 @@ const noCones=g=>isArr(g)||g.mode==='limbs';
 /* Hands and feet: your own body seen from behind, two hands above two feet. The two that are called are solid, the others faint; outlined = opposite. */
 const HAND='M216,104v48a88,88,0,0,1-176,0V64a16,16,0,0,1,32,0v56a8,8,0,0,0,16,0V32a16,16,0,0,1,32,0v80a8,8,0,0,0,16,0V48a16,16,0,0,1,32,0v80.67A48.08,48.08,0,0,0,128,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V104a16,16,0,0,1,32,0Z',
   FOOT='M104,160h-56a8,8,0,0,0-8,8v12A36,36,0,0,0,112,180V168A8,8,0,0,0,104,160ZM76,16C64.36,16,53.07,26.31,44.2,45c-13.93,29.38-18.56,73,.29,96a8,8,0,0,0,6.2,2.93h50.55a8,8,0,0,0,6.2-2.93c18.85-23,14.22-66.65.29-96C98.85,26.31,87.57,16,76,16Z';
+/* an arrow that shoots off */
+const burstSvg='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 50H88M58 20l30 30-30 30" fill="none" stroke="currentColor" stroke-width="14"/><path d="M10 50h14M22 27h18M22 73h18" fill="none" stroke="currentColor" stroke-width="8" opacity=".45"/></svg>';
 const limbSvg=(h,f,hollow)=>{const one=(d,cx,cy,x,y,k,flip,on)=>`<path d="${d}" transform="translate(${x} ${y}) scale(${flip?-k:k} ${k}) translate(${-cx} ${-cy})"${on?hollow?` fill="none" stroke="currentColor" stroke-width="${(3/k).toFixed(1)}"`:'':' opacity=".16"'}/>`;
   return`<svg class="limbs" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">${one(HAND,128,128,25,24,.2,0,h==='L')+one(HAND,128,128,75,24,.2,1,h==='R')+one(FOOT,76,116,25,76,.23,0,f==='L')+one(FOOT,76,116,75,76,.23,1,f==='R')}</svg>`};
 const BACK={work:30,rest:45,gmin:3,gmax:4};/* Two back: the first two cues of a set are only watched, so sets are longer */
@@ -89,7 +91,7 @@ const LIB=[
   {id:'l-col',name:'Colours',alias:'two colours 2 colours two cones 2 cones',s:{mode:'colour'}},
   {id:'l-arr',name:'Arrows',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
   {id:'l-first',name:'First step',alias:'explosive burst sprint start acceleration quick no cones',s:{mode:'arrow',burst:true,...BURST}},
-  {id:'l-limbs',name:'Hands and feet',alias:'left hand right foot taps toe touch no cones no space indoors',s:{mode:'limbs',work:30,rest:30,gmin:1.8,gmax:2.6}}]},
+  {id:'l-limbs',name:'Hands and feet',alias:'left hand right foot taps toe touch no cones no space indoors',s:{mode:'limbs',work:30,rest:30,gmin:3,gmax:4}}]},
  {g:'On the move',why:'Decide on your feet, when you are already moving or tired.',items:[
   {id:'l-move',name:'Move calls',alias:'shuffle sprint backpedal hop touch the floor footwork',s:{mode:'colour',moves:true,work:20,gmin:3,gmax:4}},
   {id:'l-ex',name:'Work, then react',alias:'burpees squats high knees tired fatigue conditioning',s:{mode:'colour',ex:'burpee',...EXT}},
