@@ -95,14 +95,16 @@ function addMove(q,g){if(!hasMoves(g)||(q.t!=='colour'&&q.t!=='arrow'))return q;
   return{...q,sub:t,move:lastMove,speak:q.speak&&!q.opp?`${q.speak}, ${s}`:s}}
 const makeCall=(lastKey,rule,forceKind,own)=>addMove(makeCue(lastKey,rule,forceKind,own),own||cfg);
 /* the second cue of Change of mind: another place for sure, or HOLD. An opposite first cue gets an opposite second one. */
-function flipCue(q,g){let n,i=0;do{n=makeCue(q.key,null,null,g)}while(n.t!=='hold'&&!!n.opp!==!!q.opp&&++i<200);return n.t!=='hold'&&!!n.opp!==!!q.opp?null:addMove(n,g)}
+function flipCue(q,g){let n,i=0;const bad=()=>n.t!=='hold'&&(n.key===q.key||!!n.opp!==!!q.opp);do{n=makeCue(q.key,null,null,g)}while(bad()&&++i<200);return bad()?null:addMove(n,g)}
 /* Two back: h = the cues so far. One in five repeats the cue from two ago, so going to the colour you see is wrong most of the time. Too few cones for that: any but the last. */
 function backCue(h,g){const last=h[h.length-1],two=h[h.length-2],want=two&&LAYOUTS[layoutOf(g)].n>3?Math.random()<.2:null;
   let q,i=0;do{q=makeCue(last?last.key:'',null,null,g)}while(want!=null&&(q.key===two.key)!==want&&++i<200);return q}
+/* one of a list, never the last one again. With only two that would give the next one away, so then it is a coin toss. */
+const fresh=(L,isLast)=>{let x;do{x=pick(L)}while(L.length>2&&isLast(x));return x};
 function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
     two=g.cones==='2',oppOn=Math.random()<+g.opp,runLay=layoutOf(g);
   if(!forceKind&&g.nogo&&lastKey&&lastKey!=='hold'&&Math.random()<.2)return HOLD_CUE;
-  if(g.mode==='multi'&&!forceKind){const MT=two?T2:T;let k,d;do{k=pick(Object.keys(MT));d=pick(two?['left','right']:D4)}while(k+d===lastKey);
+  if(g.mode==='multi'&&!forceKind){const MT=two?T2:T;let k,d;do{k=pick(Object.keys(MT));d=pick(two?['left','right']:D4)}while(!two&&k+d===lastKey);
     return{key:k+d,t:'multi',v:k,v2:d,bg:MT[k].bg,dark:MT[k].dark,blk:MT[k].blk,html:(oppOn?arrowSvgH:arrowSvg)(D[d].rot),speak:'',opp:oppOn}}
   const kind=forceKind||(g.mode==='mixed'?pick(['colour','number','arrow','letter']):g.mode);
   const opp=forceKind?false:oppOn,pre='';/* speech never says "Opposite": the rule shows before the set, and an opposite call is drawn hollow */
@@ -114,9 +116,9 @@ function makeCue(lastKey,rule,forceKind,own){const g=own||cfg,
     return{key:'l'+L,t:'letter',v:L,bg:'',text:L,speak:pre+L,opp}}
   if(kind==='number'&&g.numrule!=='cones'){const max=+g.numrange;let n;do{n=1+Math.floor(Math.random()*max)}while('n'+n===lastKey);
     return{key:'n'+n,t:'number',v:n,bg:'',text:String(n),speak:pre+n,opp}}
-  if(kind==='arrow'){const dirs=runLay==='star8'?D8:runLay==='line2'?['left','right']:D4;let k;do{k=pick(dirs)}while(k===lastKey);return{key:k,t:'arrow',v:k,bg:'',html:(opp?arrowSvgH:arrowSvg)(D[k].rot),speak:D[k].say,opp}}/* arrows: never "Opposite" in speech; the OPPOSITE tag shows it */
+  if(kind==='arrow'){const dirs=runLay==='star8'?D8:runLay==='line2'?['left','right']:D4,k=fresh(dirs,x=>x===lastKey);return{key:k,t:'arrow',v:k,bg:'',html:(opp?arrowSvgH:arrowSvg)(D[k].rot),speak:D[k].say,opp}}/* arrows: never "Opposite" in speech; the OPPOSITE tag shows it */
   /* colour calls: among the first N owned cones of the layout (N = 2 or 4 for rule, mixed, multi and sequence drills) */
-  const pool=coneList(kind==='number'?(two?2:4):LAYOUTS[runLay].n);let t;do{t=pick(pool)}while(t.k===lastKey);const k=t.k;
+  const pool=coneList(kind==='number'?(two?2:4):LAYOUTS[runLay].n),t=fresh(pool,x=>x.k===lastKey),k=t.k;
   if(kind==='number')return{key:k,t:'colour',v:k,bg:'',text:t.num,speak:pre+t.num,opp};
   if(g.stroop){const w=pick(pool.filter(x=>x!==t));return{key:k,t:'colour',v:k,bg:'',text:w.col,ink:t.bg,lowc:contrast(t.bg,pageBg())<2.2,speak:'',opp}}
   return{key:k,t:'colour',v:k,bg:t.bg,dark:t.dark,blk:t.blk,text:t.col,speak:pre+t.col,opp}}
@@ -129,11 +131,13 @@ function lastDone(){$('run').classList.remove('brk');if(ses&&ses.i<ses.items.len
 function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.remove('brk','idle');big.arc=null;inSet=n;segOn(n);arc(1);stopLabel();if(cfg.test)return runTestSet(n);
   const meta=`Set ${n} of ${cfg.sets}`,end=rnow()+cfg.work*1000;let last='';setEnd=end;
   const gap=()=>(cfg.gmin+Math.random()*Math.max(0,cfg.gmax-cfg.gmin))*1000;
-  if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill; never the same cue twice in a row */
+  /* when the same cue can come again, every cue leaves the screen before the next one, so each is seen to be new. Every cue, or an empty screen would give a repeat away. */
+  const rep=canRepeat(cfg),wipe=ms=>{if(rep)later(()=>{if(running){clearCall();paint();$('fix').hidden=!cfg.periph}},ms)};
+  if(cfg.mode==='sequence'){const len=seqLen(cfg),kind=seqKind(cfg);/* one kind per drill */
     const seq=()=>{if(!running)return;if(rnow()>=end)return endSet(n);
       const cues=[];let lk='';for(let i=0;i<len;i++){const c=makeCall(lk,null,kind);cues.push(c);lk=c.key}calls++;
       const cue=i=>{if(!running)return;if(i===len){idle(meta,'','');write('GO');beep(990,.3);say('Go');later(seq,len*1700+gap());return}
-        const c=cues[i];show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak);laterCall(()=>cue(i+1),1000)};
+        const c=cues[i];show(c);$('meta').textContent=meta;$('tag').textContent=`Cue ${i+1} of ${len}`;beep(760,.08);say(c.speak);wipe(750);laterCall(()=>cue(i+1),1000)};
       cue(0)};
     resumeCue=seq;beep(990,.25);later(seq,400);return}
   if(cfg.mode==='nback'){let h=[];
@@ -162,6 +166,8 @@ function runSet(n){if(cfg.mode==='timer')return runStep(0);$('run').classList.re
     if(sw){beep(440,.25);say('Switch, '+RL[rule])}else{if(c.opp){beep(240,.18);if(c.sub)say(c.speak)}else{beep(c.key==='hold'?300:880,.09);say(c.speak)}}
     /* the second cue comes when you are about half way there */
     const turn=600+90*cfg.dist+Math.random()*300,two=hasFlip(cfg)&&c.t!=='hold'&&Math.random()<.5&&end-rnow()>turn+1500;if(two)later(()=>flip(c),turn);
-    laterCall(ex?work:call,Math.min((ex?back:gap())+(two?turn:0),Math.max(300,end-rnow())))};
+    const g=ex?back:gap(),t=two?turn:0,ms=Math.min(g+t,Math.max(300,end-rnow()));
+    if(!ex)wipe(Math.min(t+Math.min(1500,Math.max(g/2,g-400)),ms-50));/* an exercise between two cues already parts them */
+    laterCall(ex?work:call,ms)};
   const first=ex?work:call;
   resumeCue=first;beep(990,.25);if(multi){$('tag').textContent=RL[rule].toUpperCase();say('Rule, '+RL[rule]);laterCall(first,1400)}else later(first,400)}

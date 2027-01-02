@@ -665,6 +665,32 @@ test.describe('on the move', () => {
   });
 });
 
+test.describe('two cones or two directions', () => {
+  const TWO = {colours: {cones: '2'}, 'two in a line': {layout: 'row2', shape: 'line'}, arrows: {mode: 'arrow', dirs: 2}, 'cone numbers': {mode: 'number', numrule: 'cones', cones: '2'}, 'misleading words': {cones: '2', stroop: true}, 'follow the rule': {mode: 'multi', cones: '2'}, 'two colours to remember': {mode: 'sequence', seqkind: 'colour', layout: 'line2'}};
+
+  test('the next call cannot be guessed from the last one; with more places a cue never comes twice', async ({page}) => {
+    await open(page);
+    const r = await page.evaluate(TWO => { const share = x => { const g = prepare({...BASE, ...x}), two = canRepeat(g); let last = null, n = 0; for (let i = 0; i < 4000; i++) { const q = makeCall(last ? last.key : '', null, g.mode === 'sequence' ? seqKind(g) : null, g); if (last && q.v === last.v) n++; last = q; } return [two, n / 4000]; };
+      return {two: Object.entries(TWO).map(([k, x]) => [k, ...share(x)]), more: [{}, {mode: 'arrow'}, {layout: 'tri3'}, {mode: 'arrow', dirs: 8}].map(share)}; }, TWO);
+    for (const [name, two, same] of r.two) { expect(two, name).toBe(true); expect(same, name).toBeGreaterThan(.44); expect(same, name).toBeLessThan(.56); }
+    expect(r.more).toEqual([[false, 0], [false, 0], [false, 0], [false, 0]]);
+  });
+
+  // Every cue is made the same one: each must still appear on an empty screen, with its own beep and its own word.
+  for (const [name, x] of Object.entries({colours: {cones: '2'}, 'at the edge': {cones: '2', periph: true}, 'the shortest gap': {mode: 'arrow', dirs: 2, gmin: .5, gmax: .5}, 'to remember': {mode: 'sequence', seqkind: 'arrow', dirs: 2, seqlen: '3'}}))
+    test(`a repeated call is seen and heard as a new one: ${name}`, async ({page}) => {
+      await page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
+      await open(page, {clock: true});
+      await page.evaluate(x => { const d = savedDrill({id: 'u', name: 'x', cfg: {...BASE, sets: 1, work: 20, ...x}}); start(d, ready(d).run); Math.random = () => 0; }, x);
+      let shown = 0, blank = true, left = 1;
+      for (let t = 0; t < 40_000 && left > 0; t += 50) { await page.clock.runFor(50);
+        const [on, s] = await page.evaluate(() => { const w = document.getElementById(cfg.periph ? 'chip' : 'word'); return [!!inSet && !!w.innerHTML && w.textContent !== 'GO' && getComputedStyle(w).display !== 'none', inSet ? setEnd - rnow() : setsDone ? 0 : 1]; });
+        left = s; if (on && blank) shown++; if (s > 0) blank = !on; }
+      const words = (await page.evaluate(() => said)).filter(w => w.trim() && !/^(stop|done|go)$/i.test(w));
+      expect(shown).toBeGreaterThan(4); expect(new Set(words).size).toBe(1); expect(Math.abs(words.length - shown)).toBeLessThan(2);
+    });
+});
+
 test.describe('first step, hands and feet, two back', () => {
   const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
   const begin = async (page, name) => { await tab(page, 'drills'); await page.click('#drview [data-v="all"]'); await page.locator('#lib .po', {hasText: name}).click(); await page.click('#shstart'); await running(page); };
