@@ -60,6 +60,8 @@ const MOVES={sprint:['Sprint','sprint'],shuffle:['Shuffle','shuffle'],back:['Bac
 const EX={burpee:['Burpees','Burpee'],squat:['Squats','Squat'],knees:['High knees','High knees'],mix:['Mixed','']};
 const EXT={sets:5,work:40,rest:60,gmin:5,gmax:9};/* with an exercise, the gap is the exercise: it needs longer sets */
 const goTo=g=>g.mode==='colour'||g.mode==='arrow',hasMoves=g=>!!g.moves&&goTo(g)&&!g.periph,hasFlip=g=>!!g.flip&&goTo(g),hasEx=g=>!!EX[g.ex]&&g.mode!=='sequence';
+/* steady drills: see steady.js */
+const SLOW={slow:true,cones:'2',sets:3,work:60,rest:60,ready:10,step:4};
 const LEVELS=[
  {name:'Colours',adds:'Pure reaction: see it, go. The baseline.',s:{mode:'colour'}},
  {name:'Arrows',adds:'Reacting in a direction, like stepping off a line.',s:{mode:'arrow',gmin:2.0,gmax:3.0}},
@@ -97,7 +99,11 @@ const LIB=[
   {id:'l-perarr',name:'Edge arrows',s:{mode:'arrow',periph:true}}]},
  {g:'Combined',why:'Several rules at once.',items:[
   {id:'l-mix',name:'Mixed cues',alias:'mixed',s:{mode:'mixed',work:20,rest:50,gmin:2.0,gmax:2.8}},
-  {id:'l-multi',name:'Follow the rule',alias:'colour or arrow multi',s:{mode:'multi',rulemode:'set',work:20,rest:45,gmin:1.8,gmax:2.6}}]}];
+  {id:'l-multi',name:'Follow the rule',alias:'colour or arrow multi',s:{mode:'multi',rulemode:'set',work:20,rest:45,gmin:1.8,gmax:2.6}}]},
+ {g:'Steady',slow:true,why:'Slow calls, standing or sitting.',items:[
+  {id:'l-side',name:'Left or right',alias:'steady slow older adults seniors balance seated sitting chair side steps',s:{...SLOW,mode:'colour',layout:'line2'}},
+  {id:'l-stay',name:'Step and hold',alias:'steady slow older adults seniors balance seated sitting chair',s:{...SLOW,mode:'colour',layout:'line2',stay:5}},
+  {id:'l-march',name:'Seated march',alias:'steady slow older adults seniors sitting chair knees',s:{...SLOW,mode:'arrow',dirs:2,sit:true}}]}];
 const TESTS=[
  {id:'t-react',name:'Reaction',line:'Tap the colour you see',s:{mode:'colour',test:true,sets:2,reps:12,rest:20,ready:3}},
  {id:'t-decide',name:'Decision',line:'Odd left, even right',s:{mode:'number',numrule:'parity',numrange:'20',test:true,sets:2,reps:12,rest:20,ready:3}},

@@ -10,9 +10,9 @@ async function start(d,c,inSes){const my=++startNo;if(!inSes)ses=null;const brk=
   try{if(ac&&ac.state==='closed')ac=null;ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.onstatechange=soundCut;
     await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){ac=null}
   if(my!==startNo)return;/* a second tap on Start took over */
-  running=true;runT0=rnow();keepAwake();const tm=cfg.mode==='timer';$('run').classList.toggle('tm',tm);if(tm)timerStart();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
+  running=true;runT0=rnow();keepAwake();const tm=cfg.mode==='timer';$('run').classList.toggle('tm',tm);$('run').classList.toggle('slow',!!cfg.slow);if(tm)timerStart();document.body.classList.add('away');big.size();layHome(cfg);$('run').classList.add('show');$('run').classList.toggle('edge',!!cfg.periph);$('fb').textContent='';$('secs').textContent='';
   segInit();stopLabel();secTick();
-  cfg.ready=tm&&cfg.warm?0:Math.min(+cfg.ready||0,readyCap());
+  cfg.ready=cfg.slow?10:tm&&cfg.warm?0:Math.min(+cfg.ready||0,readyCap());
   if(ses){breakInfo();const m=`Drill ${ses.i+1} of ${ses.items.length}`;if(brk)say('Next: '+shortName(d).replace(/\s*\/\s*/g,' ').replace(/\+/g,'and'));
     countdown(brk?ses.x.brk:Math.max(3,cfg.ready),m,shortName(d),()=>runSet(1),brk?'rest':true);return}
   if(!cfg.ready&&oppRule(cfg)){$('run').classList.add('idle');courtCount('ready',1,rnow()+1000);big.txt='';idle(`Set 1 of ${cfg.sets}`,'','');showRule();later(()=>{if(running)runSet(1)},1000);return}
@@ -41,7 +41,7 @@ function goOn(){cinT=0;skew+=Date.now()-pauseAt;paused=false;$('paused').hidden=
 function resumeRun(){if(!paused)return;if(cinT){pausedView();return}
   wakeAudio();keepAwake();
   if(!(inSet&&resumeCue)){goOn();return}/* get ready and rest carry on at once */
-  let s=3;$('pinfo').textContent='Back to the middle';turnIcon($('presume'),'play','pause','Pause');$('pword').className='num';
+  let s=cfg.slow?5:3;$('pinfo').textContent=cfg.slow?slowReady(cfg):'Back to the middle';turnIcon($('presume'),'play','pause','Pause');$('pword').className='num';
   const t=()=>{if(s<=0){goOn();return}$('pword').textContent=s;beep(660,.12);s--;cinT=setTimeout(t,1000)};t()}
 async function keepAwake(){if(wake&&!wake.released)return;try{const w=await navigator.wakeLock?.request('screen');if(running&&!(wake&&!wake.released))wake=w||null;else w?.release()}catch(e){}}
 $('stop').onclick=()=>{if(strayClick($('stop')))return;if(canPause())pauseRun();else if(running)endRun()};

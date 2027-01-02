@@ -36,7 +36,7 @@
 /* an interval timer: the exercise above the clock, and more rest within reach */
 /* a second line under the cue: the ring makes room for it above the Pause button */
 #run:has(#sub:not(:empty)){--d:min(84vw,40dvh,480px)}#run:has(#sub:not(:empty)) #centre{transform:translateY(-5dvh)}
-#run.tm #secs{display:none}#run.tm #clock{font-size:calc(var(--d)*var(--cs,.58))}#tag small{display:block;font-size:24px;letter-spacing:0;font-weight:400;margin-top:6px}#run.tm #sub{text-transform:none;font-size:min(36px,10vw);font-weight:600}#clock small{display:block;font-size:.2em;letter-spacing:0;font-weight:600;text-transform:none;margin-top:.2em}
+#run.tm #secs,#run.slow #secs{display:none}#run.tm #clock{font-size:calc(var(--d)*var(--cs,.58))}#tag small{display:block;font-size:24px;letter-spacing:0;font-weight:400;margin-top:6px}#run.tm #sub{text-transform:none;font-size:min(36px,10vw);font-weight:600}#clock small{display:block;font-size:.2em;letter-spacing:0;font-weight:600;text-transform:none;margin-top:.2em}
 #run.tm:not(.idle) #tag{font-weight:700;letter-spacing:-.02em}
 #run.tm #brktx{font-size:26px}
 #more15{position:absolute;z-index:3;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));width:132px;margin-left:-66px;min-height:60px;font-size:22px}

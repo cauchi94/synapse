@@ -37,8 +37,8 @@ function poster(c0){const c=prepare(c0),m=c.mode,L=m==='sequence'||m==='colour'?
   if(hasFlip(c)&&m==='colour')return put({cls:'ban',html:`<u style="${tint(b)}"></u><u>${arrowSvg(90)}</u><u style="${tint(a)}"></u>`});
   if(hasFlip(c))return put({cls:'ban',html:`<u>${arrowSvg(270)}</u><u>${arrowSvg(0)}</u>`});
   if(c.nogo&&['colour','arrow','mixed'].includes(m))return put(cardHtml(c,HOLD_CUE));
-  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:hasMoves(c)?'Shuffle':''}));
-  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:hasMoves(c)?'Shuffle':''}));
+  if(m==='colour')return put(cardHtml(c,c.stroop?{t:'colour',v:a.k,bg:'',ink:a.bg,text:b.col,lowc:contrast(a.bg,'#f4f0ec')<1.8}:{...col(b),opp:+c.opp>0,sub:c.slow?(c.stay?'Hold':'Step'):hasMoves(c)?'Shuffle':''}));
+  if(m==='arrow')return put(cardHtml(c,{t:'arrow',v:'right',bg:'',html:(+c.opp?arrowSvgH:arrowSvg)(90),sub:c.slow?'Lift':hasMoves(c)?'Shuffle':''}));
   if(m==='number')return put(cardHtml(c,text({parity:'7',size:'9',both:'42',cones:'3'}[c.numrule])));
   if(m==='letter')return put(cardHtml(c,text({vowel:'E',half:'N',both:'O'}[c.letrule])));
   if(m==='maths')return put(cardHtml(c,text('3+4')));
@@ -64,7 +64,8 @@ async function actOut(court,card,c0,{kinds=null,times=4,delay=700}={}){const me=
       const q=sampleCue(c,last,rule,as);last=q.key;putCard(card,cardHtml(c,q,rule));await wait(520);if(!live())return;const p=cueTarget(P,c,q,rule);go(p);
       /* half way there the cue changes, every other time, as in a run */
       const q2=p&&k%2===0&&hasFlip(c)&&flipCue(q,c);if(q2){await wait(300);if(!live())return;last=q2.key;putCard(card,cardHtml(c,q2));await wait(160);if(!live())return;const p2=cueTarget(P,c,q2);p2?go(p2):court.stop()}
-      await wait(p?640:1100)}
+      await wait(p?640:1100);
+      if(c.slow){if(c.stay){if(!live())return;putCard(card,cardHtml(c,{...q,sub:'Hold'}))}await wait(c.stay?1500:500)}}
     if(!live())return;court.home();await wait(640)}}
 /* a court with its card: show a drill and play it. size = how far the cones stand, from 0 (near) to 1 (far) */
 function stage(court,card,c,{drop=false,far=null,measure=false,delay=700,...opt}={}){const P=courtPlaces(c),x=Math.max(.1,...P.map(p=>Math.abs(p.x))),k=far==null?1:.66+.34*far;

@@ -131,7 +131,7 @@ test.describe('screens', () => {
         await page.clock.runFor(3000);
         await expect(page.locator('#sucard > *')).not.toHaveCount(0);
         expect(await page.locator('#setup .sheet').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
-        await page.click('#shstart'); await running(page); await page.clock.runFor(9000);
+        await page.click('#shstart'); if (await page.locator('#before').isVisible()) await page.click('#bfgo'); await running(page); await page.clock.runFor(9000);
         await page.evaluate(() => halt());
         await tab(page, 'drills'); await page.click('#drview [data-v="all"]');
       }
@@ -546,6 +546,74 @@ test.describe('on the move', () => {
     await lastStep(page); await page.click('#bsave');
     const {cfg: c} = (await store(page)).saved[0];
     expect([c.moves, c.flip, c.ex, c.periph, c.work]).toEqual([true, true, 'mix', false, 40]);
+  });
+});
+
+test.describe('steady', () => {
+  // the spoken words and the big word on the screen, with the second each came
+  const watch = page => page.evaluate(() => { window.said = []; speak = t => { if (t.trim()) said.push([Math.round(rnow() / 1000), t]); }; });
+  const begin = async (page, db = {}) => { await open(page, {db: {onboarded: true, steady: true, voice: true, ...db}, clock: true}); await page.evaluate(() => { voiceOk = true; }); await watch(page); await page.click('#trstart'); };
+
+  test('the switch leaves only steady drills and your own, and off brings everything back', async ({page}) => {
+    await open(page);
+    const before = await page.locator('#trk').textContent();
+    await page.click('#gear'); await page.locator('#psteady').check(); await page.click('#setback');
+    expect(await page.locator('#trk button').allTextContents()).toEqual(['Left or right', 'Step and hold', 'Seated march']);
+    await tab(page, 'drills');
+    await expect(page.locator('#drview [data-v="levels"]')).toBeHidden();
+    await expect(page.locator('#lib .po')).toHaveCount(3);
+    await page.click('#qopen'); await page.fill('#q', 'burpees'); await expect(page.locator('#lib .nrow')).toHaveCount(0);
+    await page.click('#qclose'); await page.reload();
+    await expect(page.locator('#trk [aria-current]')).toHaveText('Left or right');
+    await page.click('#gear'); await page.locator('#psteady').uncheck(); await page.click('#setback');
+    expect(await page.locator('#trk').textContent()).toBe(before);
+  });
+
+  test('the safety page comes first, once a day for sitting and once for standing', async ({page}) => {
+    await begin(page);
+    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+    await expect(page.locator('#bfpos [aria-pressed="true"]')).toHaveText('Sitting');
+    await page.click('#bfgo'); await running(page); await page.evaluate(() => halt());
+    await page.click('#trstart'); await running(page); await page.evaluate(() => halt());
+    await page.click('#trsetup'); await page.click('#shopts [data-v="stand"]'); await expect(page.locator('#shline')).toContainText('Step to the colour');
+    await page.click('#shstart'); await expect(page.locator('#bflist')).toContainText('both hands on it');
+    await page.click('#bfback'); await expect(page.locator('#before')).toBeHidden(); await expect(page.locator('#run')).not.toHaveClass(/show/);
+  });
+
+  test('Step and hold: 4 s to step, a 5 s hold, time to come back, both sides equally, and no step is cut off', async ({page}) => {
+    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, seat: false});
+    await page.click('#bfgo'); await running(page);
+    await expect(page.locator('#rule')).toHaveText('Both hands on the worktop');
+    await page.clock.runFor(95_000);
+    const said = await page.evaluate(() => said), at = said.map(x => x[0]), words = said.map(x => x[1]);
+    expect(words[0]).toBe('Both hands on the worktop');
+    const end = words.indexOf('Well done. Rest'), set = words.slice(1, end);
+    expect(end).toBeGreaterThan(0);
+    expect(set.length % 3).toBe(0); // every call has its hold and its way back
+    for (let i = 1; i < end; i += 3) {
+      expect(words.slice(i + 1, i + 3)).toEqual(['Hold', 'Step back']);
+      expect(at[i + 1] - at[i]).toBeGreaterThanOrEqual(3); expect(at[i + 2] - at[i + 1]).toBeGreaterThanOrEqual(4); expect(at[i + 3] - at[i + 2]).toBeGreaterThanOrEqual(3);
+    }
+    const first = set.filter((_, i) => i % 3 === 0).slice(0, 4).sort();
+    expect([first[0] === first[1], first[2] === first[3], first[1] !== first[2]]).toEqual([true, true, true]);
+    await expect(page.locator('#more15')).toBeVisible();
+  });
+
+  test('a steady run asks nothing at the end, and the longer hold he picked is used', async ({page}) => {
+    await begin(page, {steadyCur: {kind: 'lib', id: 'l-stay'}, setup: {'l-stay': {stay: 8, sets: 1, work: 30}}});
+    await page.click('#bfgo'); await page.clock.runFor(20_000);
+    expect(await page.evaluate(() => cfg.stay)).toBe(8);
+    await page.clock.runFor(60_000);
+    await expect(page.locator('#sumbody h1')).toHaveText('Well done'); await expect(page.locator('#worst')).toHaveCount(0);
+    expect((await store(page)).hist[0]).toMatchObject({key: 'l-stay', slow: true, done: 1});
+  });
+
+  test('the march is only done sitting, and a drill in a session has the safety page too', async ({page}) => {
+    await open(page, {db: {onboarded: true, seat: false, sessions: [{id: 's-1', name: 'Mix', brk: 15, items: [{kind: 'lib', id: 'l-march', name: 'Seated march', test: false, sets: 1}]}]}, clock: true});
+    await page.evaluate(() => { voiceOk = true; openSes(db.sessions[0]); });
+    await page.click('#sesgo');
+    await expect(page.locator('#before')).toBeVisible(); await expect(page.locator('#bfpos')).toBeHidden(); await expect(page.locator('#bflist')).toContainText('without wheels');
+    await page.click('#bfgo'); await running(page);
   });
 });
 

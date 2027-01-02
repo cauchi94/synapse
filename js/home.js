@@ -7,6 +7,7 @@ let quick=[];
 const keyDrill=k=>{const t=TESTS.find(x=>x.id===k);if(t)return testDrill(t);return itemDrill({kind:/^prog-/.test(k)?'prog':/^i-/.test(k)?'timer':'lib',id:k})||itemDrill({kind:'saved',id:k})};
 const sameDrill=(a,b)=>a.kind===b.kind&&a.id===b.id;
 function fillQuick(){const L=[],add=d=>{if(d&&!d.cfg.test&&L.length<QUICK&&!L.some(x=>sameDrill(x,d)||shortName(x)===shortName(d)))L.push(d)},cur=curDrill();
+  if(db.steady){LIB.filter(G=>G.slow).forEach(G=>G.items.forEach(it=>add(libDrill(it,G))));add(cur);quick=L;return}
   add(levelDrill(db.level));add(cur);for(let i=db.hist.length-1;i>=0&&L.length<QUICK-2;i--)if(!db.hist[i].test)add(keyDrill(db.hist[i].key));
   db.saved.slice(-2).reverse().forEach(s=>add(savedDrill(s)));SUGGEST.forEach(k=>add(keyDrill(k)));quick=L}
 const quickAt=()=>{const c=curDrill();let i=quick.findIndex(x=>sameDrill(x,c));if(i<0){quick.splice(1,0,c);quick.length=Math.min(quick.length,QUICK);i=1}return i};

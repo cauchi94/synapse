@@ -7,19 +7,20 @@ function applySetup(d){
     if(st&&st.layout&&![2,4,8].includes(+st.dirs)){st.dirs=st.layout==='star8'?8:st.layout==='line2'&&d.cfg.cones==='2'?2:4;delete st.layout;delete st.shape;persist()}
     if(st&&[2,4,8].includes(+st.dirs)){d.cfg.dirs=+st.dirs;d.cfg.cones=+st.dirs===2?'2':'4'}}
   else if(!ownCfg(d)){const st=db.setup[d.id]||{};if(LAYOUTS[st.layout]){d.cfg.layout=st.layout;d.cfg.cones=conesFor(st.layout)}if(st.shape==='line')d.cfg.shape='line'}
-  if(!ownCfg(d)&&!d.cfg.test){const st=db.setup[d.id]||{};for(const k of['sets','work','rest'])if(+st[k]>0)d.cfg[k]=+st[k];if(hasEx(d.cfg)&&EX[st.ex])d.cfg.ex=st.ex}}
+  if(!ownCfg(d)&&!d.cfg.test){const st=db.setup[d.id]||{};for(const k of['sets','work','rest'])if(+st[k]>0)d.cfg[k]=+st[k];if(hasEx(d.cfg)&&EX[st.ex])d.cfg.ex=st.ex;
+    if(d.cfg.slow){if(st.step)d.cfg.step=clamp(+st.step,...STEP);if(st.stay&&d.cfg.stay)d.cfg.stay=clamp(+st.stay,...STAY)}}}
 /* a drill as it will run: on cones or as a tap test */
 function runCfg(cfg0,test){const c=seqWork({...cfg0,test});if(test&&!cfg0.test){c.sets=Math.min(c.sets,3);c.reps=12;c.rest=Math.min(c.rest,30);c.ready=3}return c}
 const asTest=d=>(!!d.cfg.test||db.runAs==='test')&&canTest(d.cfg);
 /* ready(d): the drill with his setup applied and d.run = exactly what Start will run */
 function ready(d,test=asTest(d)){d.cones0=d.cones0||d.cfg.cones;if(d.two0==null)d.two0=isArr(d.cfg)&&dirsOf(d.cfg)===2;applySetup(d);d.run=runCfg(d.cfg,test);d.run.dist=distOf(d,d.run);return d}
 /* a drill that needs more cones than he has opens its page, which says so */
-function go(d){ready(d);if(needCones(d.run)>db.cones.length)return openSheet(d,'list');setCur(d);if(document.body.dataset.tab!=='home')tab('home');launch(()=>start(d,d.run))}
+function go(d){ready(d);if(needCones(d.run)>db.cones.length)return openSheet(d,'list');setCur(d);if(document.body.dataset.tab!=='home')tab('home');careful([d.run],()=>launch(()=>start(d,d.run)))}
 const suCourt=new Court($('sucourt'),{maxw:360,cy:.57});
 /* from: 'home', 'list', or a session's item (Taps or Cones is then kept for that item) */
 function openSheet(d,from,item){if(d.kind==='timer')return openTimer({...d.cfg,id:d.id,name:d.name},from);sh=d;shFrom=from;shItem=item||null;shTest=item?!!item.test&&canTest(d.cfg):asTest(d);delArm=false;suCourt.clear();showPage('setup');renderSheet(true)}
 const farOf=m=>(m-DMIN)/(DMAX-DMIN);
-function playSheet(drop,measure){const c=sh.run;stage(suCourt,$('sucard'),c,{drop,far:isArr(c)||c.test?null:farOf(c.dist),measure:measure&&!isArr(c)&&!c.test})}
+function playSheet(drop,measure){const c=sh.run;stage(suCourt,$('sucard'),c,{drop,far:isArr(c)||c.test||c.slow?null:farOf(c.dist),measure:measure&&!isArr(c)&&!c.test&&!c.slow})}
 const setsTx=c=>`${c.sets} set${c.sets>1?'s':''} of ${c.test?c.reps+' taps':c.work+' s'}, rest ${c.rest} s`;
 /* live = a slider is moving: only the words and the court follow, so the handle stays under the finger */
 function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c),have=db.cones.length,bad=need>have;
@@ -28,8 +29,8 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   /* a saved choice that now needs more cones than owned: colour layouts get a one-tap fix back to the default */
   if(bad){const A=layoutAllowed(c)&&c.mode==='colour'?layoutAuto(c):'';$('shneed').innerHTML=`Needs ${need} cones, you have ${have}. `+(A&&LAYOUTS[A].n<=have?`<button data-fix>Use ${LAYOUTS[A].n}</button>`:'<button data-cones>Add cones</button>')}
   $('shstart').disabled=bad;if(live)return;
-  const L=[];if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
-  L.push(courtOpts(c,sh.two0));
+  const L=[];if(c.slow)L.push(slowOpts(c));else if(!c.test&&!isArr(c))L.push(slider('dist','To each cone',c.dist,[DMIN,DMAX,.5],fmtM));
+  if(!c.slow)L.push(courtOpts(c,sh.two0));
   if(canTest(sh.cfg)&&!sh.cfg.test)L.push(keys('runas','Answer by',shTest?'test':'cones',[['cones',ICON('run'),'Running to cones'],['test',ICON('tap'),'Tapping the screen']]));
   if(hasEx(c))L.push(optHtml([exOpt(c)]));
   if(!c.test&&!shItem)L.push(`<button class="nrow" id="shtime"><span class="nl">${esc(setsTx(c))}</span>${CHEV}</button>`);
@@ -37,7 +38,7 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   $('shopts').innerHTML=L.join('');
   if(focus&&focus.k){const x=$('shopts').querySelector(`[data-k="${focus.k}"]${focus.v!=null?`[data-v="${focus.v}"]`:''}`);if(x)x.focus({preventScroll:true})}
   const ib=(a,l,i,x='')=>`<button class="icbtn" data-a="${a}" aria-label="${l}"${x}>${ICON(i)}</button>`;
-  $('shacts').innerHTML=sh.kind==='saved'?ib('edit','Edit drill','edit')+ib('del','Delete drill','bin'):ib('custom','Change and save as mine','edit')+ib('save','Save drill','save',' aria-pressed="false"');
+  $('shacts').innerHTML=c.slow?'':sh.kind==='saved'?ib('edit','Edit drill','edit')+ib('del','Delete drill','bin'):ib('custom','Change and save as mine','edit')+ib('save','Save drill','save',' aria-pressed="false"');
   $('shstart').textContent=shFrom==='ses'?'Done':'Start';$('shmine').hidden=!(sh.kind==='prog'&&sh.level!==db.level&&shFrom!=='ses')}
 /* how many cones, in what shape, which directions, how many cues in a row. Shared with the builder. */
 function courtOpts(c,two0){let h='';
@@ -58,9 +59,9 @@ $('shacts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)r
     db.saved=db.saved.filter(x=>x.id!==sh.id);db.drafts=db.drafts.filter(x=>x.edit!==sh.id);persist();fillQuick();closeSheet()}};
 /* every change is kept at once. redrawSheet = after a slider only its words follow */
 let liveSheet=false;const redrawSheet=()=>renderSheet(false,liveSheet);
-const SHEET_SET={dist:v=>setDist(v),count:v=>setCount(v),seq:v=>setSeq(v),shape:v=>setShape(v),dirs:v=>setDirs(v),
+const SHEET_SET={dist:v=>setDist(v),count:v=>setCount(v),seq:v=>setSeq(v),shape:v=>setShape(v),dirs:v=>setDirs(v),step:v=>setSlow('step',v),stay:v=>setSlow('stay',v),pos:v=>{db.seat=v==='sit';persist();redrawSheet()},
   runas:v=>{shTest=v==='test';if(shItem)shItem.test=shTest;else db.runAs=shTest?'test':'cones';persist();redrawSheet()}};
-$('shopts').addEventListener('input',e=>{const k=e.target.dataset.k;if(!SHEET_SET[k])return;const v=slid(e.target,k==='dist'?fmtM:undefined);liveSheet=true;SHEET_SET[k](v);liveSheet=false});
+$('shopts').addEventListener('input',e=>{const k=e.target.dataset.k;if(!SHEET_SET[k])return;const v=slid(e.target,{dist:fmtM,step:sTx,stay:sTx}[k]);liveSheet=true;SHEET_SET[k](v);liveSheet=false});
 $('shopts').addEventListener('change',e=>{if(e.target.dataset.k&&e.target.dataset.k!=='dist')redrawSheet()});
 /* which exercise comes before the cue */
 const exOpt=c=>({k:'ex',title:'Exercise',cur:c.ex,opts:Object.entries(EX).map(([k,[n]])=>[k,n])});
@@ -73,7 +74,7 @@ function setDist(v){v=clampD(v);
   persist();redrawSheet()}
 /* sets, work and rest, for mid-workout changes without opening the builder */
 const TIME={sets:['Sets',[1,20,1],v=>v],work:['Work',[5,120,5],v=>v+' s'],rest:['Rest',[5,300,5],v=>v+' s']};
-const timeMin=k=>k==='work'&&sh.cfg.mode==='sequence'&&seqLen(sh.cfg)>=4?SEQT[seqLen(sh.cfg)].work:TIME[k][1][0];
+const timeMin=k=>sh.cfg.slow&&SLOW_MIN[k]?SLOW_MIN[k]:k==='work'&&sh.cfg.mode==='sequence'&&seqLen(sh.cfg)>=4?SEQT[seqLen(sh.cfg)].work:TIME[k][1][0];
 function openTime(){const keep=sh.cfg;$('tmbody').innerHTML=Object.entries(TIME).map(([k,[l,[,mx,st],tx]])=>{const mn=timeMin(k);return slider(k,l,clamp(+keep[k],mn,mx),[mn,mx,st],tx)}).join('');$('tmtitle').textContent=mins(totalSec(sh.run));showPage('timebg')}
 $('tmbody').addEventListener('input',e=>{const k=e.target.dataset.k;if(!TIME[k])return;const v=slid(e.target,TIME[k][2]);sh.cfg[k]=v;
   if(sh.kind==='saved'){const s=db.saved.find(x=>x.id===sh.id);if(s)s.cfg[k]=v}else if(!ownCfg(sh))db.setup[sh.id]={...(db.setup[sh.id]||{}),[k]:v};
