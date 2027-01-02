@@ -32,7 +32,7 @@ function renderSheet(drop,live){ready(sh,shTest);const c=sh.run,need=needCones(c
   L.push(courtOpts(c,sh.two0));
   if(canTest(sh.cfg)&&!sh.cfg.test)L.push(keys('runas','Answer by',shTest?'test':'cones',[['cones',ICON('run'),'Running to cones'],['test',ICON('tap'),'Tapping the screen']]));
   if(hasEx(c))L.push(optHtml([exOpt(c)]));
-  if(!c.test&&!shItem)L.push(`<button class="nrow" id="shtime"><span class="nl">${esc(setsTx(c))}</span>${CHEV}</button>`);
+  if(!c.test&&!shItem)L.push(`<button class="nrow" id="shtime" aria-label="${esc(setsTx(c))}. Change">${parts([['sets',c.sets,'Sets'],['work',c.work+' s','Work'],['rest',c.rest+' s','Rest']],'big')}${CHEV}</button>`);
   const focus=document.activeElement&&$('shopts').contains(document.activeElement)?document.activeElement.dataset:null;
   $('shopts').innerHTML=L.join('');
   if(focus&&focus.k){const x=$('shopts').querySelector(`[data-k="${focus.k}"]${focus.v!=null?`[data-v="${focus.v}"]`:''}`);if(x)x.focus({preventScroll:true})}

@@ -78,6 +78,13 @@ test.describe('sizes', () => {
     }
   });
 
+  test('every icon that is used is drawn, and no two are the same picture', async ({page}) => {
+    await open(page);
+    const [gone, twins] = await page.evaluate(() => { const S = [...document.querySelectorAll('symbol')], P = S.map(s => s.innerHTML);
+      return [[...Object.values(MEANS)].filter(n => !document.getElementById('i-' + n)), P.filter((x, i) => P.indexOf(x) !== i).length]; });
+    expect([gone, twins]).toEqual([[], 0]);
+  });
+
   test('every level name fits on one line', async ({page}) => {
     for (const width of [360, 375, 820]) {
       await page.setViewportSize({width, height: 812}); await open(page); await tab(page, 'drills');
@@ -144,7 +151,8 @@ test.describe('screens', () => {
     await page.click('#trsetup'); await page.click('#shtime');
     await slide(page, '#tmbody [data-k="sets"]', 3); await slide(page, '#tmbody [data-k="work"]', 30); await slide(page, '#tmbody [data-k="rest"]', 90);
     await page.click('#tmdone');
-    await expect(page.locator('#shtime')).toContainText('3 sets of 30 s, rest 90 s');
+    await expect(page.locator('#shtime')).toHaveAccessibleName('3 sets of 30 s, rest 90 s. Change');
+    expect(await page.locator('#shtime .parts use').evaluateAll(L => L.map(u => u.getAttribute('href')))).toEqual(['#i-sets', '#i-work', '#i-rest']);
     await page.reload();
     await page.click('#trstart'); await running(page);
     expect(await page.evaluate(() => [cfg.sets, cfg.work, cfg.rest])).toEqual([3, 30, 90]);
@@ -553,7 +561,7 @@ test.describe('interval timer', () => {
   const B = (name, x) => ({name, by: 'time', work: 20, reps: 5, pace: 0, sets: 1, rest: 10, ...x});
   const T = {id: 'i-1', name: 'Mine', warm: 30, cool: 30, rounds: 2, brk: 60, blocks: [B('Burpees', {sets: 2}), B('Squats', {by: 'reps', pace: 2}), B('Lunges', {by: 'reps'})]};
   const quiet = page => page.addInitScript(() => { window.said = []; speechSynthesis.speak = u => said.push(u.text); });
-  const tag = page => page.evaluate(() => document.getElementById('tag').firstChild?.textContent || '');
+  const tag = page => page.evaluate(() => [...document.getElementById('tag').childNodes].find(n => n.nodeType === 3)?.textContent || '');
   const start = async page => { await yours(page); await page.click('#ivlist [data-iv]'); await page.click('#ivgo'); await running(page); };
   const tapRun = page => page.evaluate(() => document.getElementById('run').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true})));
 
@@ -564,7 +572,7 @@ test.describe('interval timer', () => {
     await page.click('#plus'); await page.click('#optlist [data-v="timer"]');
     await page.click('#ivbody [data-b="0"]'); await page.click('#exq >> text=Squats'); await page.click('#exf [data-v="reps"]');
     for (const [k, v] of [['sets', 4], ['reps', 12], ['rest', 90]]) await slide(page, `#exf [data-k="${k}"]`, v);
-    await page.click('#exdone'); await expect(page.locator('#ivbody [data-b="0"]')).toHaveText(/4×Squats12 reps, rest 1:30 min/);
+    await page.click('#exdone'); await expect(page.locator('#ivbody [data-b="0"]')).toHaveAccessibleName('Squats, 4 sets of 12 reps, rest 1:30 min. Change');
     await page.click('#ivadd'); await page.fill('#exname', 'Box jumps'); await page.click('#exdone'); await page.click('#ivbody [data-up="1"]');
     await page.click('#ivmore'); await slide(page, '#ivxf [data-k="rounds"]', 3); await page.click('#ivxdone');
     await page.reload(); await yours(page); await expect(page.locator('#ivlist button')).toContainText('3 rounds: Box jumps, Squats');

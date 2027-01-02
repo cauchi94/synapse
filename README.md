@@ -26,4 +26,18 @@ After changing a file in `js/` or `css/`, run `npm run stamp`. It updates the `?
 Tests need Node and Chrome: `npm install` once, then `npm test`. GitHub also runs them on every pull request and on `main` (`.github/workflows/tests.yml`).
 
 ## Icons
+One icon has one meaning, on every screen. `MEANS` in `js/base.js` says which number has which icon, and sliders pick theirs up from it by name. Numbers in a row are drawn with `parts()`.
+
+| Icon | Means | Icon | Means |
+|---|---|---|---|
+| stack | sets | bolt | work |
+| moon | rest, also between rounds and between drills | loop | rounds |
+| up and down arrows | reps | hand | taps, and a tap test |
+| clock | a length of time | stopwatch | an interval timer |
+| flame | warm-up | snowflake | cool-down |
+| arrows in, arrows out | shortest gap, longest gap | hourglass | get ready |
+| barbell | an exercise before the cue | runner | answer by running to a cone |
+| minus | take out of this list | bin | delete for good |
+| cross | close | pencil | change |
+
 The icons are from [Phosphor](https://phosphoricons.com), drawn inline in `index.html`. MIT License, Copyright (c) 2023 Phosphor Icons. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

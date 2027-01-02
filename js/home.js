@@ -30,7 +30,7 @@ function renderHere(){const n=here(),t=ready(levelDrill(n)),c=t.run,a=advice(),m
   const w=$('what');if(shownAt&&shownAt!==n&&!calm())w.animate([{opacity:0,transform:`translateY(${n>shownAt?-10:10}px)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'});shownAt=n;
   big.off=bad;big.ask=!!ask;$('trstart').disabled=bad;$('trstart').setAttribute('aria-label',`Start level ${n}, ${LEVELS[n-1].name}`);
   $('upt').textContent=ask?(a.dir>0?`Level ${n+1} is ready`:`Drop to level ${n-1}?`):LEVELS[n-1].name;
-  $('trsetup').hidden=!!ask;$('trmeta').textContent=`Level ${n}, ${c.sets} sets, ${mins(totalSec(c))}`;$('trsetup').setAttribute('aria-label',`${$('trmeta').textContent}. Change`);
+  $('trsetup').hidden=!!ask;$('trmeta').innerHTML=`Level ${n}`+parts([['sets',c.sets],['time',mins(totalSec(c))]]);$('trsetup').setAttribute('aria-label',`Level ${n}, ${c.sets} sets, ${mins(totalSec(c))}. Change`);
   $('upn').textContent=ask?(a.dir>0?'You made the connection':'Your last session was rough. That’s normal.'):!mine?(n<db.level?'Connected':''):n===10?'The last level':linkNow()>=.5?`One more sharp session to level ${n+1}`:`Two sharp sessions to level ${n+1}`;
   $('up').hidden=!ask;if(ask){$('upMove').textContent=a.dir>0?'Move up':'Move down';$('upNot').textContent=a.dir>0?'Not yet':'Stay here'}
   $('tohere').hidden=mine;$('tohere').classList.toggle('dn',n>db.level);

@@ -47,12 +47,12 @@ let cdSkip=null,cdMore=null;/* cdMore: 15 s more, in a timer's rests */
    In a countdown the page is see-through: the number stands on the big button of the court behind it. */
 const oppRule=g=>+g.opp>0&&g.mode!=='sequence'?(+g.opp>=1?'Always go the other way':'Hollow means the other way'):'';
 function showRule(){const r=cfg?oppRule(cfg):'';$('rule').textContent=r;$('rule').hidden=!r}
-function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
+function countdown(sec,meta,tag,done,skip,means=skip==='rest'&&tag==='Rest'?'rest':''){let s=sec,live=true,end=rnow()+sec*1000;const draw=()=>courtCount(skip==='rest'?'rest':'ready',sec,end),show=n=>{const t=n>0?clockTx(n):'';big.txt=t;clk(t)};draw();
   cdMore=skip==='rest'&&cfg.mode==='timer'?()=>{if(!live)return;s+=15;end+=15000;sec=Math.max(sec,(end-rnow())/1000);draw();show(s+1)}:null;$('more15').hidden=!cdMore;
   const fin=()=>{if(!live)return;live=false;cdMore=null;$('more15').hidden=true;big.arc=null;if(cdSkip===fin)cdSkip=null;$('skiphint').hidden=true;done()};
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
-  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
+  const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');if(means)$('tag').insertAdjacentHTML('afterbegin',ICON(MEANS[means]));show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
 function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
   document.body.classList.remove('away');big.off=false;if(document.body.dataset.tab==='home')renderHome();else homeView()}
 /* the last screen of a run: a tick on the button */

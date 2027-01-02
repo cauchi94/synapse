@@ -4,7 +4,7 @@
 .stk{display:block;overflow:visible}.stk .new{animation:fall var(--t4) cubic-bezier(.4,0,.7,1) both}@keyframes fall{0%{transform:translateY(-70px)}70%{transform:none}82%{transform:translateY(-5px)}100%{transform:none}}
 #what{flex:none;margin-top:12px;position:relative;z-index:1;pointer-events:none}#what button{pointer-events:auto}
 #upt{font-size:var(--f5);line-height:1.1;font-weight:700;letter-spacing:-.03em}
-#trsetup{display:inline-flex;align-items:center;gap:8px;min-height:44px}#trsetup .ph{width:16px;height:16px}#upn{min-height:24px}#trsetup[hidden]+#upn{margin-top:8px}
+#trsetup{display:inline-flex;align-items:center;gap:8px;min-height:44px}#trsetup .ph{width:16px;height:16px}#trmeta{display:inline-flex;align-items:center;gap:16px}#trsetup .parts .ph{width:20px;height:20px}#upn{min-height:24px}#trsetup[hidden]+#upn{margin-top:8px}
 #swipe{flex:1;touch-action:none;cursor:grab;margin:0 calc(-1*var(--side))}
 #trstart{position:fixed;left:50%;top:50dvh;width:150px;height:104px;transform:translate(-50%,-50%);border-radius:50%}#trstart:disabled{cursor:default}
 /* the names beside the cells; --g = how far from the middle of the cell */

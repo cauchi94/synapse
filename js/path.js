@@ -3,6 +3,7 @@
    cam = the level under Start (0 to 9, in between while you walk). What you have trained is in colour, and signals run along it to where you are. */
 const PATH_PITCH=.93,GAP=1.22,PATHX=[0,.5,.12,-.5,-.1,.55,.1,-.55,-.05,.4,0];
 const cellRgb=i=>hexRgb(OWN[i%OWN.length].bg);
+let TAP_PATH=null;
 class Path extends Court{
   constructor(cv,o){super(cv,o);this.nerve=new Spring(1,60);this.cam=new Spring(0,42);this.link=new Spring(0,16);this.grow=new Spring(99,9);this.springs.push(this.nerve,this.cam,this.link,this.grow);
     this.ox=this.oz=0;this.ask=false;this.flash=[];this.born=performance.now();
@@ -64,7 +65,7 @@ class Path extends Court{
     this.arms[i%14].forEach(([q,w],j)=>{const sway=Math.sin(t*1.3+j*1.7+i)*.018,pts=[];for(let n=0;n<=6;n++){const u=n/6,a=(1-u)*(1-u),b=2*u*(1-u),e=u*u;pts.push(super.flat(x+k*(q[0][0]*a+q[1][0]*b+q[2][0]*e+sway*e),y+k*(q[0][1]*a+q[1][1]*b+q[2][1]*e+sway*.6*e),0))}this.strip(pts,w*k*1.15,w*k*.4,dk)});
     const p=super.flat(x,y,r*.35),R=r*p[2],sq=.86;g.save();g.translate(p[0],p[1]);g.beginPath();for(let a=0;a<48;a++){const th=a/48*TURN2,q=R*(1+.05*Math.sin(3*th+i*2+t*.8)+.03*Math.sin(5*th-i-t*.6));g[a?'lineTo':'moveTo'](Math.cos(th)*q,Math.sin(th)*q*sq)}g.closePath();
     const h=g.createRadialGradient(-R*.35,-R*.4,R*.1,0,0,R*1.15);h.addColorStop(0,rgbCss(c.map(v=>v+(255-v)*.3)));h.addColorStop(.55,rgbCss(c));h.addColorStop(1,rgbCss(c.map(v=>v*.82)));g.fillStyle=h;g.fill();
-    g.fillStyle=g.strokeStyle=ink;if(small){g.lineWidth=R*.15;g.lineCap='round';g.beginPath();g.arc(0,R*.08,R*.4,0,7);g.moveTo(0,R*.08);g.lineTo(R*.16,-R*.1);g.moveTo(-R*.14,-R*.52);g.lineTo(R*.14,-R*.52);g.stroke()}
+    g.fillStyle=g.strokeStyle=ink;if(small){TAP_PATH=TAP_PATH||new Path2D(document.querySelector('#i-tap path').getAttribute('d'));const q=R*1.2/256;g.scale(q,q);g.translate(-128,-128);g.fill(TAP_PATH)}/* a hand, as for taps everywhere */
     else{g.font=`700 ${R*.95}px ${COURT_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';const m=g.measureText(txt);g.fillText(txt,0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}g.restore()}
   /* the first tap test after you trained at that level, in ms */
   tested(i){const H=db.hist,a=H.find(e=>e.level>=i+1);if(!a||db.level<i+1)return null;const r=H.find(e=>e.test&&e.avg!=null&&e.t>=a.t);return r?r.avg:null}

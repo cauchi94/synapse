@@ -31,7 +31,7 @@ function runStep(i){const x=steps[i],r=$('run');if(!running)return;inSet=0;setEn
   if(x.k==='set'){r.classList.remove('brk','idle');big.arc=null;timerSet(x,i);return}
   stopLabel();const nx=timerNext('Next',i+1,x.round),was=i&&steps[i-1].b,tag={warm:'Warm up',cool:'Cool down',rest:'Rest'}[x.k];
   say(x.k==='rest'&&nx&&(nx.b!==was||x.round)?`Rest. Next, ${nx.b.name}`:tag);
-  countdown(x.sec,x.k==='rest'?`Set ${setsDone} of ${cfg.sets} done`:tag,tag,()=>runStep(i+1),'rest')}
+  countdown(x.sec,x.k==='rest'?`Set ${setsDone} of ${cfg.sets} done`:tag,tag,()=>runStep(i+1),'rest',x.k)}
 function timerSet(x,i){const b=x.b,reps=b.by==='reps',tap=reps&&!b.pace,pace=b.pace*1000,long=reps?b.reps*b.pace:b.work;let shown=null,over=false;
   inSet=x.n;segOn(x.n);stopLabel();cfg.work=long||1;if(!tap)setEnd=rnow()+long*1000;
   beep(990,.25);if(!reps||tap)say(reps?setName(x):b.name);
@@ -58,8 +58,8 @@ function keepTimer(){const i=db.timers.findIndex(x=>x.id===iv.id);if(i<0)db.time
 function openTimer(t,from){iv=db.timers.find(x=>x.id===t.id)||fixTimer(t);ivFrom=from||'';disarmIv();$('ivname').value=iv.name;renderTimer();showPage('timer')}
 const extras=t=>[t.rounds>1?`${t.rounds} rounds`:'1 round',t.warm?`${secTx(t.warm)} warm-up`:'no warm-up',t.cool?`${secTx(t.cool)} cool-down`:''].filter(Boolean).join(', ');
 function renderTimer(){const B=iv.blocks;
-  $('ivbody').innerHTML=B.map((b,i)=>{const n=esc(b.name);return`<div class="nrow sesrow"><button class="nmb" data-b="${i}" aria-label="${n}, ${b.sets} set${b.sets>1?'s':''} of ${amount(b)}, rest ${secTx(b.rest)}. Change"><span class="tile n">${b.sets}×</span><span class="nl">${n}<small>${amount(b)}, ${b.rest?`rest ${secTx(b.rest)}`:'no rest'}</small></span></button><button class="icbtn" data-up="${i}" aria-label="Move ${n} up"${i?'':' disabled'}>${ICON('up')}</button>${B.length>1?`<button class="icbtn" data-rm="${i}" aria-label="Remove ${n}">${ICON('close')}</button>`:''}</div>`}).join('')
-    +(B.length<BMAX?row('id="ivadd"',`<span class="tile">${ICON('plus')}</span>`+nl('Add an exercise'),''):'')+row('id="ivmore"',nl(extras(iv)),CHEV);
+  $('ivbody').innerHTML=B.map((b,i)=>{const n=esc(b.name);return`<div class="nrow sesrow"><button class="nmb" data-b="${i}" aria-label="${n}, ${b.sets} set${b.sets>1?'s':''} of ${amount(b)}, rest ${secTx(b.rest)}. Change"><span class="nl">${n}<small>${parts([['sets',b.sets],b.by==='reps'?['reps',b.reps]:['work',secTx(b.work)],...(b.rest?[['rest',secTx(b.rest)]]:[])])}</small></span></button><button class="icbtn" data-up="${i}" aria-label="Move ${n} up"${i?'':' disabled'}>${ICON('up')}</button>${B.length>1?`<button class="icbtn" data-rm="${i}" aria-label="Remove ${n}">${ICON('minus')}</button>`:''}</div>`}).join('')
+    +(B.length<BMAX?row('id="ivadd"',ICON('plus')+nl('Add an exercise'),''):'')+row('id="ivmore"',parts([['rounds',iv.rounds,iv.rounds>1?'Rounds':'Round'],['warm',secTx(iv.warm),'Warm-up'],['cool',secTx(iv.cool),'Cool-down']],'big'),CHEV,'',` aria-label="${esc(extras(iv))}. Change"`);
   $('ivgo').textContent=ivFrom==='ses'?'Done':`Start, ${mins(timerSec(timerDrill(iv).cfg))}`}
 function closeTimer(){iv=null;hidePage('timer');fillQuick();if(isOpen('sess'))renderSes();else redraw()}
 $('ivback').onclick=closeTimer;
@@ -77,10 +77,10 @@ $('ivbody').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||!i
 
 /* one exercise */
 const QUICKEX=['Burpees','Squats','High knees','Push-ups','Lunges','Plank'];
-const EXF={sets:['Sets',[1,20],v=>v],work:['Work',[5,180,5],secTx],reps:['Reps',[1,50],v=>v],pace:['Count out loud',[0,8],v=>v?`1 rep every ${v} s`:'Off, tap when done'],rest:['Rest after each set',[0,300,5],secTx]};
+const EXF={sets:['Sets',[1,20],v=>v],work:['Work',[5,180,5],secTx],reps:['Reps',[1,50],v=>v],pace:['Count out loud',[0,8],v=>v?`1 rep every ${v} s`:'Off'],rest:['Rest after each set',[0,300,5],secTx]};
 const exSlider=(o,k,F)=>{const[l,[mn,mx,st=1],tx]=F[k];return slider(k,l,clamp(o[k],mn,mx),[mn,mx,st],tx)};
 function renderBlock(){const b=iv.blocks[ivAt];
-  $('exf').innerHTML=keys('by','Count',b.by,[['time',ICON('timer'),'Seconds'],['reps',ICON('barbell'),'Reps']])+(b.by==='reps'?['sets','reps','pace','rest']:['sets','work','rest']).map(k=>exSlider(b,k,EXF)).join('')}
+  $('exf').innerHTML=keys('by','Count',b.by,[['time',ICON('clock'),'Seconds'],['reps',ICON('reps'),'Reps']])+(b.by==='reps'?['sets','reps','pace','rest']:['sets','work','rest']).map(k=>exSlider(b,k,EXF)).join('')}
 function openBlock(i){ivAt=i;$('exname').value=iv.blocks[i].name;$('exq').innerHTML=QUICKEX.map(n=>`<button class="key">${n}</button>`).join('');$('exq').scrollLeft=0;renderBlock();showPage('exbg')}
 const nameBlock=n=>{iv.blocks[ivAt].name=n.trim()||'Work';keepTimer()};
 $('exname').addEventListener('input',()=>nameBlock($('exname').value));$('exname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
