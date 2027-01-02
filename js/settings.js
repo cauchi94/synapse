@@ -1,11 +1,13 @@
 /* ---------- settings: one screen, and a page for the backup ---------- */
 const shortVoice=n=>String(n||'').replace(/^(Microsoft|Google|Apple)\s+/i,'').split(/[\s(-]/)[0]||String(n);
 const ownVoice=vs=>db.voiceName&&vs.some(v=>v.name===db.voiceName)?db.voiceName:'';
-function voiceOpt(){const vs=enVoices(),cur=bestVoice();return{k:'voice',title:'Voice',cur:ownVoice(vs),opts:[['','Automatic',cur?cur.name:''],...vs.map(v=>[v.name,v.name,v.lang])]}}
-function renderVoices(){const vs=enVoices(),nm=ownVoice(vs);$('pvname').innerHTML=vs.length?optBtn('voice',nm?shortVoice(nm):'Automatic','Voice'):'';
-  $('pvmsg').textContent=!vs.length?'No English voice here, so the phone’s own is used.':db.voiceName&&!nm?'Your voice is not on this phone. The best one here is used.':''}
+function voiceOpt(){const vs=enVoices(),cur=bestVoice();return{k:'voice',title:'Voice',cur:ownVoice(vs)||(db.voiceName?'phone':''),opts:[['','Heart','Natural, made for Synapse'],['phone','Phone’s voice',cur?cur.name:''],...vs.map(v=>[v.name,v.name,v.lang])]}}
+function renderVoices(){const vs=enVoices(),nm=ownVoice(vs);$('pvname').innerHTML=optBtn('voice',nm?shortVoice(nm):db.voiceName?'Phone’s voice':'Heart','Voice');
+  $('pvmsg').textContent=db.voiceName&&!vs.length?'No English voice here, so the phone’s own is used.':db.voiceName&&db.voiceName!=='phone'&&!nm?'Your voice is not on this phone. The best one here is used.':''}
 renderVoices();try{if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',renderVoices)}catch(e){}
-$('pvname').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openOpt(b,voiceOpt(),(k,v)=>{db.voiceName=v||undefined;if(!db.voiceName)delete db.voiceName;persist();renderVoices();speak('Blue. Up right. Seven.')})};
+$('pvname').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openOpt(b,voiceOpt(),(k,v)=>{db.voiceName=v||undefined;if(!db.voiceName)delete db.voiceName;persist();renderVoices();sample()})};
+/* inside the tap, so an iPhone lets it be heard */
+async function sample(){if(!db.voiceName)try{if(!ac||ac.state==='closed')ac=new (window.AudioContext||window.webkitAudioContext)();await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}speak('Blue. Up right. Seven.')}
 /* get ready: db.ready = 0 (off), 3 or 5 seconds at most; old saves get 5 */
 const READIES=[0,3,5],readyLab=i=>READIES[i]?READIES[i]+' s':'Off';
 const readyCap=()=>READIES.includes(+db.ready)&&db.ready!==null&&db.ready!==undefined?+db.ready:5;

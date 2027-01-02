@@ -1,17 +1,17 @@
 /* Synapse offline: the page is fetched fresh when there is signal, and served from the saved copy when there is not.
-   index.html names its js and css files with a content stamp (?v=...), and a new page is saved only once all its files are,
+   index.html names its js, css and voice files with a content stamp (?v=...), and a new page is saved only once all its files are,
    so an old page never runs with new files or the other way round. */
 const CACHE='synapse-v2';
 const CORE=['manifest.webmanifest','synapse-app-icon.svg','synapse-icon-180.png','synapse-icon-512.png'];
 
-const parts=html=>[...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m=>new URL(m[1],self.registration.scope).href);
+const parts=html=>[...html.matchAll(/(?:src|href)="((?:js|css|voice)\/[^"]+)"/g)].map(m=>new URL(m[1],self.registration.scope).href);
 /* fetch the page and the files it names; keep the files of the page before it too, it may still be open */
 async function update(c){
   const res=await fetch('./',{cache:'no-cache'});if(!res.ok)return res;
   const old=await c.match('./'),now=parts(await res.clone().text()),keep=new Set([...now,...(old?parts(await old.text()):[])]);
   await Promise.all(now.map(async u=>{if(!await c.match(u))await c.add(new Request(u,{cache:'no-cache'}))}));
   await c.put('./',res.clone());
-  for(const k of await c.keys())if(/\/(js|css)\/[^/]+\?v=/.test(k.url)&&!keep.has(k.url))await c.delete(k);
+  for(const k of await c.keys())if(/\/(js|css|voice)\/[^/]+\?v=/.test(k.url)&&!keep.has(k.url))await c.delete(k);
   return res;
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{

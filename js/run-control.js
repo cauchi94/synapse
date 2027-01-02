@@ -33,7 +33,7 @@ const endRun=()=>{if(setsDone>0||trials.length>=3)finish(true);else if(ses&&ses.
 function pausedView(){clearTimeout(cinT);cinT=0;$('pword').className='';$('pword').textContent='Paused';turnIcon($('presume'),'pause','play','Resume');
   const s=setEnd?Math.max(0,Math.ceil((setEnd-rnow())/1000)):0;$('pinfo').textContent=inSet?`Set ${inSet} of ${cfg.sets}${s?`, ${s} s left`:''}`:''}
 function pauseRun(at){if(!canPause())return;pauseAt=at||Date.now();paused=true;timers.forEach(e=>clearTimeout(e.id));
-  try{speechSynthesis.cancel()}catch(e){}pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
+  hush();pausedView();$('paused').hidden=false;$('run').classList.add('paused');$('presume').focus({preventScroll:true})}
 function goOn(){cinT=0;skew+=Date.now()-pauseAt;paused=false;$('paused').hidden=true;$('run').classList.remove('paused');
   if(inSet&&resumeCue){/* mid-set: drop the half-shown cue and start with a fresh one */timers=[];clearCall();paint();$('fix').hidden=true;$('tag').textContent='';
     beep(990,.25);secTick();later(resumeCue,400)}

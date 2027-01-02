@@ -5,17 +5,19 @@ const wakeAudio=()=>{try{const p=ac&&ac.resume();if(p)p.catch(()=>{});return p}c
 /* a beep while the sound is off is dropped, not saved up to sound late */
 function beep(f,d){if(db.beep===false||!ac)return;if(ac.state!=='running'){wakeAudio();return}try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function buzz(p){if(db.vib===false||!p||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
-/* voice: his pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
+/* voice: the recorded one (voice.js) unless a phone voice is picked in Settings. The phone's: the pick (db.voiceName) if still installed, else the most natural English voice available, else the default */
 function enVoices(){try{return('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^en([-_]|$)/i.test(v.lang))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices();if(!vs.length)return null;const mine=db.voiceName&&vs.find(v=>v.name===db.voiceName);if(mine)return mine;
   /* iPhones also list joke and robot voices: only when there is nothing else */
   const sc=v=>(/^(albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i.test(v.name)?-9:0)+(/natural|neural|enhanced|premium|siri/i.test(v.name)?4:0)+(/google/i.test(v.name)&&/en[-_](gb|us)/i.test(v.lang)?3:0)+(/en[-_]gb/i.test(v.lang)?1:0)+(v.default?.5:0)+(v.localService?.2:0);
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 /* no voice on this phone: asked once before a drill, never in the middle of one */
-let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>!('speechSynthesis' in window)||voiceErr;
+let voiceErr=false,voiceOk=false,nvFn=null;const noVoice=()=>(!calls1||db.voiceName)&&(!('speechSynthesis' in window)||voiceErr);
+/* stop talking at once */
+function hush(){hushClip();try{speechSynthesis.cancel()}catch(e){}}
 function launch(fn){if(db.voice!==false&&!voiceOk&&noVoice()){nvFn=fn;showPage('novoice')}else fn()}
 $('nvback').onclick=()=>hidePage('novoice');$('nvtry').onclick=()=>{voiceErr=false;if(noVoice())return;hidePage('novoice');nvFn()};$('nvgo').onclick=()=>{voiceOk=true;hidePage('novoice');nvFn()};
-function speak(t){if(!t||!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
+function speak(t){if(!t)return;if(playClip(t,running&&cfg&&cfg.slow)){try{speechSynthesis.cancel()}catch(e){}return}hushClip();if(!('speechSynthesis' in window))return;try{const S=speechSynthesis;if(S.speaking||S.pending)S.cancel();if(S.paused)S.resume();const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
   u.rate=1.05;u.pitch=1;u.onerror=e=>{if(/unavailable|synthesis-failed|not-supported/.test(e.error||''))voiceErr=true};S.speak(u)}catch(e){}}
 function say(t){if(db.voice===false)return;speak(t)}
 /* run clock: rnow() stands still while paused, and every later() timer can be held and re-armed */
@@ -53,7 +55,7 @@ function countdown(sec,meta,tag,done,skip){let s=sec,live=true,end=rnow()+sec*10
   if(skip==='rest')later(()=>{if(live){cdSkip=fin;$('skiphint').hidden=false}},1500);/* so the last taps of a set cannot skip the rest */
   else if(skip)cdSkip=fin;
   const tick=()=>{if(!running||!live)return;$('run').classList.add('idle');arc(0);idle(meta,tag,'');show(s);big.wake();showRule();$('skiphint').hidden=cdSkip!==fin||s<=0;if(s<=3&&s>0)beep(660,.12);if(s<=0){fin();return}s--;later(tick,1000)};tick()}
-function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];try{speechSynthesis.cancel()}catch(e){}$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
+function halt(){$('rule').hidden=true;cdMore=null;$('more15').hidden=true;$('run').style.boxShadow='';$('fix').hidden=true;cdSkip=null;$('skiphint').hidden=true;clearTimeout(cinT);cinT=0;paused=false;skew=0;inSet=0;resumeCue=null;$('paused').hidden=true;$('run').classList.remove('paused','brk','idle','tm');clearCall();setEnd=0;$('secs').textContent='';running=false;timers.forEach(e=>clearTimeout(e.id));timers=[];hush();$('run').classList.remove('show');$('guides').style.display='none';if(wake){wake.release().catch(()=>{});wake=null}
   document.body.classList.remove('away');big.off=false;if(document.body.dataset.tab==='home')renderHome();else homeView()}
 /* the last screen of a run: a tick on the button */
 function doneView(meta){idle(meta,'Done','');$('run').classList.add('idle');courtCount('ready',1,rnow());big.arc=null;big.txt='✓'}
