@@ -22,7 +22,7 @@ let dView='levels';
 function renderDrills(){const q=$('q').value.trim(),s=!$('qbox').hidden;$('drhead').hidden=s;
   [...$('drview').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===dView));
   $('yours').hidden=s||dView!=='yours';$('lib').hidden=!s&&dView==='yours';
-  if(s){const h=searchRows(q);$('lib').innerHTML=h||(q?`<p>Nothing matches “${esc(q)}”.</p>`:'');return}
+  if(s){const h=searchRows(q);$('lib').innerHTML=h||(q?`<div class="empty">${coneStack(0,84)}<p>Nothing matches “${esc(q)}”</p></div>`:'');return}
   if(dView==='yours')renderYours();
   else if(dView==='levels')$('lib').innerHTML=`<div class="grid levels">${LEVELS.map((L,i)=>posterBtn(`data-l="${i+1}" aria-label="Level ${i+1}: ${esc(L.name)}${i+1===db.level?', your level':''}"`,levelDrill(i+1).cfg,L.name,i+1,i+1===db.level?'me':'')).join('')}</div>`;
   else $('lib').innerHTML=LIB.map((G,g)=>`<h2>${G.g}</h2><div class="grid">${G.items.map((it,i)=>posterBtn(`data-g="${g}" data-i="${i}"`,{...BASE,...it.s},it.name)).join('')}</div>`).join('')}

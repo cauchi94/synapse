@@ -28,7 +28,7 @@
 .full>.foot{bottom:calc(-20px - env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));padding:12px 0 calc(20px + env(safe-area-inset-bottom))}
 #onb2>.foot{grid-auto-flow:column;grid-auto-columns:1fr}
 #builder.fit .grid{grid-template-columns:repeat(4,1fr);height:calc(100dvh - 180px)}
-#yours .empty{margin-top:0}
+.empty{margin-top:0}
 #prog:not(:has(>.empty)){display:grid;grid-template-columns:34% 1fr;column-gap:24px;align-content:start}
 #prog>#trend,#prog>#side,#prog>#five{grid-column:2;grid-row:1/span 6;height:calc(100dvh - 160px);min-height:0;margin:0;width:100%}
 #prog .hero{margin-top:0}#prog .go{margin-top:12px}#prog .hero{font-size:var(--f6)}#prog .hero.t{font-size:var(--f4)}

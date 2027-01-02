@@ -5,5 +5,5 @@
 #trstart{width:220px;height:152px}
 #lib .grid:not(.levels){grid-template-columns:repeat(3,1fr)}
 .foot{margin-top:36px}.full.fit .foot{margin-top:auto}
-.sheetbg{align-items:center}.sheet{border-radius:var(--r4);opacity:0;transform:translateY(24px);transition:transform var(--t2) var(--out),opacity var(--t2)}.show>.sheet{opacity:1;transition:transform var(--t3) var(--out),opacity var(--t2)}
+.sheetbg{align-items:center}.sheet{border-radius:var(--r4);box-shadow:none;opacity:0;transform:translateY(24px);transition:transform var(--t2) var(--out),opacity var(--t2)}.show>.sheet{opacity:1;transition:transform var(--t3) cubic-bezier(.3,1.12,.4,1),opacity var(--t2)}
 }

@@ -49,6 +49,6 @@ input.rg::-moz-range-thumb{width:36px;height:36px;border:0;border-radius:50%;bac
 /* fields: 17px text, so iPhone does not zoom in */
 label.f{display:block;color:var(--mute);margin:12px 0 4px}
 input[type=text],input[type=search],textarea{display:block;width:100%;min-height:52px;padding:0;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:600 var(--f3) var(--font);appearance:none;outline:0}
-textarea{min-height:96px;padding:12px;border:2px solid var(--line);border-radius:var(--r2);font:var(--f2)/1.4 var(--font)}textarea:focus{border-color:var(--ink)}
+textarea{min-height:96px;resize:none;padding:12px 0;font:var(--f2)/1.4 var(--font)}
 input::-webkit-search-cancel-button{display:none}input::placeholder{color:var(--off);font-weight:400}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}

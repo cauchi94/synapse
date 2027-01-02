@@ -184,6 +184,15 @@ test.describe('screens', () => {
     expect((await store(page)).level).toBe(3);
   });
 
+  test('Clear history sits alone under Restore, and needs a second tap', async ({page}) => {
+    await open(page, {db: {onboarded: true, hist: [{t: 1e12, key: 'prog-1', name: 'Level 1: Colours', level: 1, sets: 6, done: 6, calls: 9, worst: 1}]}});
+    await page.click('#gear'); await page.click('#go-backup');
+    const [restore, clear] = [await page.locator('#brest').boundingBox(), await page.locator('#bclear').boundingBox()];
+    expect(clear.y - restore.y - restore.height).toBeGreaterThanOrEqual(36); expect(clear.height).toBeGreaterThanOrEqual(44);
+    await page.click('#bclear'); expect((await store(page)).hist).toHaveLength(1);
+    await page.click('#bclear'); expect((await store(page)).hist).toHaveLength(0);
+  });
+
   test('search forgives typos, and puts real matches first', async ({page}) => {
     await open(page);
     await tab(page, 'drills'); await page.click('#qopen');

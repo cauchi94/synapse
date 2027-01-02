@@ -9,7 +9,6 @@
 #lib h2{font-size:var(--f3);margin:36px 0 12px}#lib h2:first-child{margin-top:8px}
 #lib .nrow .cue{width:64px;height:52px;flex:none}#lib .nrow{min-height:68px}#yours .nrow{min-height:68px}#yours{display:flex;flex-direction:column;flex:1}
 #tab-drills{min-height:calc(100dvh - max(12px,env(safe-area-inset-top)))}
-#yours .empty{margin:22dvh 0 0;text-align:center}#yours .empty .stk{margin:0 auto}
 
 #setup .stage{flex:1 1 236px;min-height:130px;touch-action:manipulation}#setup .sheet{min-height:0}#shline{min-height:24px}#setup .card{top:-4px}
 #shneed{margin:4px 0 0}#sufoot{margin-top:4px;padding-top:12px;position:sticky;background:var(--bg);z-index:1}
